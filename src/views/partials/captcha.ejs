@@ -1,0 +1,20 @@
+<div class="relative mb-2 w-full" data-captcha-box>
+  <img
+    class="block h-24 w-full rounded-lg border border-line bg-brand-soft object-cover"
+    src="<%= captchaImage %>"
+    alt="کپچا"
+    data-captcha-image
+  />
+  <button
+    class="absolute top-2 left-2 grid size-9 place-items-center rounded-full bg-white/95 text-brand shadow-sm ring-1 ring-line hover:bg-white"
+    type="button"
+    data-captcha-refresh
+    aria-label="تازه‌سازی کپچا"
+    title="تازه‌سازی"
+  >
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-2.3-6" />
+      <path d="M21 3v6h-6" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-ultralight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IRANSans";
+  src: url("/fonts/iransans-black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@source "../views/**/*.ejs";
+@source "../client/**/*.{js,jsx,ts,tsx}";
+@source "../../public/js/**/*.js";
+
+@theme {
+  --font-sans: "IRANSans", Tahoma, sans-serif;
+  --color-brand: #123274;
+  --color-brand-dark: #0c2254;
+  --color-brand-soft: #e8eef8;
+  --color-ink: #10233f;
+  --color-muted: #5b6d82;
+  --color-line: #d3dce8;
+  --color-paper: #f3f6fb;
+  --color-club: #123274;
+  --color-club-soft: #e8eef8;
+  --color-club-card: #ffffff;
+  --color-club-text: #10233f;
+  --color-club-muted: #5b6d82;
+  --color-club-gold: #123274;
+  --color-club-gold-strong: #1a428f;
+  --color-club-line: rgb(18 50 116 / 0.18);
+}
+
+#particles-js,
+#particles-js canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.panel-backdrop {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .panel-drawer {
+    display: none;
+  }
+
+  body.panel-nav-open .panel-drawer {
+    display: flex;
+  }
+
+  body.panel-nav-open .panel-backdrop {
+    display: block;
+  }
+}

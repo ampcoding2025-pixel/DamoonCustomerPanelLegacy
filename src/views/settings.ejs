@@ -1,0 +1,113 @@
+<%- include("partials/panel-start") %>
+
+<section>
+  <div class="mb-6">
+    <p class="m-0 text-sm font-medium text-brand">توسعه‌دهنده</p>
+    <h1 class="mt-2 mb-2 text-2xl font-bold">تنظیمات پنل</h1>
+    <p class="m-0 max-w-[54ch] text-sm leading-6 text-muted">این گزینه‌ها ساختار نمایش باشگاه را کنترل می‌کنند. سوییچ‌ها بلافاصله روی ورود و ثبت‌نام اثر می‌گذارند.</p>
+  </div>
+
+  <div class="space-y-4">
+    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+      <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">۱</p>
+      <h2 class="mt-2 mb-1 text-lg font-bold">تغییر کلمه عبور توسعه‌دهنده</h2>
+      <p class="mt-0 mb-5 text-sm leading-6 text-muted">رمز ورود حساب Developer فعلی را عوض کنید. حداقل ۸ کاراکتر.</p>
+      <form class="grid gap-4 md:grid-cols-3" method="post" action="/developer/settings/password" autocomplete="off">
+        <div>
+          <label class="mb-2 block text-[13px] text-muted" for="currentPassword">رمز فعلی</label>
+          <input class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand" id="currentPassword" type="password" name="currentPassword" required minlength="8" autocomplete="current-password" />
+        </div>
+        <div>
+          <label class="mb-2 block text-[13px] text-muted" for="newPassword">رمز جدید</label>
+          <input class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand" id="newPassword" type="password" name="newPassword" required minlength="8" autocomplete="new-password" />
+        </div>
+        <div>
+          <label class="mb-2 block text-[13px] text-muted" for="confirmPassword">تکرار رمز جدید</label>
+          <input class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand" id="confirmPassword" type="password" name="confirmPassword" required minlength="8" autocomplete="new-password" />
+        </div>
+        <div class="md:col-span-3">
+          <button class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">ذخیره رمز</button>
+        </div>
+      </form>
+    </article>
+
+    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+      <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">۲</p>
+      <h2 class="mt-2 mb-1 text-lg font-bold">کلید API دیدار</h2>
+      <p class="mt-0 mb-5 text-sm leading-6 text-muted">کلید اتصال به دیدار را وارد کنید. مقدار کامل در صفحه نمایش داده نمی‌شود.</p>
+      <form class="flex flex-col gap-4 md:flex-row md:items-end" method="post" action="/developer/settings/didar" autocomplete="off">
+        <div class="min-w-0 flex-1">
+          <label class="mb-2 block text-[13px] text-muted" for="didarApiKey">کلید API دیدار</label>
+          <input
+            class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand"
+            id="didarApiKey"
+            type="password"
+            name="didarApiKey"
+            maxlength="256"
+            placeholder="<%= settings.didarApiKeySet ? settings.didarApiKeyMasked : 'کلید را اینجا وارد کنید' %>"
+            autocomplete="off"
+          />
+          <p class="mt-2 mb-0 text-xs text-muted">
+            <% if (settings.didarApiKeySet) { %>
+            کلید ذخیره شده: <%= settings.didarApiKeyMasked %> — برای حفظ کلید فعلی این فیلد را خالی بگذارید.
+            <% } else { %>
+            هنوز کلیدی ذخیره نشده است.
+            <% } %>
+          </p>
+        </div>
+        <button class="inline-flex h-12 shrink-0 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">ذخیره کلید</button>
+      </form>
+      <% if (settings.didarApiKeySet) { %>
+      <form class="mt-3" method="post" action="/developer/settings/didar">
+        <input type="hidden" name="clear" value="1" />
+        <button class="text-sm font-semibold text-red-600 hover:text-red-700" type="submit">پاک کردن کلید</button>
+      </form>
+      <% } %>
+    </article>
+
+    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+      <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">۳</p>
+      <h2 class="mt-2 mb-1 text-lg font-bold">سینک با پنل دیدار</h2>
+      <p class="mt-0 mb-5 text-sm leading-6 text-muted">لیست کاربران دیدار را از API می‌گیرد و تمام فیلدها را در دیتابیس باشگاه ذخیره می‌کند.</p>
+      <form method="post" action="/developer/settings/didar-sync">
+        <button class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line" type="submit" <%= settings.didarApiKeySet ? "" : "disabled" %>>سینک کاربران دیدار</button>
+      </form>
+      <p class="mt-3 mb-0 text-xs text-muted">
+        <% if (settings.didarLastSyncAt) { %>
+        آخرین سینک: <%= new Date(settings.didarLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarLastSyncCount).toLocaleString("fa-IR") %> کاربر
+        <% } else if (!settings.didarApiKeySet) { %>
+        ابتدا کلید API دیدار را ذخیره کنید.
+        <% } else { %>
+        هنوز سینکی انجام نشده است.
+        <% } %>
+      </p>
+    </article>
+
+    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">۴</p>
+          <h2 class="mt-2 mb-1 text-lg font-bold">ثبت‌نام</h2>
+          <p class="mt-0 mb-0 max-w-[46ch] text-sm leading-6 text-muted">با غیرفعال کردن، لینک ثبت‌نام از صفحه ورود حذف می‌شود و مسیر `/register` بسته می‌شود.</p>
+        </div>
+        <form method="post" action="/developer/settings/registration">
+          <input type="hidden" name="enabled" value="<%= settings.registrationEnabled ? '0' : '1' %>" />
+          <button
+            class="<%= settings.registrationEnabled ? 'justify-start bg-brand' : 'justify-end bg-line' %> inline-flex h-8 w-14 items-center rounded-full px-1"
+            type="submit"
+            aria-pressed="<%= settings.registrationEnabled ? 'true' : 'false' %>"
+            title="<%= settings.registrationEnabled ? 'غیرفعال کردن ثبت‌نام' : 'فعال کردن ثبت‌نام' %>"
+          >
+            <span class="size-6 rounded-full bg-white shadow-sm"></span>
+            <span class="sr-only"><%= settings.registrationEnabled ? "فعال" : "غیرفعال" %></span>
+          </button>
+        </form>
+      </div>
+      <p class="mt-4 mb-0 text-sm font-semibold <%= settings.registrationEnabled ? 'text-emerald-700' : 'text-muted' %>">
+        وضعیت فعلی: <%= settings.registrationEnabled ? "فعال — فرم ثبت‌نام در ساختار ورود نمایش داده می‌شود" : "غیرفعال — ثبت‌نام از ساختار ورود حذف شده است" %>
+      </p>
+    </article>
+  </div>
+</section>
+
+<%- include("partials/panel-end") %>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %> | <%= appNameEn %></title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body class="relative m-0 min-h-screen bg-brand font-sans text-ink">
+    <div id="particles-js" class="pointer-events-auto fixed inset-0 bg-brand"></div>
+
+    <a class="absolute top-6 left-6 z-20 lg:top-8 lg:left-8" href="/login">
+      <img class="h-12 w-auto rounded-xl object-contain shadow-lg lg:h-14" src="/img/logo.png" alt="دامون هایپر صنعت" />
+    </a>
+
+    <div class="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-2">
+      <section class="grid place-items-center px-6 pt-24 pb-12 lg:bg-white">
+        <form class="w-full max-w-[360px] rounded-2xl bg-white p-6 shadow-xl lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none" method="post" action="/login" dir="rtl" autocomplete="on">
+          <h1 class="m-0 text-[42px] leading-tight tracking-tight text-brand">ورود</h1>
+          <p class="mt-2.5 mb-7 text-[15px] text-muted">با نام کاربری، شماره موبایل یا ۸ کاراکتر اول شناسه و رمز عبور وارد شوید.</p>
+
+          <% if (loginError) { %>
+          <p class="mb-3.5 rounded-lg bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><%= loginError %></p>
+          <% } else if (typeof flash !== "undefined" && flash) { %>
+          <p class="mb-3.5 rounded-lg px-3 py-2.5 text-[13px] <%= flash.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800' %>"><%= flash.message %></p>
+          <% } %>
+
+          <label class="mb-2 block text-[13px] text-muted" for="username">نام کاربری، موبایل یا شناسه</label>
+          <input
+            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans text-ink outline-none focus:border-brand"
+            id="username"
+            type="text"
+            name="username"
+            required
+            minlength="3"
+            maxlength="36"
+            value="<%= loginValues.username %>"
+            placeholder="نام کاربری، موبایل یا ۸ کاراکتر اول شناسه"
+            autocomplete="username"
+          />
+
+          <label class="mb-2 block text-[13px] text-muted" for="password">رمز عبور</label>
+          <input
+            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans text-ink outline-none focus:border-brand"
+            id="password"
+            type="password"
+            name="password"
+            required
+            minlength="8"
+            autocomplete="current-password"
+          />
+
+          <label class="mb-2 block text-[13px] text-muted" for="captcha">کپچا</label>
+          <%- include("partials/captcha") %>
+          <input
+            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand"
+            id="captcha"
+            type="text"
+            name="captcha"
+            required
+            minlength="6"
+            maxlength="6"
+            autocomplete="off"
+            inputmode="text"
+            placeholder="کد تصویر"
+          />
+
+          <button class="mt-1 flex h-12 w-full items-center justify-center rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark" type="submit">ورود به پنل</button>
+
+          <% if (typeof registrationEnabled === "undefined" || registrationEnabled) { %>
+          <p class="mt-5 text-center text-sm text-muted">حساب ندارید؟ <a class="font-semibold text-brand no-underline" href="/register">ثبت‌نام کنید</a></p>
+          <% } %>
+        </form>
+      </section>
+
+      <aside class="relative hidden place-items-center lg:grid" aria-hidden="true">
+        <img class="h-28 w-auto rounded-2xl object-contain drop-shadow-xl" src="/img/logo.png" alt="" />
+      </aside>
+    </div>
+
+    <script src="/js/particles.min.js"></script>
+    <script src="/js/particles-init.js"></script>
+    <script src="/js/auth.js"></script>
+  </body>
+</html>

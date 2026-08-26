@@ -1,0 +1,67 @@
+{
+  "name": "damoon-customer-club",
+  "version": "1.0.0",
+  "description": "باشگاه مشتریان دامون | Damoon Customer Club",
+  "main": "src/server.ts",
+  "scripts": {
+    "css:build": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css",
+    "css:watch": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css --watch",
+    "js:build": "npx esbuild src/client/didar-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --minify",
+    "js:watch": "npx esbuild src/client/didar-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --watch",
+    "typecheck": "tsc --noEmit",
+    "dev": "concurrently -k -n css,js,app -c cyan,magenta,green \"npm run css:watch\" \"npm run js:watch\" \"tsx watch src/server.ts\"",
+    "prestart": "npm run js:build && npm run css:build",
+    "start": "tsx src/server.ts"
+  },
+  "private": true,
+  "keywords": [
+    "damoon",
+    "customer-club",
+    "loyalty",
+    "express"
+  ],
+  "author": "Damoon Company",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/ahmadreza-log/damoon-customer-panel#readme",
+  "bugs": {
+    "url": "https://github.com/ahmadreza-log/damoon-customer-panel/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmadreza-log/damoon-customer-panel.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ag-grid-community": "^36.1.0",
+    "ag-grid-react": "^36.1.0",
+    "bcryptjs": "^3.0.3",
+    "connect-mongo": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.19.0",
+    "helmet": "^8.0.0",
+    "mongoose": "^9.9.3",
+    "morgan": "^1.10.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/express-session": "^1.19.0",
+    "@types/morgan": "^1.9.10",
+    "@types/node": "^26.3.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "concurrently": "^10.0.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}

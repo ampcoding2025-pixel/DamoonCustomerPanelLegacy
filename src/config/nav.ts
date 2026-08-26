@@ -1,0 +1,168 @@
+import { ROLES } from "../models/member";
+import { CUSTOMER_ROLE, type Role, type SessionUser } from "../types/user";
+
+export interface NavItem {
+  id: string;
+  path: string;
+  title: string;
+  group: string;
+  icon: string;
+  rail: boolean;
+  roles: Role[];
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    id: "panel",
+    path: "/",
+    title: "داشبورد",
+    group: "overview",
+    icon: "home",
+    rail: true,
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+  },
+  {
+    id: "purchase-requests",
+    path: "/purchase-requests",
+    title: "درخواست خرید",
+    group: "overview",
+    icon: "bag",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
+    id: "developer",
+    path: "/developer",
+    title: "توسعه‌دهنده",
+    group: "developer",
+    icon: "code",
+    rail: true,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "members",
+    path: "/developer/members",
+    title: "کاربران",
+    group: "developer",
+    icon: "users",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "companies",
+    path: "/developer/companies",
+    title: "شرکت‌ها",
+    group: "developer",
+    icon: "building",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "customers",
+    path: "/developer/customers",
+    title: "مشتریان",
+    group: "developer",
+    icon: "bag",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "products",
+    path: "/developer/products",
+    title: "محصولات",
+    group: "developer",
+    icon: "box",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "settings",
+    path: "/developer/settings",
+    title: "تنظیمات پنل",
+    group: "developer",
+    icon: "sliders",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "notifications",
+    path: "/notifications",
+    title: "اعلان‌ها",
+    group: "account",
+    icon: "bell",
+    rail: false,
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+  },
+  {
+    id: "account",
+    path: "/account",
+    title: "تنظیمات حساب",
+    group: "account",
+    icon: "gear",
+    rail: false,
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+  },
+];
+
+const NAV_GROUPS: NavGroup[] = [
+  { id: "overview", label: "نمای کلی" },
+  { id: "developer", label: "توسعه‌دهنده" },
+  { id: "account", label: "حساب" },
+];
+
+export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "products", "settings"];
+
+export function initials(fullName?: string | null): string {
+  const parts = String(fullName || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!parts.length) {
+    return "د";
+  }
+
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2);
+  }
+
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`;
+}
+
+export function itemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
+  const role = user?.role;
+  if (!role) {
+    return [];
+  }
+
+  return NAV_ITEMS.filter((item) => item.roles.includes(role));
+}
+
+export function navGroupsFor(user?: Pick<SessionUser, "role"> | null) {
+  const items = itemsFor(user);
+
+  return NAV_GROUPS.map((group) => ({
+    ...group,
+    items: items.filter((item) => item.group === group.id),
+  })).filter((group) => group.items.length);
+}
+
+export function railItemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
+  return itemsFor(user).filter((item) => item.rail);
+}
+
+export function sectionsFor(user?: Pick<SessionUser, "role"> | null) {
+  return itemsFor(user).map((item) => ({
+    path: item.path,
+    title: item.title,
+    desc: item.title,
+    roles: item.roles,
+  }));
+}
+
+export { NAV_ITEMS, NAV_GROUPS };

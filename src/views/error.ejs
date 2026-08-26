@@ -1,0 +1,11 @@
+<%- include("partials/shell-start") %>
+
+<section class="<%= typeof currentUser !== 'undefined' && currentUser ? 'rounded-[28px] bg-white p-6 shadow-sm' : 'px-0 py-8 pb-20' %>">
+  <div class="<%= typeof currentUser !== 'undefined' && currentUser ? '' : 'mx-auto w-[min(1120px,calc(100%-32px))]' %>">
+    <h1 class="mt-0 text-2xl font-bold text-ink">خطا</h1>
+    <p><%= message %></p>
+    <a class="mt-4 inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-bold text-white no-underline hover:bg-brand-dark" href="/">بازگشت به خانه</a>
+  </div>
+</section>
+
+<%- include("partials/shell-end") %>
