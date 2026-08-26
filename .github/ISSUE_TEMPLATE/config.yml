@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Damoon Company website
+    url: https://www.damoon-co.com
+    about: Official Damoon site. This software is proprietary and not free.
+  - name: Security reports
+    url: https://github.com/ahmadreza-log/damoon-customer-panel/security/policy
+    about: Report vulnerabilities privately. Do not file a public issue.

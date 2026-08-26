@@ -1,0 +1,77 @@
+PROPRIETARY LICENSE
+
+Copyright (c) 2026 Damoon Company. All rights reserved.
+
+This software and all associated source code, documentation, assets, configuration,
+and other materials (the "Software") are the exclusive property of Damoon Company
+("Damoon", "we", "us").
+
+The Software is proprietary commercial software. It is NOT free software, freeware,
+shareware, open source software, or public domain software. No rights are granted
+except as expressly stated in a written agreement with Damoon.
+
+1. GRANT OF LICENSE
+
+Damoon grants its authorized employees, contractors, and systems a limited,
+non-exclusive, non-transferable, non-sublicensable, and revocable right to use
+the Software solely for Damoon internal business purposes.
+
+Any other person or organization must obtain a separate written license from Damoon
+before using, copying, or accessing the Software.
+
+2. RESTRICTIONS
+
+Except as permitted by Damoon in writing, you may not:
+
+  a. copy, distribute, publish, sublicense, sell, rent, lease, or otherwise transfer
+     the Software, in whole or in part;
+  b. use the Software to provide services to any third party;
+  c. reverse engineer, decompile, disassemble, or attempt to derive the source code
+     of the Software, except to the extent that applicable law expressly prohibits
+     this restriction;
+  d. remove, alter, or obscure any copyright, trademark, or proprietary notice;
+  e. use Damoon names, logos, or trademarks without prior written permission.
+
+3. OWNERSHIP
+
+The Software is licensed, not sold. Damoon retains all right, title, and interest
+in and to the Software, including all intellectual property rights. Feedback you
+provide may be used by Damoon without obligation.
+
+4. CONFIDENTIALITY
+
+The Software and any non-public information relating to it are confidential.
+Unauthorized disclosure is prohibited.
+
+5. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+
+6. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, DAMOON SHALL NOT BE LIABLE FOR ANY INDIRECT,
+INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS,
+DATA, OR BUSINESS, ARISING OUT OF OR RELATED TO THE SOFTWARE.
+
+7. TERMINATION
+
+This license terminates automatically if you breach it. Upon termination you must
+stop using the Software and destroy all copies in your possession, except where
+retention is required by law.
+
+8. GOVERNING LAW
+
+This license is governed by the laws of the Islamic Republic of Iran, without regard
+to conflict-of-law rules.
+
+9. CONTACT
+
+Damoon Company
+Website: https://www.damoon-co.com
+Repository: https://github.com/ahmadreza-log/damoon-customer-panel
+
+For licensing inquiries, contact Damoon through official company channels.
+
+SPDX-License-Identifier: LicenseRef-Proprietary-Damoon

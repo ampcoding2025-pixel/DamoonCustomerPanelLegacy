@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a change for Damoon-authorized maintainers to consider.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Public feature requests are not accepted. Damoon staff only.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What internal workflow is missing or painful?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Internal priority
+      options:
+        - Low
+        - Medium
+        - High
+    validations:
+      required: true

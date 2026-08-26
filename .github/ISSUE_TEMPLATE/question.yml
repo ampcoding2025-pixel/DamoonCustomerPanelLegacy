@@ -1,0 +1,17 @@
+name: Internal question
+description: Ask a setup or product question (Damoon staff only).
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What do you need clarified?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Relevant pages, roles, or environment.
