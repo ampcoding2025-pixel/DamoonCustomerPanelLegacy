@@ -1,10 +1,11 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import asyncHandler from "../middleware/asyncHandler";
 import { requireAuth, requireDeveloper, requireCustomer, redirectIfAuthenticated } from "../middleware/auth";
 import { Member, ROLES, serializeMember } from "../models/member";
 import { comparePassword, normalizeMobile, toEnglishDigits } from "../utils/password";
 import { panelStats, customerPanelStats } from "../utils/panel";
-import { syncDidarUsers, syncDidarCompanies, syncDidarProducts, startCustomerSync, getCustomerSyncProgress } from "../utils/didar";
+import { startDidarSync, getDidarSyncProgress, updateDidarPersonProfile, type DidarSyncKind } from "../utils/didar";
+import { recordLiveOrder } from "../utils/live-metrics";
 import { DidarUser } from "../models/didar-user";
 import { DidarCompany } from "../models/didar-company";
 import { DidarCustomer } from "../models/didar-customer";
@@ -28,7 +29,8 @@ import {
   CUSTOMER_GRID_KEYS,
   PRODUCT_GRID_KEYS,
 } from "../utils/didar-view";
-import { getDeveloperSettings, setRegistrationEnabled, setDidarApiKey, isRegistrationEnabled } from "../utils/settings";
+import { hydrateDidarRecord } from "../utils/didar-resolve";
+import { getDeveloperSettings, setRegistrationEnabled, setDidarApiKey, saveSepidarSettings, isRegistrationEnabled } from "../utils/settings";
 import {
   attachCaptcha,
   consumeCaptcha,
@@ -50,7 +52,16 @@ import {
   verifyCustomerPassword,
 } from "../utils/customer-access";
 import { CUSTOMER_ROLE } from "../types/user";
-import { getErrorMessage } from "../utils/http-error";
+import { getErrorMessage, HttpError } from "../utils/http-error";
+import {
+  AUDIENCE_LABELS,
+  createNotification,
+  isNotificationAudience,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  unreadNotificationCount,
+} from "../utils/notifications";
 import { parseGridPage, didarSearchFilter, pagedDidarFind } from "../utils/didar-grid-query";
 import { fetchNewsPage } from "../utils/news";
 import {
@@ -58,12 +69,125 @@ import {
   listCatalog,
   listPurchaseRequests,
   createPurchaseRequest,
+  getPurchaseRequest,
   dealStatusLabel,
+  dealStatusClass,
   faNumber,
+  DIDAR_PRODUCT_FILTER,
 } from "../utils/purchase-request";
+import { PurchaseRequest } from "../models/purchase-request";
+import {
+  PURCHASE_FILE_LIMIT,
+  PURCHASE_FILE_MAX_BYTES,
+  purchaseFileUpload,
+  readPurchaseFile,
+} from "../utils/purchase-files";
 
 const router = Router();
 const USERNAME_PATTERN = /^[a-z][a-z0-9._]{2,23}$/;
+
+function wantsJson(req: Request): boolean {
+  return String(req.headers.accept || "").includes("application/json");
+}
+
+function acceptPurchaseFiles(req: Request, res: Response, next: NextFunction): void {
+  purchaseFileUpload.array("files", PURCHASE_FILE_LIMIT)(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+
+    const code = err && typeof err === "object" && "code" in err ? String((err as { code?: unknown }).code) : "";
+    const message =
+      code === "LIMIT_FILE_SIZE"
+        ? "حجم هر فایل حداکثر ۵ مگابایت است."
+        : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
+          ? `حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`
+          : getErrorMessage(err, "آپلود فایل انجام نشد.");
+
+    if (wantsJson(req)) {
+      res.status(400).json({ ok: false, message });
+      return;
+    }
+
+    req.session.flash = { type: "error", message };
+    res.redirect("/purchase-requests");
+  });
+}
+
+function finishPurchase(req: Request, res: Response, ok: boolean, message: string): void {
+  if (wantsJson(req)) {
+    if (ok) {
+      req.session.flash = { type: "ok", message };
+    }
+    req.session.save(() => {
+      res.status(ok ? 200 : 400).json({ ok, message, redirect: ok ? "/purchase-requests" : "" });
+    });
+    return;
+  }
+
+  req.session.flash = { type: ok ? "ok" : "error", message };
+  res.redirect("/purchase-requests");
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function parseHttpUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+function didarSyncPost(kind: DidarSyncKind, redirectTo: string, failMessage: string) {
+  return asyncHandler(async (req: Request, res: Response) => {
+    if (wantsJson(req)) {
+      res.json({ ok: true, ...startDidarSync(kind) });
+      return;
+    }
+
+    req.setTimeout(30 * 60 * 1000);
+    res.setTimeout(30 * 60 * 1000);
+
+    try {
+      const result = startDidarSync(kind);
+      if (result.running) {
+        while (getDidarSyncProgress(kind).running) {
+          await sleepMs(400);
+        }
+      }
+      const done = getDidarSyncProgress(kind);
+      if (done.error) {
+        throw new Error(done.error);
+      }
+      req.session.flash = {
+        type: "ok",
+        message: done.message || `${Number(done.upserted).toLocaleString("fa-IR")} مورد از دیدار سینک شد.`,
+      };
+    } catch (err) {
+      req.session.flash = {
+        type: "error",
+        message: getErrorMessage(err, failMessage),
+      };
+    }
+
+    res.redirect(redirectTo);
+  });
+}
 
 function bodyValue(req: Request, key: string): unknown {
   const body = req.body;
@@ -444,16 +568,99 @@ router.get("/logout", (req, res) => {
   });
 });
 
+router.get(
+  "/notifications",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const items = await listNotifications(sessionUser);
+    res.render("notifications", {
+      title: "اعلان‌ها",
+      page: "notifications",
+      notifications: items,
+      audienceLabels: AUDIENCE_LABELS,
+    });
+  })
+);
+
+router.post(
+  "/notifications",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const audienceRaw = bodyString(req, "audience");
+    const audience = isNotificationAudience(audienceRaw) ? audienceRaw : "all";
+
+    try {
+      await createNotification({
+        title: bodyString(req, "title"),
+        body: bodyString(req, "body"),
+        audience,
+        kind: "announcement",
+        createdById: sessionUser.id,
+        createdByName: sessionUser.fullName,
+      });
+      req.session.flash = { type: "ok", message: "اعلان برای کاربران انتخاب‌شده ارسال شد." };
+    } catch (err) {
+      req.session.flash = {
+        type: "error",
+        message: getErrorMessage(err, "ارسال اعلان انجام نشد."),
+      };
+    }
+
+    res.redirect("/notifications");
+  })
+);
+
+router.post(
+  "/notifications/read-all",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.status(401).json({ ok: false });
+      return;
+    }
+
+    await markAllNotificationsRead(sessionUser);
+    if (String(req.headers.accept || "").includes("application/json")) {
+      res.json({ ok: true, unreadCount: 0 });
+      return;
+    }
+
+    res.redirect("/notifications");
+  })
+);
+
+router.post(
+  "/notifications/:id/read",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.status(401).json({ ok: false });
+      return;
+    }
+
+    const item = await markNotificationRead(sessionUser, String(req.params.id || ""));
+    const unreadCount = await unreadNotificationCount(sessionUser);
+    res.json({ ok: true, notification: item, unreadCount });
+  })
+);
+
 function clipText(value: string, max: number): string {
   return value.trim().slice(0, max);
 }
-
-router.get("/notifications", requireAuth, (_req, res) => {
-  res.render("notifications", {
-    title: "اعلان‌ها",
-    page: "notifications",
-  });
-});
 
 router.get(
   "/news",
@@ -491,23 +698,87 @@ router.get(
     }
 
     req.session.user = serializeCustomer(customer);
-    const q = String(req.query.q || "").trim();
-    const [products, requests] = await Promise.all([listCatalog(q), listPurchaseRequests(sessionUser.id)]);
+    const [catalog, requests] = await Promise.all([
+      listCatalog("", 1),
+      listPurchaseRequests(sessionUser.id, String(customer.Id || "")),
+    ]);
 
     res.render("purchase-requests", {
       title: "درخواست خرید",
       page: "purchase-requests",
-      products,
+      products: catalog.products,
+      catalogTotal: catalog.total,
+      catalogDone: catalog.done,
+      customerId: sessionUser.id,
       requests,
-      productQuery: q,
       dealStatusLabel,
+      dealStatusClass,
       faNumber,
     });
   })
 );
 
+router.get(
+  "/purchase-requests/catalog",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const q = toEnglishDigits(String(req.query.q || "")).trim();
+    const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
+    const catalog = await listCatalog(q, page);
+    res.json({ ok: true, ...catalog });
+  })
+);
+
 router.post(
   "/purchase-requests",
+  requireCustomer,
+  acceptPurchaseFiles,
+  asyncHandler(async (req: Request, res: Response) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      if (wantsJson(req)) {
+        res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+        return;
+      }
+      res.redirect("/login");
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      req.session.destroy(() => {
+        if (wantsJson(req)) {
+          res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+          return;
+        }
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    try {
+      const uploaded = Array.isArray(req.files) ? req.files : [];
+      const request = await createPurchaseRequest(customer, bodyValue(req, "items"), bodyString(req, "note"), uploaded);
+      recordLiveOrder();
+      const productCount = Array.isArray(request.items) ? request.items.length : 0;
+      const fileCount = uploaded.length;
+      await createNotification({
+        title: "درخواست خرید جدید",
+        body: `${sessionUser.fullName} یک درخواست خرید ثبت کرد${productCount ? ` (${productCount} محصول)` : ""}${fileCount ? ` و ${fileCount} پیوست` : ""}.`,
+        audience: "developers",
+        kind: "purchase",
+        createdById: sessionUser.id,
+        createdByName: sessionUser.fullName,
+      }).catch(() => undefined);
+      finishPurchase(req, res, true, "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید.");
+    } catch (err) {
+      finishPurchase(req, res, false, getErrorMessage(err, "ثبت درخواست خرید انجام نشد."));
+    }
+  })
+);
+
+router.get(
+  "/purchase-requests/:id",
   requireCustomer,
   asyncHandler(async (req, res) => {
     const sessionUser = req.session.user;
@@ -524,17 +795,57 @@ router.post(
       return;
     }
 
-    try {
-      await createPurchaseRequest(customer, bodyValue(req, "items"), bodyString(req, "note"));
-      req.session.flash = { type: "ok", message: "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید." };
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "ثبت درخواست خرید انجام نشد."),
-      };
+    req.session.user = serializeCustomer(customer);
+    const request = await getPurchaseRequest(String(req.params.id || ""), sessionUser.id);
+    if (!request) {
+      throw new HttpError("درخواست پیدا نشد.", 404);
     }
 
-    res.redirect("/purchase-requests");
+    res.render("purchase-request-detail", {
+      title: request.title || "جزئیات درخواست",
+      page: "purchase-requests",
+      request,
+      dealStatusLabel,
+      dealStatusClass,
+      faNumber,
+    });
+  })
+);
+
+router.get(
+  "/purchase-requests/:id/files/:fileId",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const record = await PurchaseRequest.findOne({
+      _id: String(req.params.id || ""),
+      customerMongoId: sessionUser.id,
+    }).lean();
+    if (!record) {
+      throw new HttpError("درخواست پیدا نشد.", 404);
+    }
+
+    const attachments = Array.isArray((record as { attachments?: unknown }).attachments)
+      ? ((record as { attachments: Array<{ id?: string; storedName?: string; mime?: string; originalName?: string }> }).attachments)
+      : [];
+    const file = attachments.find((item) => String(item.id) === String(req.params.fileId || ""));
+    if (!file?.storedName) {
+      throw new HttpError("فایل پیدا نشد.", 404);
+    }
+
+    const buffer = await readPurchaseFile(String(record._id), file.storedName);
+    const mime = String(file.mime || "application/octet-stream");
+    const filename = encodeURIComponent(String(file.originalName || "file"));
+    res.setHeader("Content-Type", mime);
+    res.setHeader("Content-Length", String(buffer.length));
+    res.setHeader("Cache-Control", "private, max-age=86400");
+    res.setHeader("Content-Disposition", `${mime.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${filename}`);
+    res.end(buffer);
   })
 );
 
@@ -646,6 +957,25 @@ router.post(
         return;
       }
 
+      const customerDoc = await DidarCustomer.findById(sessionUser.id).lean();
+      if (!customerDoc) {
+        fail("ذخیره مشخصات انجام نشد.", accountForm);
+        return;
+      }
+
+      const didarId = String((customerDoc as { Id?: unknown }).Id || "").trim();
+      if (!didarId) {
+        fail("شناسه مشتری در دیدار پیدا نشد.", accountForm);
+        return;
+      }
+
+      try {
+        await updateDidarPersonProfile(didarId, { firstName, lastName, email, mobile, workPhone, city, address }, customerDoc as Record<string, unknown>);
+      } catch (err) {
+        fail(getErrorMessage(err, "ذخیره مشخصات در دیدار انجام نشد."), accountForm);
+        return;
+      }
+
       const saved = await updateCustomerAccount(sessionUser.id, { firstName, lastName, email, mobile, workPhone, city, address });
       if (!saved) {
         fail("ذخیره مشخصات انجام نشد.", accountForm);
@@ -656,7 +986,7 @@ router.post(
       if (customer) {
         req.session.user = serializeCustomer(customer);
       }
-      req.session.flash = { type: "ok", message: "مشخصات حساب ذخیره شد." };
+      req.session.flash = { type: "ok", message: "مشخصات حساب در باشگاه و دیدار ذخیره شد." };
       res.redirect("/account");
       return;
     }
@@ -790,7 +1120,7 @@ router.get(
       Member.countDocuments({ isActive: true }),
       Member.countDocuments({ role: ROLES.DEVELOPER }),
       DidarCustomer.countDocuments(),
-      DidarProduct.countDocuments(),
+      DidarProduct.countDocuments({ source: "didar" }),
     ]);
 
     res.render("developer", {
@@ -884,7 +1214,7 @@ router.get(
       return;
     }
 
-    const view = toDidarView(record);
+    const view = await hydrateDidarRecord(toDidarView(record));
     res.json({
       ok: true,
       title: String(view.DisplayName || view.UserName || "کاربر دیدار"),
@@ -924,26 +1254,15 @@ router.get(
   })
 );
 
-router.post(
-  "/developer/members/sync",
+router.get(
+  "/developer/members/sync/status",
   requireDeveloper,
-  asyncHandler(async (req, res) => {
-    try {
-      const result = await syncDidarUsers();
-      req.session.flash = {
-        type: "ok",
-        message: `${Number(result.count).toLocaleString("fa-IR")} کاربر از دیدار سینک شد.`,
-      };
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "سینک کاربران با دیدار انجام نشد."),
-      };
-    }
-
-    res.redirect("/developer/members");
-  })
+  (_req, res) => {
+    res.json({ ok: true, ...getDidarSyncProgress("users") });
+  }
 );
+
+router.post("/developer/members/sync", requireDeveloper, didarSyncPost("users", "/developer/members", "سینک کاربران با دیدار انجام نشد."));
 
 router.get(
   "/developer/companies/data",
@@ -989,7 +1308,7 @@ router.get(
       return;
     }
 
-    const view = toDidarView(record);
+    const view = await hydrateDidarRecord(toDidarView(record));
     res.json({
       ok: true,
       title: String(view.CompanyName || view.DisplayName || "شرکت دیدار"),
@@ -1025,26 +1344,15 @@ router.get(
   })
 );
 
-router.post(
-  "/developer/companies/sync",
+router.get(
+  "/developer/companies/sync/status",
   requireDeveloper,
-  asyncHandler(async (req, res) => {
-    try {
-      const result = await syncDidarCompanies();
-      req.session.flash = {
-        type: "ok",
-        message: `${Number(result.count).toLocaleString("fa-IR")} مورد از دیدار سینک شد.`,
-      };
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "سینک شرکت‌ها با دیدار انجام نشد."),
-      };
-    }
-
-    res.redirect("/developer/companies");
-  })
+  (_req, res) => {
+    res.json({ ok: true, ...getDidarSyncProgress("companies") });
+  }
 );
+
+router.post("/developer/companies/sync", requireDeveloper, didarSyncPost("companies", "/developer/companies", "سینک شرکت‌ها با دیدار انجام نشد."));
 
 router.get(
   "/developer/customers/data",
@@ -1093,7 +1401,7 @@ router.get(
     }
 
     const access = await ensureCustomerAccess(record);
-    const view = toDidarView(record);
+    const view = await hydrateDidarRecord(toDidarView(record));
     const ownerId = ownerIdFromRecord(view);
     const ownerDoc = ownerId
       ? await DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean()
@@ -1161,50 +1469,11 @@ router.get(
   "/developer/customers/sync/status",
   requireDeveloper,
   (_req, res) => {
-    res.json({ ok: true, ...getCustomerSyncProgress() });
+    res.json({ ok: true, ...getDidarSyncProgress("customers") });
   }
 );
 
-router.post(
-  "/developer/customers/sync",
-  requireDeveloper,
-  asyncHandler(async (req, res) => {
-    const wantsJson = String(req.headers.accept || "").includes("application/json");
-
-    if (wantsJson) {
-      const progress = startCustomerSync();
-      res.json({ ok: true, ...progress });
-      return;
-    }
-
-    req.setTimeout(30 * 60 * 1000);
-    res.setTimeout(30 * 60 * 1000);
-
-    try {
-      const result = await startCustomerSync();
-      if (result.running) {
-        while (getCustomerSyncProgress().running) {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-        }
-      }
-      const done = getCustomerSyncProgress();
-      if (done.error) {
-        throw new Error(done.error);
-      }
-      req.session.flash = {
-        type: "ok",
-        message: done.message || `${Number(result.upserted || done.upserted).toLocaleString("fa-IR")} مشتری از دیدار سینک شد.`,
-      };
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "سینک مشتریان با دیدار انجام نشد."),
-      };
-    }
-
-    res.redirect("/developer/customers");
-  })
-);
+router.post("/developer/customers/sync", requireDeveloper, didarSyncPost("customers", "/developer/customers", "سینک مشتریان با دیدار انجام نشد."));
 
 router.get(
   "/developer/products/data",
@@ -1213,7 +1482,10 @@ router.get(
     const pageQuery = parseGridPage(req);
     const { rows, total, page, limit } = await pagedDidarFind(
       DidarProduct,
-      didarSearchFilter(pageQuery.q, ["Title", "Code", "Unit", "Description", "CategoryTitle", "ProductCategoryTitle", "Id"]),
+      {
+        ...DIDAR_PRODUCT_FILTER,
+        ...didarSearchFilter(pageQuery.q, ["Title", "Code", "ItemTitle", "ItemCode", "Unit", "Description", "CategoryTitle", "ProductCategoryTitle", "Id"]),
+      },
       gridProjection(PRODUCT_GRID_KEYS),
       { Title: 1, Code: 1, Id: 1 },
       pageQuery
@@ -1240,10 +1512,10 @@ router.get(
       return;
     }
 
-    const view = toDidarView(record);
+    const view = await hydrateDidarRecord(toDidarView(record));
     res.json({
       ok: true,
-      title: String(view.Title || view.Code || "محصول دیدار"),
+      title: String(view.Title || view.ItemTitle || view.Code || view.ItemCode || "محصول دیدار"),
       fields: detailFields(view),
       profile: didarProfile(view),
     });
@@ -1255,7 +1527,7 @@ router.get(
   requireDeveloper,
   asyncHandler(async (_req, res) => {
     const [total, settings] = await Promise.all([
-      DidarProduct.countDocuments(),
+      DidarProduct.countDocuments(DIDAR_PRODUCT_FILTER),
       getDeveloperSettings(),
     ]);
 
@@ -1276,26 +1548,15 @@ router.get(
   })
 );
 
-router.post(
-  "/developer/products/sync",
+router.get(
+  "/developer/products/sync/status",
   requireDeveloper,
-  asyncHandler(async (req, res) => {
-    try {
-      const result = await syncDidarProducts();
-      req.session.flash = {
-        type: "ok",
-        message: `${Number(result.count).toLocaleString("fa-IR")} محصول از دیدار سینک شد.`,
-      };
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "سینک محصولات با دیدار انجام نشد."),
-      };
-    }
-
-    res.redirect("/developer/products");
-  })
+  (_req, res) => {
+    res.json({ ok: true, ...getDidarSyncProgress("products") });
+  }
 );
+
+router.post("/developer/products/sync", requireDeveloper, didarSyncPost("products", "/developer/products", "سینک محصولات با دیدار انجام نشد."));
 
 router.get(
   "/developer/settings",
@@ -1309,88 +1570,105 @@ router.get(
   })
 );
 
-router.post(
-  "/developer/settings/password",
-  requireDeveloper,
-  asyncHandler(async (req, res) => {
-    const currentPassword = bodyString(req, "currentPassword");
-    const newPassword = bodyString(req, "newPassword");
-    const confirmPassword = bodyString(req, "confirmPassword");
+router.post("/developer/settings/password", requireDeveloper, (_req, res) => {
+  res.redirect("/account");
+});
 
-    function fail(message: string): void {
-      req.session.flash = { type: "error", message };
-      res.redirect("/developer/settings");
-    }
-
-    if (newPassword.length < 8) {
-      fail("رمز جدید باید حداقل ۸ کاراکتر باشد.");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      fail("رمز جدید و تکرار آن یکسان نیستند.");
-      return;
-    }
-
-    const sessionUser = req.session.user;
-
-    if (!sessionUser) {
-      res.redirect("/login");
-      return;
-    }
-
-    const member = await Member.findById(sessionUser.id).select("+password");
-
-    if (!member) {
-      req.session.destroy(() => {
-        res.redirect("/login");
-      });
-      return;
-    }
-
-    const matches = await comparePassword(currentPassword, member.password);
-
-    if (!matches) {
-      fail("رمز فعلی نادرست است.");
-      return;
-    }
-
-    member.password = newPassword;
-    await member.save();
-
-    req.session.flash = { type: "ok", message: "کلمه عبور توسعه‌دهنده ذخیره شد." };
-    res.redirect("/developer/settings");
-  })
-);
-
-router.post(
-  "/developer/settings/didar",
-  requireDeveloper,
-  asyncHandler(async (req, res) => {
+function saveApiKeyPost(
+  field: string,
+  setKey: (value: string) => Promise<unknown>,
+  labels: { cleared: string; unchanged: string; tooLong: string; saved: string }
+) {
+  return asyncHandler(async (req: Request, res: Response) => {
     const clear = bodyString(req, "clear") === "1";
-    const value = bodyString(req, "didarApiKey").trim();
+    const value = bodyString(req, field).trim();
 
     if (clear) {
-      await setDidarApiKey("");
-      req.session.flash = { type: "ok", message: "کلید API دیدار پاک شد." };
+      await setKey("");
+      req.session.flash = { type: "ok", message: labels.cleared };
       res.redirect("/developer/settings");
       return;
     }
 
     if (!value) {
-      req.session.flash = { type: "ok", message: "کلید API دیدار بدون تغییر ماند." };
+      req.session.flash = { type: "ok", message: labels.unchanged };
       res.redirect("/developer/settings");
       return;
     }
 
     if (value.length > 256) {
-      req.session.flash = { type: "error", message: "کلید API دیدار بیش از حد طولانی است." };
+      req.session.flash = { type: "error", message: labels.tooLong };
       res.redirect("/developer/settings");
       return;
     }
 
-    await setDidarApiKey(value);
-    req.session.flash = { type: "ok", message: "کلید API دیدار ذخیره شد." };
+    await setKey(value);
+    req.session.flash = { type: "ok", message: labels.saved };
+    res.redirect("/developer/settings");
+  });
+}
+
+router.post(
+  "/developer/settings/didar",
+  requireDeveloper,
+  saveApiKeyPost("didarApiKey", setDidarApiKey, {
+    cleared: "کلید API دیدار پاک شد.",
+    unchanged: "کلید API دیدار بدون تغییر ماند.",
+    tooLong: "کلید API دیدار بیش از حد طولانی است.",
+    saved: "کلید API دیدار ذخیره شد.",
+  })
+);
+
+router.post(
+  "/developer/settings/sepidar",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const clear = bodyString(req, "clear") === "1";
+    const clearPassword = bodyString(req, "clearPassword") === "1";
+
+    if (clear) {
+      await saveSepidarSettings({ clearAll: true });
+      req.session.flash = { type: "ok", message: "اتصال سپیدار پاک شد." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    if (clearPassword) {
+      await saveSepidarSettings({ clearPassword: true });
+      req.session.flash = { type: "ok", message: "رمز عبور سپیدار پاک شد." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    const rawUrl = bodyString(req, "sepidarApiUrl");
+    const apiUrl = parseHttpUrl(rawUrl);
+    if (rawUrl.trim() && apiUrl === null) {
+      req.session.flash = { type: "error", message: "آدرس API سپیدار نامعتبر است." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    const apiKey = bodyString(req, "sepidarApiKey").trim();
+    const password = bodyString(req, "sepidarApiPassword").trim();
+
+    if (apiKey.length > 2048 || password.length > 2048) {
+      req.session.flash = { type: "error", message: "توکن یا رمز سپیدار بیش از حد طولانی است." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    if (!apiKey && !password && !rawUrl.trim()) {
+      req.session.flash = { type: "ok", message: "تنظیمات سپیدار بدون تغییر ماند." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    await saveSepidarSettings({
+      apiUrl: apiUrl || undefined,
+      apiKey,
+      password,
+    });
+    req.session.flash = { type: "ok", message: "اتصال سپیدار ذخیره شد." };
     res.redirect("/developer/settings");
   })
 );
@@ -1399,20 +1677,12 @@ router.post(
   "/developer/settings/didar-sync",
   requireDeveloper,
   asyncHandler(async (req, res) => {
-    try {
-      const result = await syncDidarUsers();
-      req.session.flash = {
-        type: "ok",
-        message: `${Number(result.count).toLocaleString("fa-IR")} کاربر از دیدار سینک شد.`,
-      };
-      res.redirect("/developer/members");
-    } catch (err) {
-      req.session.flash = {
-        type: "error",
-        message: getErrorMessage(err, "سینک با دیدار انجام نشد."),
-      };
-      res.redirect("/developer/settings");
-    }
+    startDidarSync("users");
+    req.session.flash = {
+      type: "ok",
+      message: "سینک کاربران دیدار شروع شد. پیشرفت را در صفحه کاربران ببینید.",
+    };
+    res.redirect("/developer/members");
   })
 );
 

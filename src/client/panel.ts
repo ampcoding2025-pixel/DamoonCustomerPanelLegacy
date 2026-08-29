@@ -1,3 +1,6 @@
+import { wireLiveMetrics } from "./live-metrics";
+import { wirePurchaseForm } from "./purchase";
+
 (function () {
   const drawer = document.querySelector("[data-panel-drawer]");
   const backdrop = document.querySelector("[data-panel-backdrop]");
@@ -20,77 +23,6 @@
     message?: string;
     error?: string;
     done?: boolean;
-  }
-
-  function wirePurchaseForm(): void {
-    const form = document.querySelector<HTMLFormElement>("[data-purchase-form]");
-    const hidden = document.querySelector<HTMLInputElement>("[data-purchase-items]");
-    const cart = document.querySelector("[data-purchase-cart]");
-    const empty = document.querySelector("[data-purchase-empty]");
-    const submit = document.querySelector<HTMLButtonElement>("[data-purchase-submit]");
-    if (!form || !hidden || !cart) {
-      return;
-    }
-
-    const itemsField = hidden;
-    const cartBox = cart;
-    const items: Array<{ id: string; title: string; quantity: number }> = [];
-
-    function toDigits(value: string): number {
-      const normalized = value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
-      return Math.max(1, Math.floor(Number(normalized) || 1));
-    }
-
-    function renderCart(): void {
-      itemsField.value = JSON.stringify(items.map((item) => ({ id: item.id, quantity: item.quantity })));
-      cartBox.innerHTML = "";
-      items.forEach((item, index) => {
-        const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-3 rounded-2xl bg-paper px-3 py-3";
-        const label = document.createElement("span");
-        label.className = "min-w-0 text-sm font-medium";
-        label.textContent = `${item.title} × ${item.quantity.toLocaleString("fa-IR")}`;
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "text-xs font-semibold text-red-600 hover:text-red-700";
-        remove.textContent = "حذف";
-        remove.addEventListener("click", () => {
-          items.splice(index, 1);
-          renderCart();
-        });
-        row.append(label, remove);
-        cartBox.appendChild(row);
-      });
-      empty?.classList.toggle("hidden", items.length > 0);
-      if (submit) {
-        submit.disabled = items.length === 0;
-      }
-    }
-
-    document.querySelectorAll<HTMLButtonElement>("[data-add-product]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const id = button.getAttribute("data-product-id") || "";
-        const title = button.getAttribute("data-product-title") || "محصول";
-        if (!id) {
-          return;
-        }
-        const qtyNode = document.querySelector<HTMLInputElement>(`[data-qty="${CSS.escape(id)}"]`);
-        const quantity = toDigits(qtyNode?.value || "1");
-        const existing = items.find((item) => item.id === id);
-        if (existing) {
-          existing.quantity = Math.min(9999, existing.quantity + quantity);
-        } else {
-          items.push({ id, title, quantity });
-        }
-        renderCart();
-      });
-    });
-
-    form.addEventListener("submit", (event) => {
-      if (!items.length) {
-        event.preventDefault();
-      }
-    });
   }
 
   function wireNewsFeed(): void {
@@ -210,6 +142,269 @@
         void loadNext();
       }
     });
+  }
+
+  function wireNotifications(): void {
+    const badges = Array.from(document.querySelectorAll<HTMLElement>("[data-unread-badge]"));
+    const list = document.querySelector<HTMLElement>("[data-notify-list]");
+    const empty = document.querySelector<HTMLElement>("[data-notify-empty]");
+    const toasts = document.querySelector<HTMLElement>("[data-notify-toasts]");
+    const onPage = Boolean(document.querySelector("[data-notify-page]"));
+    const audienceLabels: Record<string, string> = {
+      all: "همه کاربران",
+      customers: "مشتریان",
+      members: "اعضا",
+      developers: "توسعه‌دهندگان",
+    };
+
+    interface LiveNotification {
+      id: string;
+      title: string;
+      body: string;
+      audience: string;
+      kind: string;
+      createdByName: string;
+      createdAt: string;
+      read: boolean;
+    }
+
+    function faCount(value: number): string {
+      if (value > 99) {
+        return "۹۹+";
+      }
+      return value.toLocaleString("fa-IR");
+    }
+
+    function setUnread(count: number): void {
+      const label = faCount(count);
+      badges.forEach((badge) => {
+        badge.textContent = label;
+        badge.classList.toggle("hidden", count <= 0);
+      });
+    }
+
+    function formatTime(iso: string): string {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) {
+        return "";
+      }
+      return date.toLocaleString("fa-IR");
+    }
+
+    function upsertItem(item: LiveNotification, prepend: boolean): void {
+      if (!list) {
+        return;
+      }
+
+      let row = list.querySelector<HTMLElement>(`[data-notify-item][data-id="${CSS.escape(item.id)}"]`);
+      if (!row) {
+        row = document.createElement("article");
+        row.className = "cursor-pointer rounded-2xl px-4 py-4";
+        row.dataset.notifyItem = "";
+        row.dataset.id = item.id;
+        if (prepend) {
+          list.prepend(row);
+        } else {
+          list.appendChild(row);
+        }
+      }
+
+      row.dataset.read = item.read ? "1" : "0";
+      row.dataset.kind = item.kind;
+      row.dataset.audience = item.audience;
+      row.dataset.createdBy = item.createdByName;
+      row.classList.toggle("bg-paper", item.read);
+      row.classList.toggle("bg-brand-soft", !item.read);
+      row.classList.toggle("ring-1", !item.read);
+      row.classList.toggle("ring-brand/15", !item.read);
+
+      const meta = [item.createdByName, audienceLabels[item.audience] || item.audience, formatTime(item.createdAt)]
+        .filter(Boolean)
+        .join(" · ");
+
+      row.replaceChildren();
+      const top = document.createElement("div");
+      top.className = "flex items-start justify-between gap-3";
+      const copy = document.createElement("div");
+      copy.className = "min-w-0";
+      const title = document.createElement("p");
+      title.className = "m-0 text-sm font-bold";
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.className = "mt-1 mb-0 text-sm leading-6 text-ink/80";
+      body.textContent = item.body;
+      copy.append(title, body);
+      top.appendChild(copy);
+      if (!item.read) {
+        const fresh = document.createElement("span");
+        fresh.className = "mt-1 shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white";
+        fresh.dataset.notifyNew = "";
+        fresh.textContent = "جدید";
+        top.appendChild(fresh);
+      }
+      const footer = document.createElement("p");
+      footer.className = "mt-2 mb-0 text-[11px] text-muted";
+      footer.textContent = meta;
+      row.append(top, footer);
+      empty?.classList.toggle("hidden", list.children.length > 0);
+    }
+
+    function showToast(item: LiveNotification): void {
+      if (!toasts || onPage) {
+        return;
+      }
+
+      const toast = document.createElement("a");
+      toast.className =
+        "pointer-events-auto block rounded-2xl bg-ink px-4 py-3 text-white no-underline shadow-lg";
+      toast.href = "/notifications";
+      const title = document.createElement("p");
+      title.className = "m-0 text-sm font-bold";
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.className = "mt-1 mb-0 text-xs leading-5 text-white/80";
+      body.textContent = item.body;
+      toast.append(title, body);
+      toasts.appendChild(toast);
+      window.setTimeout(() => {
+        toast.remove();
+      }, 6000);
+    }
+
+    async function markRead(id: string): Promise<void> {
+      const row = list?.querySelector<HTMLElement>(`[data-notify-item][data-id="${CSS.escape(id)}"]`);
+      if (row?.dataset.read === "1") {
+        return;
+      }
+
+      try {
+        const res = await fetch(`/notifications/${encodeURIComponent(id)}/read`, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+        });
+        const payload = (await res.json()) as { ok?: boolean; notification?: LiveNotification; unreadCount?: number };
+        if (res.ok && payload.notification) {
+          upsertItem({ ...payload.notification, read: true }, false);
+          if (typeof payload.unreadCount === "number") {
+            setUnread(payload.unreadCount);
+          }
+        }
+      } catch {
+        return;
+      }
+    }
+
+    list?.addEventListener("click", (event) => {
+      const row = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-notify-item]");
+      const id = row?.dataset.id;
+      if (!id) {
+        return;
+      }
+      void markRead(id);
+    });
+
+    document.querySelector("[data-notify-read-all]")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void (async () => {
+        try {
+          const res = await fetch("/notifications/read-all", {
+            method: "POST",
+            headers: { Accept: "application/json" },
+          });
+          if (!res.ok) {
+            return;
+          }
+          setUnread(0);
+          list?.querySelectorAll<HTMLElement>("[data-notify-item]").forEach((row) => {
+            const id = row.dataset.id;
+            if (!id) {
+              return;
+            }
+            upsertItem(
+              {
+                id,
+                title: row.querySelector("p.font-bold")?.textContent || "",
+                body: row.querySelector("p.leading-6")?.textContent || "",
+                audience: row.dataset.audience || "all",
+                kind: row.dataset.kind || "announcement",
+                createdByName: row.dataset.createdBy || "",
+                createdAt: "",
+                read: true,
+              },
+              false
+            );
+          });
+        } catch {
+          return;
+        }
+      })();
+    });
+
+    let timer = 0;
+    let tries = 0;
+
+    function connect(): void {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${protocol}//${window.location.host}/ws/notifications`);
+
+      socket.addEventListener("open", () => {
+        tries = 0;
+      });
+
+      socket.addEventListener("message", (event) => {
+        let payload: {
+          type?: string;
+          unreadCount?: number;
+          notification?: LiveNotification;
+          items?: LiveNotification[];
+          point?: { t: number; online: number; requests: number; errors: number; orders: number };
+          history?: Array<{ t: number; online: number; requests: number; errors: number; orders: number }>;
+        };
+        try {
+          payload = JSON.parse(String(event.data)) as typeof payload;
+        } catch {
+          return;
+        }
+
+        if (typeof payload.unreadCount === "number") {
+          setUnread(payload.unreadCount);
+        }
+
+        if (payload.type === "hello" && Array.isArray(payload.items) && list && !list.children.length) {
+          payload.items.forEach((item) => upsertItem(item, false));
+        }
+
+        if (payload.type === "notification" && payload.notification) {
+          upsertItem(payload.notification, true);
+          showToast(payload.notification);
+        }
+
+        if (payload.type === "live-metrics") {
+          document.dispatchEvent(
+            new CustomEvent("damoon-live-metrics", {
+              detail: { point: payload.point, history: payload.history },
+            })
+          );
+        }
+      });
+
+      socket.addEventListener("close", (event) => {
+        if (event.code === 4401) {
+          return;
+        }
+        tries += 1;
+        const wait = Math.min(15000, 800 * tries);
+        timer = window.setTimeout(connect, wait);
+      });
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (timer) {
+        window.clearTimeout(timer);
+      }
+    });
+
+    connect();
   }
 
   function wireDidarSync(): void {
@@ -397,4 +592,6 @@
 
   wirePurchaseForm();
   wireNewsFeed();
+  wireNotifications();
+  wireLiveMetrics();
 })();

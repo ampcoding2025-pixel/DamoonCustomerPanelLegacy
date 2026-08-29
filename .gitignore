@@ -36,5 +36,4 @@ Desktop.ini
 # Optional tooling
 .turbo/
 .cache/
-tmp/
-temp/
+storage/

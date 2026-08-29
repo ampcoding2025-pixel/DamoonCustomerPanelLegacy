@@ -85353,7 +85353,13 @@ ${inheritanceCss}}
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { className: "mt-1.5 mb-0 block truncate text-sm font-semibold text-brand hover:underline", href: `mailto:${field.value}`, dir: "ltr", children: field.value });
     }
     const ltr = field.kind === "id" || field.kind === "url" || field.kind === "json";
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: `mt-1.5 mb-0 text-sm font-semibold leading-6 text-ink ${field.complex ? "whitespace-pre-wrap break-all" : ""}`, dir: ltr ? "ltr" : "rtl", children: field.value });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: `mt-1.5 mb-0 text-sm font-semibold leading-6 text-ink ${field.complex ? "whitespace-pre-wrap break-all" : ""}`, dir: ltr ? "ltr" : "rtl", children: field.value }),
+      field.related?.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "mt-3 grid gap-2 sm:grid-cols-2", children: field.related.map((child) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-2xl bg-paper px-3 py-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[10px] font-bold text-muted", children: child.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 text-xs font-semibold leading-5 text-ink", children: child.value })
+      ] }, `${field.key}-${child.key}`)) }) : null
+    ] });
   }
   function AccessBadge(params) {
     const enabled = isDidarTrue(params.value);
@@ -85677,7 +85683,7 @@ ${inheritanceCss}}
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "grid gap-3 sm:grid-cols-2", children: group.fields.map((field) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
                   "div",
                   {
-                    className: `rounded-2xl border border-line/80 bg-white px-4 py-3.5 shadow-sm ${field.kind === "json" || field.key === "BackgroundInfo" ? "sm:col-span-2" : ""}`,
+                    className: `rounded-2xl border border-line/80 bg-white px-4 py-3.5 shadow-sm ${field.kind === "json" || field.key === "BackgroundInfo" || field.related && field.related.length ? "sm:col-span-2" : ""}`,
                     children: [
                       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[11px] font-bold text-muted", children: field.label }),
                       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FieldValue, { field })

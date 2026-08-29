@@ -13,25 +13,67 @@
   <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs text-muted">کل اعضا</p>
-      <p class="mt-2 mb-0 text-2xl font-bold"><%= Number(stats.memberCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-[#2563eb]" data-live-stat="members"><%= Number(stats.memberCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs text-muted">حساب فعال</p>
-      <p class="mt-2 mb-0 text-2xl font-bold"><%= Number(stats.activeCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-[#16a34a]" data-live-stat="active"><%= Number(stats.activeCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs text-muted">نقش Developer</p>
-      <p class="mt-2 mb-0 text-2xl font-bold"><%= Number(stats.developerCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-[#7c3aed]" data-live-stat="developers"><%= Number(stats.developerCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs text-muted">مشتریان سینک‌شده</p>
-      <p class="mt-2 mb-0 text-2xl font-bold"><%= Number(stats.customerCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-[#0891b2]" data-live-stat="customers"><%= Number(stats.customerCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs text-muted">محصولات سینک‌شده</p>
-      <p class="mt-2 mb-0 text-2xl font-bold"><%= Number(stats.productCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-[#db2777]" data-live-stat="products"><%= Number(stats.productCount).toLocaleString("fa-IR") %></p>
     </article>
   </div>
+
+  <article class="mb-5 rounded-[28px] bg-white p-5 shadow-sm sm:p-6" data-live-metrics>
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">زنده</p>
+        <h2 class="mt-1 mb-0 text-lg font-bold">نمودار لحظه‌ای پنل</h2>
+      </div>
+      <p class="m-0 text-xs text-muted">هر نقطه یک ثانیه است — محور چپ لحظه‌ای، محور راست موجودی</p>
+    </div>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="rounded-2xl bg-paper px-4 py-3">
+        <p class="m-0 text-xs text-muted">کاربران آنلاین</p>
+        <p class="mt-1 mb-0 text-xl font-bold text-[#123274]" data-live-metric="online">۰</p>
+      </div>
+      <div class="rounded-2xl bg-paper px-4 py-3">
+        <p class="m-0 text-xs text-muted">درخواست‌ها در لحظه</p>
+        <p class="mt-1 mb-0 text-xl font-bold text-[#0f9d8e]" data-live-metric="requests">۰</p>
+      </div>
+      <div class="rounded-2xl bg-paper px-4 py-3">
+        <p class="m-0 text-xs text-muted">خطاها در لحظه</p>
+        <p class="mt-1 mb-0 text-xl font-bold text-[#dc2626]" data-live-metric="errors">۰</p>
+      </div>
+      <div class="rounded-2xl bg-paper px-4 py-3">
+        <p class="m-0 text-xs text-muted">سفارش‌ها در لحظه</p>
+        <p class="mt-1 mb-0 text-xl font-bold text-[#d97706]" data-live-metric="orders">۰</p>
+      </div>
+    </div>
+    <div class="relative h-64 w-full sm:h-72">
+      <canvas class="block h-full w-full" data-live-metrics-canvas></canvas>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#123274]"></span>کاربران آنلاین</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#0f9d8e]"></span>درخواست‌ها</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#dc2626]"></span>خطاها</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#d97706]"></span>سفارش‌ها</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#2563eb]"></span>کل اعضا</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#16a34a]"></span>حساب فعال</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#7c3aed]"></span>نقش Developer</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#0891b2]"></span>مشتریان</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#db2777]"></span>محصولات</span>
+    </div>
+  </article>
 
   <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/members">
@@ -60,14 +102,14 @@
         <%- include("partials/icon", { name: "box", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">محصولات</h2>
-      <p class="m-0 text-sm leading-6 text-muted">محصولات سینک‌شده از API دیدار، با دکمه سینک در همین صفحه.</p>
+      <p class="m-0 text-sm leading-6 text-muted">محصولات سینک‌شده از ERP سپیدار؛ هر نوبت ۵۰۰ مورد با فاصله ۱۵ ثانیه.</p>
     </a>
     <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/settings">
       <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
         <%- include("partials/icon", { name: "sliders", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">تنظیمات پنل</h2>
-      <p class="m-0 text-sm leading-6 text-muted">رمز توسعه‌دهنده، کلید API دیدار و فعال‌سازی بخش‌های نمایش.</p>
+      <p class="m-0 text-sm leading-6 text-muted">کلیدهای API، ثبت‌نام عمومی و اتصال به دیدار و سپیدار.</p>
     </a>
   </div>
 </section>

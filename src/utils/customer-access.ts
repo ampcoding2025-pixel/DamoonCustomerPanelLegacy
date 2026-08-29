@@ -147,7 +147,22 @@ export async function updateCustomerAccount(id: string, profile: Omit<CustomerAc
     displayName,
   };
 
-  await DidarCustomer.updateOne({ _id: id }, { $set: { accountProfile } });
+  await DidarCustomer.updateOne(
+    { _id: id },
+    {
+      $set: {
+        accountProfile,
+        FirstName: profile.firstName,
+        LastName: profile.lastName,
+        DisplayName: displayName,
+        Email: profile.email,
+        MobilePhone: profile.mobile,
+        WorkPhone: profile.workPhone,
+        CityTitle: profile.city,
+        Address: profile.address,
+      },
+    }
+  );
   const next = await DidarCustomer.findById(id).lean();
   return next ? resolvedCustomerAccount(next) : null;
 }

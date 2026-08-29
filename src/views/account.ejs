@@ -2,14 +2,17 @@
 <% const form = typeof accountForm === "undefined" || !accountForm ? {} : accountForm; %>
 <% const kind = typeof accountKind === "undefined" ? "member" : accountKind; %>
 <% const isCustomerAccount = kind === "customer"; %>
+<% const isDevAccount = typeof isDeveloper !== "undefined" && isDeveloper && !isCustomerAccount; %>
 
 <section class="space-y-4">
   <div>
-    <p class="m-0 text-sm font-medium text-brand">حساب کاربری</p>
-    <h1 class="mt-2 mb-1 text-2xl font-bold">تنظیمات حساب</h1>
+    <p class="m-0 text-sm font-medium text-brand"><%= isDevAccount ? "توسعه‌دهنده" : "حساب کاربری" %></p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold"><%= isDevAccount ? "پروفایل کاربری توسعه‌دهنده" : "تنظیمات حساب" %></h1>
     <p class="mt-0 mb-0 text-sm text-muted">
       <% if (isCustomerAccount) { %>
-      مشخصاتی که اینجا ذخیره می‌کنید در باشگاه دامون استفاده می‌شود.
+      مشخصاتی که اینجا ذخیره می‌کنید در باشگاه دامون و CRM دیدار به‌روز می‌شود.
+      <% } else if (isDevAccount) { %>
+      نام، تماس و رمز ورود حساب Developer از این صفحه مدیریت می‌شود.
       <% } else { %>
       اطلاعات عضویت شما در باشگاه مشتریان دامون.
       <% } %>
@@ -22,7 +25,7 @@
 
   <article class="rounded-[28px] bg-white p-6 shadow-sm">
     <h2 class="mt-0 mb-1 text-lg font-bold">مشخصات قابل ویرایش</h2>
-    <p class="mt-0 mb-5 text-sm leading-6 text-muted">این فیلدها را می‌توانید خودتان به‌روز کنید.</p>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted"><%= isCustomerAccount ? "این فیلدها در باشگاه و پرونده شخص در دیدار ذخیره می‌شوند." : "این فیلدها را می‌توانید خودتان به‌روز کنید." %></p>
 
     <form class="grid gap-4 sm:grid-cols-2" method="post" action="/account/profile" autocomplete="on">
       <% if (isCustomerAccount) { %>
@@ -100,6 +103,12 @@
         <dt class="text-xs text-muted">نام کاربری</dt>
         <dd class="mt-1 mb-0 font-semibold" dir="ltr"><%= form.username || currentUser.username %></dd>
       </div>
+      <% if (isDevAccount) { %>
+      <div class="rounded-3xl bg-paper p-4">
+        <dt class="text-xs text-muted">نقش</dt>
+        <dd class="mt-1 mb-0 font-semibold">توسعه‌دهنده</dd>
+      </div>
+      <% } %>
     </dl>
   </article>
 </section>

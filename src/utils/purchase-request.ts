@@ -1,13 +1,27 @@
+import mongoose from "mongoose";
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarProduct } from "../models/didar-product";
 import { PurchaseRequest } from "../models/purchase-request";
 import type { DidarRecord } from "../models/didar-user";
-import { saveDidarDeal } from "./didar";
+import {
+  saveDidarDeal,
+  pickDefaultDealPipeline,
+  resolveDidarOwnerId,
+  DIDAR_EMPTY_GUID,
+  isUsableDidarId,
+  getDidarDeal,
+  searchDidarDealsByContact,
+  normalizeDidarDealStatus,
+  didarStageTitle,
+  didarPipelineTitle,
+} from "./didar";
 import { HttpError } from "./http-error";
-import { isDidarTrue, ownerIdFromRecord, toDidarView } from "./didar-view";
+import { isDidarTrue, ownerIdFromRecord, presentDidarDeal, toDidarView } from "./didar-view";
+import { hydrateDidarRecord } from "./didar-resolve";
 import { resolvedCustomerAccount } from "./customer-access";
 import { didarSearchFilter } from "./didar-grid-query";
 import { toEnglishDigits } from "./password";
+import { savePurchaseFiles, type PurchaseAttachment } from "./purchase-files";
 
 export type CatalogProduct = {
   id: string;
@@ -51,7 +65,7 @@ export function faNumber(value: unknown): string {
   return Number(value || 0).toLocaleString("fa-IR");
 }
 
-export function dealStatusLabel(status: unknown): string {
+export function dealStatusLabel(status: unknown, stageTitle = ""): string {
   const value = String(status || "Pending").trim();
   if (/won|success|closedwon/i.test(value)) {
     return "تایید شده";
@@ -59,10 +73,25 @@ export function dealStatusLabel(status: unknown): string {
   if (/lost|reject|closedlost/i.test(value)) {
     return "رد شده";
   }
+  const stage = String(stageTitle || "").trim();
+  if (stage) {
+    return stage;
+  }
   if (/open|progress|inprogress/i.test(value)) {
     return "در حال بررسی";
   }
   return "در انتظار بررسی";
+}
+
+export function dealStatusClass(status: unknown): string {
+  const value = String(status || "Pending").trim();
+  if (/won|success|closedwon/i.test(value)) {
+    return "bg-emerald-50 text-emerald-700";
+  }
+  if (/lost|reject|closedlost/i.test(value)) {
+    return "bg-red-50 text-red-700";
+  }
+  return "bg-white text-brand";
 }
 
 export async function loadPanelCustomer(sessionId: string): Promise<DidarRecord | null> {
@@ -81,7 +110,7 @@ export async function loadPanelCustomer(sessionId: string): Promise<DidarRecord 
 export function catalogFromProduct(doc: unknown): CatalogProduct | null {
   const view = toDidarView(doc);
   const id = String(view.Id || "").trim();
-  const title = textField(view, "Title", "DisplayName", "Code");
+  const title = textField(view, "Title", "ItemTitle", "DisplayName", "Code", "ItemCode");
   if (!id || !title) {
     return null;
   }
@@ -97,17 +126,45 @@ export function catalogFromProduct(doc: unknown): CatalogProduct | null {
   return {
     id,
     title,
-    code: textField(view, "Code"),
+    code: textField(view, "Code", "ItemCode"),
     unit: textField(view, "Unit"),
-    unitPrice: numberField(view, "UnitPrice", "FinalPrice"),
+    unitPrice: numberField(view, "UnitPrice", "Fee1", "FinalPrice"),
     stock,
   };
 }
 
-export async function listCatalog(q = ""): Promise<CatalogProduct[]> {
-  const filter = didarSearchFilter(q, ["Title", "Code", "Description", "Unit", "CategoryTitle", "Id"]);
-  const rows = await DidarProduct.find(filter).sort({ Title: 1, Code: 1 }).limit(80).lean();
-  return rows.map(catalogFromProduct).filter((item): item is CatalogProduct => Boolean(item));
+export const CATALOG_PAGE_SIZE = 40;
+export const DIDAR_PRODUCT_FILTER = { source: "didar" };
+export const DIDAR_CATALOG_FILTER = { source: "didar", IsActive: { $ne: false } };
+
+export type CatalogPage = {
+  products: CatalogProduct[];
+  page: number;
+  total: number;
+  done: boolean;
+};
+
+export async function listCatalog(q = "", page = 1, limit = CATALOG_PAGE_SIZE): Promise<CatalogPage> {
+  const term = toEnglishDigits(q).trim();
+  const filter = {
+    ...DIDAR_CATALOG_FILTER,
+    ...didarSearchFilter(term, ["Title", "Code", "ItemTitle", "ItemCode", "Description", "Unit", "CategoryTitle", "Id"]),
+  };
+  const size = Math.min(80, Math.max(1, Math.floor(limit) || CATALOG_PAGE_SIZE));
+  const current = Math.max(1, Math.floor(page) || 1);
+  const skip = (current - 1) * size;
+  const [rows, total] = await Promise.all([
+    DidarProduct.find(filter).sort({ Title: 1, Code: 1 }).skip(skip).limit(size).lean(),
+    DidarProduct.countDocuments(filter),
+  ]);
+  const products = rows.map(catalogFromProduct).filter((item): item is CatalogProduct => Boolean(item));
+
+  return {
+    products,
+    page: current,
+    total,
+    done: skip + rows.length >= total,
+  };
 }
 
 export function parsePurchaseItems(raw: unknown): PurchaseItemInput[] {
@@ -160,14 +217,22 @@ function companyIdFrom(record: Record<string, unknown>): string {
   return value == null ? "" : String(value).trim();
 }
 
-export async function createPurchaseRequest(customer: DidarRecord, rawItems: unknown, note: string) {
+export async function createPurchaseRequest(
+  customer: DidarRecord,
+  rawItems: unknown,
+  note: string,
+  uploaded: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }> = []
+) {
   const contactId = String(customer.Id || "").trim();
   if (!contactId) {
     throw new HttpError("شناسه مشتری در دیدار پیدا نشد.", 400);
   }
 
   const wanted = parsePurchaseItems(rawItems);
-  const products = await DidarProduct.find({ Id: { $in: wanted.map((item) => item.id) } }).lean();
+  const products = await DidarProduct.find({
+    Id: { $in: wanted.map((item) => item.id) },
+    ...DIDAR_PRODUCT_FILTER,
+  }).lean();
   const byId = new Map(products.map((item) => [String((item as DidarRecord).Id), catalogFromProduct(item)]));
 
   const items = wanted.map((item) => {
@@ -194,50 +259,63 @@ export async function createPurchaseRequest(customer: DidarRecord, rawItems: unk
     const unit = item.unit ? ` ${item.unit}` : "";
     return `- ${item.title}${code} × ${item.quantity}${unit}${price}`;
   });
+  const fileLines = uploaded.map((file) => `- ${String(file.originalname || "file").replace(/\\/g, "/").split("/").pop()}`);
   const description = [
     "درخواست خرید از پنل باشگاه مشتریان دامون",
     "",
     "محصولات:",
     ...lines,
     trimmedNote ? `\nیادداشت مشتری:\n${trimmedNote}` : "",
+    fileLines.length
+      ? `\nپیوست‌های مشتری (${fileLines.length} فایل) در پنل باشگاه ذخیره شده‌اند:\n${fileLines.join("\n")}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   const view = toDidarView(customer);
+  const [pipeline, ownerId] = await Promise.all([
+    pickDefaultDealPipeline(),
+    resolveDidarOwnerId(ownerIdFromRecord(view)),
+  ]);
+
+  const companyIdRaw = companyIdFrom(view);
+  const companyId = companyIdRaw && companyIdRaw !== DIDAR_EMPTY_GUID ? companyIdRaw : DIDAR_EMPTY_GUID;
+  const price = items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.quantity, 0);
+
+  const pipelineId = pipeline.pipelineId;
+  const stageId = pipeline.stageId;
   const deal: Record<string, unknown> = {
+    OwnerId: ownerId,
+    PersonId: contactId,
+    ContactId: contactId,
+    CompanyId: companyId,
+    SourceId: DIDAR_EMPTY_GUID,
+    PipelineId: pipelineId,
+    PipelineStageId: stageId,
+    LostReasonId: DIDAR_EMPTY_GUID,
+    CreatorId: ownerId,
     Title: title,
     Description: description,
-    ContactId: contactId,
-    PersonId: contactId,
+    Price: String(price || 0),
+    VisibilityType: "Owner",
     Status: "Pending",
-    Products: items.map((item) => ({
-      ProductId: item.productId,
-      Title: item.title,
-      Quantity: item.quantity,
-      UnitPrice: item.unitPrice,
-      Unit: item.unit,
-      Code: item.code,
-    })),
   };
 
-  const ownerId = ownerIdFromRecord(view);
-  if (ownerId) {
-    deal.OwnerId = ownerId;
-  }
-
-  const companyId = companyIdFrom(view);
-  if (companyId) {
-    deal.CompanyId = companyId;
-  }
-
-  let saved: { id: string };
-  try {
-    saved = await saveDidarDeal(deal);
-  } catch {
-    const { Products: _products, ...withoutProducts } = deal;
-    saved = await saveDidarDeal(withoutProducts);
-  }
+  const saved = await saveDidarDeal(
+    deal,
+    items
+      .filter((item) => isUsableDidarId(item.productId))
+      .map((item) => ({
+        ProductId: item.productId,
+        ProductCode: item.code || "",
+        Description: item.title,
+        Quantity: item.quantity,
+        UnitPrice: item.unitPrice || 0,
+        Discount: 0,
+        Unit: item.unit || "",
+      }))
+  );
   const request = await PurchaseRequest.create({
     customerMongoId: String(customer._id || ""),
     customerDidarId: contactId,
@@ -245,12 +323,172 @@ export async function createPurchaseRequest(customer: DidarRecord, rawItems: unk
     title,
     note: trimmedNote,
     status: "Pending",
+    pipelineStageTitle: pipeline.stageTitle,
+    statusSyncedAt: new Date(),
     items,
+    attachments: [] as PurchaseAttachment[],
   });
+
+  if (uploaded.length) {
+    const attachments = await savePurchaseFiles(String(request._id), uploaded);
+    await PurchaseRequest.updateOne({ _id: request._id }, { $set: { attachments } });
+  }
 
   return request;
 }
 
-export async function listPurchaseRequests(customerMongoId: string) {
+const STATUS_TTL_MS = 20_000;
+
+function dealFields(deal: Record<string, unknown>): Record<string, unknown> {
+  const nested = deal.Deal;
+  return nested && typeof nested === "object" && !Array.isArray(nested)
+    ? (nested as Record<string, unknown>)
+    : deal;
+}
+
+async function applyDidarDealStatus(
+  requestId: unknown,
+  deal: Record<string, unknown>,
+  previous?: { status?: string; pipelineStageTitle?: string }
+): Promise<{ status: string; pipelineStageTitle: string }> {
+  const fields = dealFields(deal);
+  const status =
+    normalizeDidarDealStatus(fields.Status ?? fields.DealStatus ?? fields.status) ||
+    String(previous?.status || "Pending");
+  const pipelineStageTitle =
+    String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim() ||
+    (await didarStageTitle(String(fields.PipelineStageId ?? fields.pipelineStageId ?? ""))) ||
+    String(previous?.pipelineStageTitle || "");
+  await PurchaseRequest.updateOne(
+    { _id: requestId },
+    { $set: { status, pipelineStageTitle, statusSyncedAt: new Date() } }
+  );
+  return { status, pipelineStageTitle };
+}
+
+export async function refreshPurchaseStatuses(customerMongoId: string, customerDidarId: string): Promise<void> {
+  const rows = await PurchaseRequest.find({
+    customerMongoId,
+    didarDealId: { $nin: ["", null] },
+  })
+    .select("didarDealId status pipelineStageTitle statusSyncedAt")
+    .lean();
+  if (!rows.length) {
+    return;
+  }
+
+  const stale = rows.filter((row) => {
+    const at = row.statusSyncedAt ? new Date(String(row.statusSyncedAt)).getTime() : 0;
+    return !Number.isFinite(at) || Date.now() - at > STATUS_TTL_MS;
+  });
+  if (!stale.length) {
+    return;
+  }
+
+  let deals: Record<string, unknown>[] = [];
+  try {
+    deals = await searchDidarDealsByContact(customerDidarId);
+  } catch {
+    deals = [];
+  }
+
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const deal of deals) {
+    const fields = dealFields(deal);
+    const id = isUsableDidarId(fields.Id ?? fields.id ?? deal.Id ?? deal.id).toLowerCase();
+    if (id) {
+      byId.set(id, fields);
+    }
+  }
+
+  const missing = stale.filter((row) => !byId.has(String(row.didarDealId || "").toLowerCase()));
+  const skipped = new Set(missing.slice(20).map((row) => String(row._id)));
+  await Promise.all(
+    missing.slice(0, 20).map(async (row) => {
+      try {
+        const deal = await getDidarDeal(String(row.didarDealId || ""));
+        const fields = deal ? dealFields(deal) : null;
+        const id = isUsableDidarId(fields?.Id ?? fields?.id ?? row.didarDealId).toLowerCase();
+        if (fields && id) {
+          byId.set(id, fields);
+        }
+      } catch {
+        /* keep local status and retry on the next stale window */
+      }
+    })
+  );
+
+  await Promise.all(
+    stale.map(async (row) => {
+      if (skipped.has(String(row._id))) {
+        return;
+      }
+      const deal = byId.get(String(row.didarDealId || "").toLowerCase());
+      if (!deal) {
+        await PurchaseRequest.updateOne({ _id: row._id }, { $set: { statusSyncedAt: new Date() } });
+        return;
+      }
+      await applyDidarDealStatus(row._id, deal, row);
+    })
+  );
+}
+
+export async function listPurchaseRequests(customerMongoId: string, customerDidarId = "") {
+  if (customerDidarId) {
+    await refreshPurchaseStatuses(customerMongoId, customerDidarId).catch(() => undefined);
+  }
   return PurchaseRequest.find({ customerMongoId }).sort({ createdAt: -1 }).limit(50).lean();
+}
+
+export type PurchaseRequestLive = {
+  code: string;
+  price: number;
+  lastUpdate: string;
+  error: boolean;
+};
+
+export async function getPurchaseRequest(id: string, customerMongoId: string) {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  const row = await PurchaseRequest.findOne({ _id: id, customerMongoId }).lean();
+  if (!row) {
+    return null;
+  }
+
+  const live: PurchaseRequestLive = { code: "", price: 0, lastUpdate: "", error: false };
+  const dealId = String(row.didarDealId || "").trim();
+  if (!dealId) {
+    return { ...row, live };
+  }
+
+  try {
+    const deal = await getDidarDeal(dealId);
+    if (!deal) {
+      return { ...row, live };
+    }
+    const fields = dealFields(deal);
+    const [next, pipelineTitle] = await Promise.all([
+      applyDidarDealStatus(row._id, fields, row),
+      didarPipelineTitle(String(fields.PipelineId ?? "")),
+    ]);
+    live.code = String(fields.Code ?? "").trim();
+    live.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;
+    live.lastUpdate = String(fields.LastUpdateTime ?? fields.LastUpdate ?? "");
+    const hydrated = await hydrateDidarRecord(fields);
+    return {
+      ...row,
+      status: next.status,
+      pipelineStageTitle: next.pipelineStageTitle,
+      live,
+      didar: presentDidarDeal(hydrated, {
+        stageTitle: next.pipelineStageTitle,
+        pipelineTitle,
+      }),
+    };
+  } catch {
+    live.error = true;
+    return { ...row, live };
+  }
 }

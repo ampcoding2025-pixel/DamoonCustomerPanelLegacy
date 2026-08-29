@@ -6,6 +6,7 @@ const DidarProductSchema = new mongoose.Schema(
     Id: { type: String, required: true, unique: true, sparse: true, index: true },
     Title: { type: String, index: true },
     Code: { type: String, index: true },
+    source: { type: String, index: true },
     syncedAt: { type: Date, default: Date.now },
   },
   { timestamps: true, collection: "products", strict: false, strictQuery: false, minimize: false }

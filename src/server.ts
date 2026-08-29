@@ -10,7 +10,10 @@ import { DidarUser } from "./models/didar-user";
 import { DidarCompany } from "./models/didar-company";
 import { DidarCustomer } from "./models/didar-customer";
 import { DidarProduct } from "./models/didar-product";
+import { DidarLookup } from "./models/didar-lookup";
 import { PurchaseRequest } from "./models/purchase-request";
+import { Notification, NotificationRead } from "./models/notification";
+import { attachNotificationSocket } from "./utils/realtime";
 
 async function startServer(): Promise<void> {
   await connectMongo();
@@ -22,7 +25,10 @@ async function startServer(): Promise<void> {
     DidarCompany.syncIndexes(),
     DidarCustomer.syncIndexes(),
     DidarProduct.syncIndexes(),
+    DidarLookup.syncIndexes(),
     PurchaseRequest.syncIndexes(),
+    Notification.syncIndexes(),
+    NotificationRead.syncIndexes(),
   ]);
   await seedDeveloper();
   await seedPanelSettings();
@@ -32,6 +38,7 @@ async function startServer(): Promise<void> {
     console.log(`${config.appName} | ${config.appNameEn}`);
     console.log(`Server running at http://localhost:${config.port}`);
   });
+  attachNotificationSocket(server);
 
   void ensureMissingCustomerCredentials()
     .then((count) => {

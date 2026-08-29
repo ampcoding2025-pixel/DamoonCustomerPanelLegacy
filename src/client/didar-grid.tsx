@@ -295,9 +295,21 @@ function FieldValue({ field }: { field: DidarDetailField }) {
 
   const ltr = field.kind === "id" || field.kind === "url" || field.kind === "json";
   return (
-    <p className={`mt-1.5 mb-0 text-sm font-semibold leading-6 text-ink ${field.complex ? "whitespace-pre-wrap break-all" : ""}`} dir={ltr ? "ltr" : "rtl"}>
-      {field.value}
-    </p>
+    <div>
+      <p className={`mt-1.5 mb-0 text-sm font-semibold leading-6 text-ink ${field.complex ? "whitespace-pre-wrap break-all" : ""}`} dir={ltr ? "ltr" : "rtl"}>
+        {field.value}
+      </p>
+      {field.related?.length ? (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {field.related.map((child) => (
+            <div className="rounded-2xl bg-paper px-3 py-2" key={`${field.key}-${child.key}`}>
+              <p className="m-0 text-[10px] font-bold text-muted">{child.label}</p>
+              <p className="mt-1 mb-0 text-xs font-semibold leading-5 text-ink">{child.value}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -697,7 +709,9 @@ function DetailsModal({
                     {group.fields.map((field) => (
                       <div
                         className={`rounded-2xl border border-line/80 bg-white px-4 py-3.5 shadow-sm ${
-                          field.kind === "json" || field.key === "BackgroundInfo" ? "sm:col-span-2" : ""
+                          field.kind === "json" || field.key === "BackgroundInfo" || (field.related && field.related.length)
+                            ? "sm:col-span-2"
+                            : ""
                         }`}
                         key={field.key}
                       >

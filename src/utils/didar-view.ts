@@ -30,6 +30,11 @@ export const DIDAR_LABELS: Record<string, string> = {
   CompanyId: "شناسه شرکت",
   ProductId: "شناسه محصول",
   ProductCategoryId: "شناسه دسته",
+  RowID: "ردیف سپیدار",
+  ItemCode: "کد محصول",
+  ItemTitle: "عنوان محصول",
+  Fee1: "قیمت",
+  Fee2: "قیمت ۲",
   DisplayName: "نام",
   CompanyName: "شرکت",
   UserName: "نام کاربری",
@@ -57,6 +62,7 @@ export const DIDAR_LABELS: Record<string, string> = {
   FinalPrice: "قیمت نهایی",
   CategoryTitle: "دسته",
   ProductCategoryTitle: "دسته",
+  source: "منبع",
   Position: "سمت",
   Type: "نوع",
   _Type: "نوع سیستمی",
@@ -75,7 +81,7 @@ export const DIDAR_LABELS: Record<string, string> = {
   PictureUrl: "تصویر",
   LastAccessTime: "آخرین دسترسی",
   LastUpdateTime: "آخرین به‌روزرسانی",
-  RegisterTime: "زمان ثبت",
+  RegisterTime: "زمان ثبت معامله",
   RegistrationNumber: "شماره ثبت",
   PermissionId: "شناسه دسترسی",
   Permissions: "دسترسی‌ها",
@@ -99,6 +105,46 @@ export const DIDAR_LABELS: Record<string, string> = {
   CompanyIsProspect: "شرکت بالقوه است",
   Address: "آدرس",
   AddressTitle: "عنوان آدرس",
+  Status: "وضعیت معامله",
+  PipelineTitle: "کاریز",
+  PipelineStageTitle: "مرحله کاریز",
+  PipelineId: "شناسه کاریز",
+  PipelineStageId: "شناسه مرحله",
+  Price: "مبلغ",
+  EstimatedPrice: "برآورد مبلغ",
+  FinalAdjustmentPrice: "مبلغ نهایی",
+  ExpectedCloseDate: "تاریخ پیش‌بینی بستن",
+  Probability: "احتمال موفقیت",
+  IsPaid: "پرداخت‌شده",
+  ChangeToWonTime: "زمان موفقیت",
+  ChangeToLossTime: "زمان ناموفقی",
+  LastActivityUpdateTime: "آخرین فعالیت",
+  NextActivityDate: "فعالیت بعدی",
+  LastTrackingTime: "آخرین پیگیری",
+  NextTrackingTime: "پیگیری بعدی",
+  PersonName: "شخص",
+  OwnerName: "مسئول معامله",
+  CreatorName: "ثبت‌کننده",
+  HasTracking: "پیگیری فعال",
+  IsIdle: "راکد",
+  IsRotten: "فاسد",
+  IsRottenInStage: "ماندن در مرحله",
+  Pin: "سنجاق",
+  SourceOther: "منبع دیگر",
+  LostReasonNote: "دلیل ناموفقی",
+  LostReasonOther: "توضیح دلیل ناموفقی",
+  PaymentShortLink: "لینک پرداخت",
+  OtherContactIds: "سایر مخاطبان",
+  CurrencyId: "ارز",
+  BizDomainId: "دامنه کسب‌وکار",
+  CanChangeProbability: "تغییر احتمال",
+  CanChangeToPending: "بازگشت به جاری",
+  CanDeletePayment: "حذف پرداخت",
+  CanEditPayment: "ویرایش پرداخت",
+  CanSetLost: "امکان ناموفق",
+  CanSetVisibility: "تغییر سطح مشاهده",
+  CanSetWon: "امکان موفق",
+  CanViewPrice: "مشاهده مبلغ",
 };
 
 const FIELD_GROUPS: Record<string, string> = {
@@ -120,6 +166,12 @@ const FIELD_GROUPS: Record<string, string> = {
   FinalPrice: "مشخصات",
   CategoryTitle: "مشخصات",
   ProductCategoryTitle: "مشخصات",
+  ItemCode: "مشخصات",
+  ItemTitle: "مشخصات",
+  Fee1: "مشخصات",
+  Fee2: "مشخصات",
+  RowID: "شناسه‌ها",
+  source: "وضعیت",
   Position: "مشخصات",
   Type: "مشخصات",
   NationalCode: "مشخصات",
@@ -143,6 +195,46 @@ const FIELD_GROUPS: Record<string, string> = {
   LastAccessTime: "وضعیت",
   LastUpdateTime: "وضعیت",
   RegisterTime: "وضعیت",
+  Status: "وضعیت",
+  PipelineTitle: "وضعیت",
+  PipelineStageTitle: "وضعیت",
+  Price: "مشخصات",
+  EstimatedPrice: "مشخصات",
+  FinalAdjustmentPrice: "مشخصات",
+  ExpectedCloseDate: "وضعیت",
+  Probability: "وضعیت",
+  IsPaid: "وضعیت",
+  ChangeToWonTime: "وضعیت",
+  ChangeToLossTime: "وضعیت",
+  LastActivityUpdateTime: "وضعیت",
+  NextActivityDate: "وضعیت",
+  LastTrackingTime: "وضعیت",
+  NextTrackingTime: "وضعیت",
+  PersonName: "مشخصات",
+  OwnerName: "مشخصات",
+  CreatorName: "مشخصات",
+  HasTracking: "وضعیت",
+  IsIdle: "وضعیت",
+  IsRotten: "وضعیت",
+  IsRottenInStage: "وضعیت",
+  Pin: "وضعیت",
+  SourceOther: "مشخصات",
+  LostReasonNote: "توضیحات",
+  LostReasonOther: "توضیحات",
+  PaymentShortLink: "پیوندها",
+  OtherContactIds: "شناسه‌ها",
+  CurrencyId: "شناسه‌ها",
+  BizDomainId: "شناسه‌ها",
+  PipelineId: "شناسه‌ها",
+  PipelineStageId: "شناسه‌ها",
+  CanChangeProbability: "دسترسی",
+  CanChangeToPending: "دسترسی",
+  CanDeletePayment: "دسترسی",
+  CanEditPayment: "دسترسی",
+  CanSetLost: "دسترسی",
+  CanSetVisibility: "دسترسی",
+  CanSetWon: "دسترسی",
+  CanViewPrice: "دسترسی",
   ContactType: "وضعیت",
   ContactStatus: "وضعیت",
   LeadType: "وضعیت",
@@ -165,7 +257,7 @@ const FIELD_GROUPS: Record<string, string> = {
   OwnerId_Old: "شناسه‌ها",
 };
 
-const GROUP_ORDER = ["مشخصات", "ارتباط", "وضعیت", "دسترسی", "پیوندها", "توضیحات", "شناسه‌ها", "سایر"];
+const GROUP_ORDER = ["مشخصات", "مرتبط", "ارتباط", "وضعیت", "دسترسی", "پیوندها", "توضیحات", "شناسه‌ها", "سایر"];
 
 const DIDAR_ASSET_BASE = "https://app.didar.me";
 
@@ -220,20 +312,15 @@ export const CUSTOMER_GRID_KEYS = [
 ] as const;
 
 export const PRODUCT_GRID_KEYS = [
-  "Title",
   "Code",
+  "Title",
   "Unit",
   "UnitPrice",
-  "Quantity",
-  "Discount",
-  "TaxPercent",
-  "FinalPrice",
-  "CategoryTitle",
 ] as const;
 
 export type DidarView = Record<string, unknown> & { Id?: string };
 
-export type DidarFieldKind = "text" | "boolean" | "status" | "date" | "url" | "json" | "id";
+export type DidarFieldKind = "text" | "boolean" | "status" | "date" | "url" | "json" | "id" | "ref";
 
 export type DidarDetailField = {
   key: string;
@@ -244,6 +331,7 @@ export type DidarDetailField = {
   href?: string;
   positive?: boolean;
   complex?: boolean;
+  related?: DidarDetailField[];
 };
 
 export type DidarProfile = {
@@ -384,6 +472,35 @@ function isIdKey(key: string, value: unknown): boolean {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function linkedRecordTitle(value: unknown): string {
+  const row = isRecordValue(value) ? value : null;
+  if (!row) {
+    return "";
+  }
+  for (const key of ["Title", "DisplayName", "CompanyName", "UserName", "Name", "Code"]) {
+    const text = row[key];
+    if (text != null && String(text).trim()) {
+      return String(text).trim();
+    }
+  }
+  return "";
+}
+
+function isLinkedRecord(value: unknown): boolean {
+  const row = isRecordValue(value) ? value : null;
+  if (!row || row._resolved === false) {
+    return false;
+  }
+  if (row._resolved) {
+    return true;
+  }
+  return Boolean(linkedRecordTitle(row) && (row.Id || row.UserId || row.PipelineStageId || row.PipelineId));
+}
+
 export function formatDidarValue(key: string, value: unknown): string {
   if (value == null || value === "") {
     return "—";
@@ -395,6 +512,23 @@ export function formatDidarValue(key: string, value: unknown): string {
 
   if (key === "CanAccessToPanel") {
     return value === true || value === "true" ? "فعال" : "غیرفعال";
+  }
+
+  if (key === "Status") {
+    const text = String(value).trim();
+    if (value === 0 || value === "0" || /pending|جاری/i.test(text)) {
+      return "جاری";
+    }
+    if (value === 1 || value === "1" || /won|موفق/i.test(text)) {
+      return "موفق";
+    }
+    if (value === 2 || value === "2" || /lost|ناموفق/i.test(text)) {
+      return "ناموفق";
+    }
+  }
+
+  if (key === "Probability" && Number.isFinite(Number(value))) {
+    return `${Number(value).toLocaleString("fa-IR")}٪`;
   }
 
   if (typeof value === "boolean") {
@@ -410,6 +544,19 @@ export function formatDidarValue(key: string, value: unknown): string {
     if (!Number.isNaN(date.getTime())) {
       return formatFaDate(date);
     }
+  }
+
+  if (Array.isArray(value) && value.some((item) => isLinkedRecord(item) || typeof item === "string")) {
+    const labels = value
+      .map((item) => (isLinkedRecord(item) ? linkedRecordTitle(item) : String(item || "").trim()))
+      .filter(Boolean);
+    if (labels.length) {
+      return labels.join("، ");
+    }
+  }
+
+  if (isLinkedRecord(value)) {
+    return linkedRecordTitle(value) || "—";
   }
 
   if (typeof value === "object") {
@@ -432,6 +579,9 @@ function fieldKind(key: string, value: unknown): DidarFieldKind {
   if (value instanceof Date || isIsoDate(value)) {
     return "date";
   }
+  if (isLinkedRecord(value) || (Array.isArray(value) && value.some(isLinkedRecord))) {
+    return "ref";
+  }
   if (value && typeof value === "object") {
     return "json";
   }
@@ -441,11 +591,12 @@ function fieldKind(key: string, value: unknown): DidarFieldKind {
   return "text";
 }
 
-export function detailFields(record: DidarView): DidarDetailField[] {
+export function detailFields(record: DidarView, nested = false): DidarDetailField[] {
   return Object.keys(record || {})
+    .filter((key) => key !== "_resolved")
     .sort((a, b) => {
-      const groupA = GROUP_ORDER.indexOf(FIELD_GROUPS[a] || "سایر");
-      const groupB = GROUP_ORDER.indexOf(FIELD_GROUPS[b] || "سایر");
+      const groupA = GROUP_ORDER.indexOf(FIELD_GROUPS[a] || (isLinkedRecord(record[a]) ? "مرتبط" : "سایر"));
+      const groupB = GROUP_ORDER.indexOf(FIELD_GROUPS[b] || (isLinkedRecord(record[b]) ? "مرتبط" : "سایر"));
       if (groupA !== groupB) {
         return groupA - groupB;
       }
@@ -460,16 +611,21 @@ export function detailFields(record: DidarView): DidarDetailField[] {
           : kind === "url"
             ? resolveDidarAssetUrl(value)
             : undefined;
+      const related =
+        !nested && isRecordValue(value) && isLinkedRecord(value)
+          ? detailFields(toDidarView(value), true).filter((field) => field.value && field.value !== "—")
+          : undefined;
 
       return {
         key,
         label: labelDidarKey(key),
         value: kind === "url" ? (href ? "مشاهده" : "—") : formatDidarValue(key, value),
-        group: FIELD_GROUPS[key] || "سایر",
+        group: kind === "ref" ? "مرتبط" : FIELD_GROUPS[key] || "سایر",
         kind,
         href,
         positive: key === "IsDisabled" ? isDidarStatusChecked(value) : value === true,
-        complex: Boolean(value) && typeof value === "object",
+        complex: Boolean(value) && typeof value === "object" && kind !== "ref",
+        related,
       };
     });
 }
@@ -541,7 +697,13 @@ export type CustomerPanelAccess = {
 
 export function ownerIdFromRecord(record: DidarView): string {
   const direct = record.OwnerId ?? record.OwnerID;
-  if (direct != null && String(direct).trim()) {
+  if (direct && typeof direct === "object" && !Array.isArray(direct)) {
+    const nested = direct as Record<string, unknown>;
+    const nestedId = nested.Id ?? nested.UserId ?? nested.id;
+    if (nestedId != null && String(nestedId).trim()) {
+      return String(nestedId).trim();
+    }
+  } else if (direct != null && String(direct).trim()) {
     return String(direct).trim();
   }
 
@@ -619,4 +781,192 @@ export function gridColumns(keys: readonly string[]) {
       flex: field === "IsDisabled" || field === "CanAccessToPanel" ? 0.6 : wide ? 1.3 : date ? 1 : code ? 0.7 : phone ? 0.9 : 1,
     };
   });
+}
+
+const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
+const SKIP_DEAL_KEYS = new Set([
+  "Adjustment",
+  "Company",
+  "Contact",
+  "Creator",
+  "Fields",
+  "Items",
+  "LabelIds",
+  "OtherContacts",
+  "Owner",
+  "Person",
+  "Referrer",
+  "Source",
+  "UserIds",
+  "UserLosing",
+]);
+const HEADER_DEAL_KEYS = new Set(["Title", "Code", "Description", "Status", "Price", "Probability", "PipelineStageTitle", "PipelineTitle"]);
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function isEmptyDidarDisplayValue(value: unknown): boolean {
+  if (value == null || value === "") {
+    return true;
+  }
+  if (typeof value === "string" && (value === EMPTY_GUID || /^(1930|1000)-01-01/.test(value))) {
+    return true;
+  }
+  if (Array.isArray(value) && !value.length) {
+    return true;
+  }
+  if (value && typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length) {
+    return true;
+  }
+  return false;
+}
+
+function textFrom(record: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = record[key];
+    if (value != null && String(value).trim()) {
+      return String(value).trim();
+    }
+  }
+  return "";
+}
+
+export type DidarPartyCard = {
+  name: string;
+  role: string;
+  email: string;
+  mobile: string;
+  phone: string;
+  code: string;
+};
+
+export type DidarDealItemView = {
+  title: string;
+  code: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  discount: number;
+  total: number;
+};
+
+export type DidarDealPresentation = {
+  title: string;
+  code: string;
+  description: string;
+  price: number;
+  estimatedPrice: number;
+  probability: string;
+  isPaid: boolean;
+  pipelineTitle: string;
+  stageTitle: string;
+  person: DidarPartyCard | null;
+  company: DidarPartyCard | null;
+  owner: DidarPartyCard | null;
+  creator: DidarPartyCard | null;
+  items: DidarDealItemView[];
+  groups: Array<{ label: string; fields: DidarDetailField[] }>;
+};
+
+function partyCard(value: unknown, role: string): DidarPartyCard | null {
+  const record = asObject(value);
+  if (!record) {
+    return null;
+  }
+  const name = textFrom(record, "DisplayName", "CompanyName");
+  const email = textFrom(record, "Email");
+  const mobile = textFrom(record, "MobilePhone");
+  const phone = textFrom(record, "WorkPhone");
+  const code = record.Code == null || record.Code === "" ? "" : String(record.Code);
+  if (!name && !email && !mobile && !phone) {
+    return null;
+  }
+  return { name: name || role, role, email, mobile, phone, code };
+}
+
+function dealItemsFrom(deal: Record<string, unknown>): DidarDealItemView[] {
+  const rows = Array.isArray(deal.Items) ? deal.Items : [];
+  return rows
+    .map((row) => {
+      const item = asObject(row);
+      if (!item) {
+        return null;
+      }
+      const product = asObject(item.Product) || asObject(item.ProductId) || {};
+      const quantity = Number(item.Quantity) || 0;
+      const unitPrice = Number(item.UnitPrice ?? item.Price) || 0;
+      const discount = Number(item.Discount) || 0;
+      const total = Number(item.TotalPrice ?? item.FinalPrice ?? item.Amount) || quantity * unitPrice - discount;
+      const title = textFrom(item, "Description", "ProductTitle", "Title") || textFrom(product, "Title", "Code") || (typeof item.ProductId === "string" ? item.ProductId : "");
+      if (!title && !quantity) {
+        return null;
+      }
+      return {
+        title: title || "قلم معامله",
+        code: textFrom(item, "ProductCode", "Code") || textFrom(product, "Code"),
+        quantity,
+        unit: textFrom(item, "Unit") || textFrom(product, "Unit"),
+        unitPrice,
+        discount,
+        total,
+      };
+    })
+    .filter((item): item is DidarDealItemView => Boolean(item));
+}
+
+function groupDealFields(fields: DidarDetailField[]): Array<{ label: string; fields: DidarDetailField[] }> {
+  const map = new Map<string, DidarDetailField[]>();
+  for (const field of fields) {
+    const label = field.group || "سایر";
+    const list = map.get(label) || [];
+    list.push(field);
+    map.set(label, list);
+  }
+  const ordered = GROUP_ORDER.filter((label) => map.has(label)).map((label) => ({ label, fields: map.get(label) || [] }));
+  for (const [label, fieldsForGroup] of map) {
+    if (!GROUP_ORDER.includes(label)) {
+      ordered.push({ label, fields: fieldsForGroup });
+    }
+  }
+  return ordered;
+}
+
+export function presentDidarDeal(
+  deal: Record<string, unknown>,
+  extras?: { stageTitle?: string; pipelineTitle?: string }
+): DidarDealPresentation {
+  const person = partyCard(deal.Person, "شخص");
+  const company = partyCard(deal.Company, "شرکت");
+  const owner = partyCard(deal.Owner, "مسئول");
+  const creator = partyCard(deal.Creator, "ثبت‌کننده");
+  const view: DidarView = {};
+
+  for (const [key, value] of Object.entries(deal)) {
+    if (SKIP_DEAL_KEYS.has(key) || HEADER_DEAL_KEYS.has(key) || isEmptyDidarDisplayValue(value)) {
+      continue;
+    }
+    view[key] = value;
+  }
+
+  const fields = detailFields(view).filter((field) => field.value && field.value !== "—");
+  const price = Number(deal.FinalAdjustmentPrice ?? deal.Price) || 0;
+
+  return {
+    title: String(deal.Title || "").trim(),
+    code: deal.Code == null || deal.Code === "" ? "" : String(deal.Code),
+    description: String(deal.Description || "").trim(),
+    price,
+    estimatedPrice: Number(deal.EstimatedPrice) || 0,
+    probability: formatDidarValue("Probability", deal.Probability),
+    isPaid: isDidarTrue(deal.IsPaid),
+    pipelineTitle: String(extras?.pipelineTitle || "").trim(),
+    stageTitle: String(extras?.stageTitle || "").trim(),
+    person,
+    company,
+    owner,
+    creator,
+    items: dealItemsFrom(deal),
+    groups: groupDealFields(fields),
+  };
 }

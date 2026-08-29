@@ -20,7 +20,22 @@ const PurchaseRequestSchema = new mongoose.Schema(
     title: { type: String, required: true },
     note: { type: String, default: "" },
     status: { type: String, default: "Pending" },
+    pipelineStageTitle: { type: String, default: "" },
+    statusSyncedAt: { type: Date, default: null },
     items: { type: [PurchaseItemSchema], default: [] },
+    attachments: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          originalName: { type: String, default: "" },
+          mime: { type: String, default: "" },
+          size: { type: Number, default: 0 },
+          storedName: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true, collection: "purchase_requests" }
 );

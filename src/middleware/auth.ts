@@ -96,11 +96,19 @@ export function requireDeveloper(req: Request, res: Response, next: NextFunction
 
 export function requireCustomer(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
+    if (wantsJson(req)) {
+      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      return;
+    }
     res.redirect("/login");
     return;
   }
 
   if (req.session.user.role !== CUSTOMER_ROLE) {
+    if (wantsJson(req)) {
+      res.status(403).json({ ok: false, message: "این بخش فقط برای مشتریان باشگاه است." });
+      return;
+    }
     res.status(403).render("error", {
       title: "دسترسی غیرمجاز",
       message: "این بخش فقط برای مشتریان باشگاه است.",

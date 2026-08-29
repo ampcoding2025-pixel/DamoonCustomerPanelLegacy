@@ -1,0 +1,17 @@
+<% const canSyncNow = typeof canSync !== "undefined" ? Boolean(canSync) : Boolean(settings && settings.didarApiKeySet); %>
+<div class="flex min-w-0 flex-col items-stretch gap-2 sm:items-end">
+  <form method="post" action="<%= syncAction %>" data-didar-sync>
+    <button
+      class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line"
+      type="submit"
+      data-didar-sync-button
+      <%= canSyncNow ? "" : "disabled data-sync-locked" %>
+    >سینک کردن</button>
+  </form>
+  <div class="hidden w-full min-w-[220px] sm:w-72" data-didar-sync-panel>
+    <div class="h-2 overflow-hidden rounded-full bg-line">
+      <div class="h-full w-0 rounded-full bg-brand transition-[width] duration-300" data-didar-sync-fill></div>
+    </div>
+    <p class="mt-2 mb-0 text-xs leading-5 text-muted" data-didar-sync-status></p>
+  </div>
+</div>

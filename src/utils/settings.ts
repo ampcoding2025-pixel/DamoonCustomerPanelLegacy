@@ -1,5 +1,7 @@
 import { PanelSettings, SETTINGS_KEY, type PanelSettingsDocument } from "../models/settings";
 
+export const DEFAULT_SEPIDAR_API_URL = "http://93.118.163.238:6985";
+
 let cache: PanelSettingsDocument | null = null;
 let cacheAt = 0;
 const CACHE_MS = 3000;
@@ -14,7 +16,9 @@ async function loadSettings(): Promise<PanelSettingsDocument> {
     return cache;
   }
 
-  let doc = await PanelSettings.findOne({ key: SETTINGS_KEY }).select("+didarApiKey");
+  let doc = await PanelSettings.findOne({ key: SETTINGS_KEY }).select(
+    "+didarApiKey +sepidarApiKey +sepidarApiPassword +sepidarUserToken"
+  );
 
   if (!doc) {
     doc = await PanelSettings.create({
@@ -53,6 +57,8 @@ export async function getPublicSettings() {
 export async function getDeveloperSettings() {
   const settings = await loadSettings();
   const didar = maskSecret(settings.didarApiKey);
+  const sepidar = maskSecret(settings.sepidarApiKey);
+  const sepidarPassword = maskSecret(settings.sepidarApiPassword || settings.sepidarUserToken);
 
   return {
     registrationEnabled: settings.registrationEnabled !== false,
@@ -66,6 +72,11 @@ export async function getDeveloperSettings() {
     didarCustomerLastSyncCount: Number(settings.didarCustomerLastSyncCount) || 0,
     didarProductLastSyncAt: settings.didarProductLastSyncAt || null,
     didarProductLastSyncCount: Number(settings.didarProductLastSyncCount) || 0,
+    sepidarApiUrl: resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim()),
+    sepidarApiKeySet: sepidar.set,
+    sepidarApiKeyMasked: sepidar.masked,
+    sepidarApiPasswordSet: sepidarPassword.set,
+    sepidarApiPasswordMasked: sepidarPassword.masked,
   };
 }
 
@@ -120,6 +131,104 @@ export async function setDidarApiKey(value: string) {
   await settings.save();
   clearSettingsCache();
   return maskSecret(settings.didarApiKey);
+}
+
+function resolveSepidarApiUrl(stored: string): string {
+  const value = stored.trim();
+  if (!value || /wp-json|damoon-co\.com/i.test(value)) {
+    return DEFAULT_SEPIDAR_API_URL;
+  }
+  return value;
+}
+
+export async function getSepidarApiKey(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.sepidarApiKey || "").trim();
+}
+
+export async function getSepidarApiUrl(): Promise<string> {
+  const settings = await loadSettings();
+  return resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim());
+}
+
+export async function getSepidarApiPassword(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.sepidarApiPassword || settings.sepidarUserToken || "").trim();
+}
+
+export async function setSepidarApiKey(value: string) {
+  const settings = await loadSettings();
+  settings.sepidarApiKey = String(value || "").trim();
+  await settings.save();
+  clearSettingsCache();
+  return maskSecret(settings.sepidarApiKey);
+}
+
+export async function setSepidarApiUrl(value: string) {
+  const settings = await loadSettings();
+  settings.sepidarApiUrl = String(value || "").trim();
+  await settings.save();
+  clearSettingsCache();
+  return settings.sepidarApiUrl || DEFAULT_SEPIDAR_API_URL;
+}
+
+export async function setSepidarUserToken(value: string) {
+  const settings = await loadSettings();
+  settings.sepidarUserToken = String(value || "").trim();
+  await settings.save();
+  clearSettingsCache();
+  return maskSecret(settings.sepidarUserToken);
+}
+
+export async function saveSepidarSettings(input: {
+  apiUrl?: string;
+  apiKey?: string;
+  password?: string;
+  clearKey?: boolean;
+  clearPassword?: boolean;
+  clearAll?: boolean;
+}) {
+  const settings = await loadSettings();
+
+  if (input.clearAll) {
+    settings.sepidarApiKey = "";
+    settings.sepidarApiPassword = "";
+    settings.sepidarUserToken = "";
+    settings.sepidarApiUrl = "";
+    await settings.save();
+    clearSettingsCache();
+    return {
+      sepidarApiUrl: DEFAULT_SEPIDAR_API_URL,
+      sepidarApiKey: maskSecret(""),
+      sepidarApiPassword: maskSecret(""),
+    };
+  }
+
+  if (input.clearKey) {
+    settings.sepidarApiKey = "";
+  } else if (input.apiKey != null && input.apiKey.trim()) {
+    settings.sepidarApiKey = input.apiKey.trim();
+  }
+
+  if (input.clearPassword) {
+    settings.sepidarApiPassword = "";
+    settings.sepidarUserToken = "";
+  } else if (input.password != null && input.password.trim()) {
+    settings.sepidarApiPassword = input.password.trim();
+    settings.sepidarUserToken = "";
+  }
+
+  if (input.apiUrl != null && input.apiUrl.trim()) {
+    settings.sepidarApiUrl = resolveSepidarApiUrl(input.apiUrl.trim());
+  }
+
+  await settings.save();
+  clearSettingsCache();
+  return {
+    sepidarApiUrl: resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim()),
+    sepidarApiKey: maskSecret(settings.sepidarApiKey),
+    sepidarApiPassword: maskSecret(settings.sepidarApiPassword || settings.sepidarUserToken),
+  };
 }
 
 export async function isRegistrationEnabled(): Promise<boolean> {

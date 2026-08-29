@@ -14,6 +14,7 @@ import { exposeUser } from "./middleware/auth";
 import { formatDidarValue } from "./utils/didar-view";
 import notFound from "./middleware/notFound";
 import errorHandler from "./middleware/errorHandler";
+import liveTraffic from "./middleware/liveTraffic";
 
 export default function createApp(): Express {
   const app = express();
@@ -33,6 +34,7 @@ export default function createApp(): Express {
           fontSrc: ["'self'"],
           imgSrc: ["'self'", "data:", "https://app.didar.me", "https://www.damoon-co.com", "https://damoon-co.com"],
           scriptSrc: ["'self'"],
+          connectSrc: ["'self'", "ws:", "wss:"],
         },
       },
     })
@@ -42,6 +44,7 @@ export default function createApp(): Express {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   app.use(express.static(path.join(__dirname, "..", "public")));
+  app.use(liveTraffic);
 
   app.use(
     session({

@@ -48,7 +48,7 @@ const NAV_ITEMS: NavItem[] = [
     id: "members",
     path: "/developer/members",
     title: "کاربران",
-    group: "developer",
+    group: "management",
     icon: "users",
     rail: false,
     roles: [ROLES.DEVELOPER],
@@ -57,7 +57,7 @@ const NAV_ITEMS: NavItem[] = [
     id: "companies",
     path: "/developer/companies",
     title: "شرکت‌ها",
-    group: "developer",
+    group: "management",
     icon: "building",
     rail: false,
     roles: [ROLES.DEVELOPER],
@@ -66,7 +66,7 @@ const NAV_ITEMS: NavItem[] = [
     id: "customers",
     path: "/developer/customers",
     title: "مشتریان",
-    group: "developer",
+    group: "management",
     icon: "bag",
     rail: false,
     roles: [ROLES.DEVELOPER],
@@ -75,7 +75,7 @@ const NAV_ITEMS: NavItem[] = [
     id: "products",
     path: "/developer/products",
     title: "محصولات",
-    group: "developer",
+    group: "management",
     icon: "box",
     rail: false,
     roles: [ROLES.DEVELOPER],
@@ -111,6 +111,7 @@ const NAV_ITEMS: NavItem[] = [
 
 const NAV_GROUPS: NavGroup[] = [
   { id: "overview", label: "نمای کلی" },
+  { id: "management", label: "مدیریت" },
   { id: "developer", label: "توسعه‌دهنده" },
   { id: "account", label: "حساب" },
 ];
