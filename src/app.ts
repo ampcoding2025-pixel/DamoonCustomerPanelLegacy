@@ -32,7 +32,7 @@ export default function createApp(): Express {
           defaultSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           fontSrc: ["'self'"],
-          imgSrc: ["'self'", "data:", "https://app.didar.me", "https://www.damoon-co.com", "https://damoon-co.com"],
+          imgSrc: ["'self'", "data:", "https://app.didar.me", "http://app.didar.me", "https://www.damoon-co.com", "https://damoon-co.com"],
           scriptSrc: ["'self'"],
           connectSrc: ["'self'", "ws:", "wss:"],
         },

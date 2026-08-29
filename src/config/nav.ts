@@ -24,7 +24,7 @@ const NAV_ITEMS: NavItem[] = [
     group: "overview",
     icon: "home",
     rail: true,
-    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER],
   },
   {
     id: "purchase-requests",
@@ -32,6 +32,15 @@ const NAV_ITEMS: NavItem[] = [
     title: "درخواست خرید",
     group: "overview",
     icon: "bag",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
+    id: "invoices",
+    path: "/invoices",
+    title: "فاکتورها",
+    group: "overview",
+    icon: "receipt",
     rail: true,
     roles: [CUSTOMER_ROLE],
   },
@@ -133,6 +142,13 @@ export function initials(fullName?: string | null): string {
   }
 
   return `${parts[0][0]}${parts[parts.length - 1][0]}`;
+}
+
+export function homePathFor(user?: Pick<SessionUser, "role"> | null): string {
+  if (user?.role === CUSTOMER_ROLE) {
+    return "/purchase-requests";
+  }
+  return "/";
 }
 
 export function itemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {

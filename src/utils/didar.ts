@@ -49,7 +49,8 @@ function cloneRow(row: unknown): Record<string, unknown> {
 }
 
 function didarRowId(row: Record<string, unknown>): string {
-  const value = row.Id ?? row.id ?? row.DealId ?? row.ProductId ?? row.UserId ?? row.CompanyId ?? row.ContactId;
+  const value =
+    row.Id ?? row.id ?? row.ID ?? row.InvoiceId ?? row.PaymentId ?? row.QuoteId ?? row.ProductId ?? row.UserId ?? row.CompanyId ?? row.ContactId ?? row.DealId;
   if (value == null || value === "") {
     return "";
   }
@@ -132,25 +133,16 @@ function unpackList(payload: unknown): { list: unknown[]; total: number } {
     return { list: response, total: response.length };
   }
 
-  if (isRecord(response) && Array.isArray(response.Products)) {
-    return {
-      list: response.Products,
-      total: Number(response.Total ?? response.TotalCount) || response.Products.length,
-    };
-  }
-
-  if (isRecord(response) && Array.isArray(response.List)) {
-    return {
-      list: response.List,
-      total: Number(response.TotalCount ?? response.Total) || response.List.length,
-    };
-  }
-
-  if (isRecord(response) && Array.isArray(response.Deals)) {
-    return {
-      list: response.Deals,
-      total: Number(response.TotalCount ?? response.Total) || response.Deals.length,
-    };
+  if (isRecord(response)) {
+    for (const key of ["List", "Products", "Deals", "Invoices", "Quotes", "AccountingInvoices", "Items", "Data"]) {
+      const list = response[key];
+      if (Array.isArray(list)) {
+        return {
+          list,
+          total: Number(response.TotalCount ?? response.Total) || list.length,
+        };
+      }
+    }
   }
 
   if (Array.isArray(payload.List)) {
@@ -849,6 +841,158 @@ export async function getDidarDeal(dealId: string): Promise<Record<string, unkno
     throw lastError instanceof Error ? lastError : new HttpError("جزئیات معامله در دیدار دریافت نشد.", 502);
   }
   return null;
+}
+
+const PAYMENT_CACHE_TTL_MS = 45_000;
+const paymentCache = new Map<string, { at: number; rows: Record<string, unknown>[] }>();
+
+function tagPaymentRow(row: Record<string, unknown>, dealId: string, index: number): Record<string, unknown> {
+  const id = isUsableDidarId(row.Id ?? row.id ?? row.InvoiceId ?? row.PaymentId) || `pay:${dealId}:${index}`;
+  return {
+    ...row,
+    Id: id,
+    DealId: isUsableDidarId(row.DealId) || dealId,
+  };
+}
+
+export function accountingQuoteId(value: unknown): number {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : 0;
+}
+
+function unpackAccountingQuote(payload: unknown): Record<string, unknown> | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const response = isRecord(payload.Response) ? payload.Response : payload;
+  for (const key of ["Quote", "Invoice", "AccountingQuote", "AccountingInvoice"]) {
+    if (isRecord(response[key])) {
+      return response[key];
+    }
+  }
+
+  if (accountingQuoteId(response.Id ?? response.id ?? response.ID)) {
+    return response;
+  }
+
+  return unpackDidarRecord(payload);
+}
+
+const ACCOUNTING_CACHE_TTL_MS = 45_000;
+const accountingListCache = new Map<string, { at: number; rows: Record<string, unknown>[] }>();
+const accountingQuoteCache = new Map<number, { at: number; row: Record<string, unknown> }>();
+
+export async function listDidarAccountingInvoices(
+  dealId: string,
+  bizDomainId = ""
+): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    return [];
+  }
+
+  const cacheKey = id.toLowerCase();
+  const cached = accountingListCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < ACCOUNTING_CACHE_TTL_MS) {
+    return cached.rows.map((row) => ({ ...row }));
+  }
+
+  const body = {
+    DealId: id,
+    BizDomainId: isUsableDidarId(bizDomainId) || "",
+    From: 0,
+    Limit: 30,
+  };
+  const paths = ["AccountingInvoice/GetListByDealId", "accountingInvoice/GetListByDealId"];
+
+  for (const path of paths) {
+    try {
+      const rows = unpackList(await didarApi(path, "POST", body))
+        .list.filter(isRecord)
+        .filter((row) => row.IsDeleted !== true)
+        .map((row) => {
+          const quoteId = accountingQuoteId(row.Id ?? row.id ?? row.ID ?? row.QuoteId ?? row.InvoiceId);
+          return {
+            ...row,
+            Id: quoteId ? String(quoteId) : didarRowId(row),
+            DealId: isUsableDidarId(row.DealId) || id,
+          };
+        })
+        .filter((row) => row.Id);
+      accountingListCache.set(cacheKey, { at: Date.now(), rows });
+      return rows.map((row) => ({ ...row }));
+    } catch (err) {
+      if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (cached) {
+    return cached.rows.map((row) => ({ ...row }));
+  }
+  accountingListCache.set(cacheKey, { at: Date.now(), rows: [] });
+  return [];
+}
+
+export async function getDidarAccountingQuote(quoteId: number): Promise<Record<string, unknown> | null> {
+  const id = accountingQuoteId(quoteId);
+  if (!id) {
+    return null;
+  }
+
+  const cached = accountingQuoteCache.get(id);
+  if (cached && Date.now() - cached.at < ACCOUNTING_CACHE_TTL_MS) {
+    return { ...cached.row };
+  }
+
+  const paths = ["AccountingQuote/GetQuote", "accountingQuote/GetQuote"];
+  const bodies = [{ id }, { Id: id }];
+
+  for (const path of paths) {
+    for (const body of bodies) {
+      try {
+        const row = unpackAccountingQuote(await didarApi(path, "POST", body));
+        if (row) {
+          const next = { ...row, Id: String(accountingQuoteId(row.Id ?? row.id ?? row.ID) || id) };
+          accountingQuoteCache.set(id, { at: Date.now(), row: next });
+          return { ...next };
+        }
+      } catch (err) {
+        if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
+          break;
+        }
+      }
+    }
+  }
+
+  return cached ? { ...cached.row } : null;
+}
+
+export async function listDidarPayments(dealId: string): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    return [];
+  }
+
+  const cached = paymentCache.get(id.toLowerCase());
+  if (cached && Date.now() - cached.at < PAYMENT_CACHE_TTL_MS) {
+    return cached.rows.map((row) => ({ ...row }));
+  }
+
+  try {
+    const rows = unpackList(await didarApi("Payment/GetPayments", "POST", { DealId: id })).list.filter(isRecord).map((row, index) => tagPaymentRow(row, id, index));
+    paymentCache.set(id.toLowerCase(), { at: Date.now(), rows });
+    return rows.map((row) => ({ ...row }));
+  } catch {
+    if (cached) {
+      return cached.rows.map((row) => ({ ...row }));
+    }
+    paymentCache.set(id.toLowerCase(), { at: Date.now(), rows: [] });
+    return [];
+  }
 }
 
 export async function searchDidarDealsByContact(contactId: string): Promise<Record<string, unknown>[]> {

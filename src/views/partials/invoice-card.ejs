@@ -1,0 +1,25 @@
+<% const invoiceId = doc.code || doc.id || "—"; %>
+<% const isProforma = doc.kind === "proforma"; %>
+<article class="overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_12px_32px_rgba(16,35,63,0.06)]">
+  <div class="h-1.5 <%= isProforma ? 'bg-amber-400' : 'bg-brand' %>"></div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+    <span class="inline-flex h-8 items-center rounded-full px-3 text-xs font-bold <%= invoiceKindClass(doc.kind) %>"><%= doc.kindLabel %></span>
+    <% if (doc.link) { %>
+    <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="<%= doc.link %>" target="_blank" rel="noopener">مشاهده</a>
+    <% } %>
+  </div>
+  <div class="grid gap-3 px-5 py-4 sm:grid-cols-3">
+    <div class="rounded-2xl bg-paper px-4 py-3">
+      <p class="m-0 text-[11px] font-bold text-muted">آیدی فاکتور</p>
+      <p class="mt-1 mb-0 text-sm font-bold" dir="ltr"><%= invoiceId %></p>
+    </div>
+    <div class="rounded-2xl bg-paper px-4 py-3">
+      <p class="m-0 text-[11px] font-bold text-muted">اعتبار</p>
+      <p class="mt-1 mb-0 text-sm font-bold"><%= doc.expireDate || "—" %></p>
+    </div>
+    <div class="rounded-2xl bg-paper px-4 py-3">
+      <p class="m-0 text-[11px] font-bold text-muted">قیمت نهایی</p>
+      <p class="mt-1 mb-0 text-sm font-bold text-brand"><%= doc.amountLabel %></p>
+    </div>
+  </div>
+</article>

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { isDeveloper } from "../models/member";
-import { initials, navGroupsFor, railItemsFor } from "../config/nav";
+import { initials, navGroupsFor, railItemsFor, homePathFor } from "../config/nav";
 import { getPublicSettings } from "../utils/settings";
 import { CUSTOMER_ROLE } from "../types/user";
 import { customerHasPanelAccess } from "../utils/customer-access";
@@ -55,6 +55,7 @@ export async function exposeUser(req: Request, res: Response, next: NextFunction
   res.locals.flash = flash;
   res.locals.navGroups = req.session.user ? navGroupsFor(req.session.user) : [];
   res.locals.railItems = req.session.user ? railItemsFor(req.session.user) : [];
+  res.locals.homePath = homePathFor(req.session.user);
   res.locals.userInitials = req.session.user ? initials(req.session.user.fullName) : "";
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
@@ -125,5 +126,5 @@ export function redirectIfAuthenticated(req: Request, res: Response, next: NextF
     return;
   }
 
-  res.redirect("/");
+  res.redirect(homePathFor(req.session.user));
 }

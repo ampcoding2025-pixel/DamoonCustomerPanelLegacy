@@ -5,78 +5,108 @@
 <% const live = item.live && typeof item.live === "object" ? item.live : {}; %>
 <% const didar = item.didar && typeof item.didar === "object" ? item.didar : null; %>
 <% const didarItems = didar && Array.isArray(didar.items) && didar.items.length ? didar.items : lines.map((line) => ({ title: line.title, code: line.code, quantity: line.quantity, unit: line.unit, unitPrice: line.unitPrice, discount: 0, total: (Number(line.unitPrice) || 0) * (Number(line.quantity) || 0) })); %>
-<% const parties = didar ? [didar.person, didar.company, didar.owner, didar.creator].filter(Boolean) : []; %>
-<% const groups = didar && Array.isArray(didar.groups) ? didar.groups : []; %>
-<% const displayPrice = Number(didar && didar.price) || Number(live.price) || didarItems.reduce((sum, line) => sum + (Number(line.total) || 0), 0); %>
+<% const expert = didar && didar.owner ? didar.owner : null; %>
+<% const displayPrice = Number(didar && didar.price) || Number(live.price) || 0; %>
 
 <section class="space-y-4">
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <p class="m-0 text-sm font-medium text-brand">سفارش</p>
-      <h1 class="mt-2 mb-1 text-2xl font-bold">جزئیات معامله</h1>
-      <p class="mt-0 mb-0 text-sm text-muted">همهٔ فیلدهای معامله از دیدار خوانده می‌شود.</p>
+      <h1 class="mt-2 mb-1 text-2xl font-bold"><%= (didar && didar.title) || item.title || "جزئیات معامله" %></h1>
+      <p class="mt-0 mb-0 text-sm text-muted">
+        <% if (didar && didar.code) { %>کد معامله <%= didar.code %><% } else if (live.code) { %>کد معامله <%= live.code %><% } %>
+        <% if (item.createdAt) { %><% if ((didar && didar.code) || live.code) { %> · <% } %><%= new Date(item.createdAt).toLocaleString("fa-IR") %><% } %>
+      </p>
     </div>
     <a class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline shadow-sm hover:bg-brand-soft" href="/purchase-requests">بازگشت به فهرست</a>
   </div>
 
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="mt-0 mb-1 text-lg font-bold"><%= (didar && didar.title) || item.title || "درخواست خرید" %></h2>
-        <p class="mt-0 mb-0 text-sm text-muted">
-          <% if (didar && didar.code) { %>کد معامله <%= didar.code %><% } else if (live.code) { %>کد معامله <%= live.code %><% } %>
-          <% if (item.createdAt) { %> · <%= new Date(item.createdAt).toLocaleString("fa-IR") %><% } %>
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold <%= dealStatusClass(item.status) %>"><%= dealStatusLabel(item.status, item.pipelineStageTitle) %></span>
-        <% if (didar && didar.isPaid) { %>
-        <span class="inline-flex h-8 items-center rounded-full bg-emerald-50 px-3 text-xs font-semibold text-emerald-700">پرداخت شده</span>
-        <% } %>
-      </div>
-    </div>
-    <div class="mt-5 grid gap-3 sm:grid-cols-3">
-      <div class="rounded-3xl bg-paper px-4 py-3">
-        <p class="m-0 text-[11px] font-bold text-muted">مبلغ</p>
-        <p class="mt-1 mb-0 text-sm font-bold"><% if (displayPrice) { %><%= faNumber(displayPrice) %> تومان<% } else { %>قیمت توافقی<% } %></p>
-      </div>
-      <div class="rounded-3xl bg-paper px-4 py-3">
-        <p class="m-0 text-[11px] font-bold text-muted">احتمال موفقیت</p>
-        <p class="mt-1 mb-0 text-sm font-bold"><%= didar && didar.probability && didar.probability !== "—" ? didar.probability : "—" %></p>
-      </div>
-      <div class="rounded-3xl bg-paper px-4 py-3">
-        <p class="m-0 text-[11px] font-bold text-muted">مرحله کاریز</p>
-        <p class="mt-1 mb-0 text-sm font-bold"><%= (didar && didar.stageTitle) || item.pipelineStageTitle || "—" %></p>
-        <% if (didar && didar.pipelineTitle) { %>
-        <p class="mt-1 mb-0 text-xs text-muted"><%= didar.pipelineTitle %></p>
-        <% } %>
-      </div>
-    </div>
-    <% if (live.error) { %>
-    <p class="mt-4 mb-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت لحظه‌ای از دیدار دریافت نشد. مقدار ذخیره‌شده نمایش داده شده است.</p>
-    <% } %>
-  </article>
+  <% if (live.error) { %>
+  <p class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت لحظه‌ای از دیدار دریافت نشد. مقدار ذخیره‌شده نمایش داده شده است.</p>
+  <% } %>
 
-  <% if (parties.length) { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-4 text-lg font-bold">طرف‌های معامله</h2>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <% parties.forEach((party) => { %>
-      <div class="rounded-3xl bg-paper px-4 py-4">
-        <p class="m-0 text-[11px] font-bold text-muted"><%= party.role %></p>
-        <p class="mt-1 mb-0 font-semibold"><%= party.name %></p>
-        <% if (party.code) { %><p class="mt-1 mb-0 text-xs text-muted">کد <%= party.code %></p><% } %>
-        <% if (party.mobile) { %><p class="mt-1 mb-0 text-sm" dir="ltr"><%= party.mobile %></p><% } %>
-        <% if (party.phone) { %><p class="mt-1 mb-0 text-sm" dir="ltr"><%= party.phone %></p><% } %>
-        <% if (party.email) { %><p class="mt-1 mb-0 text-sm" dir="ltr"><%= party.email %></p><% } %>
+  <% if (!expert) { %>
+  <article class="overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_12px_32px_rgba(16,35,63,0.06)]">
+    <div class="h-1.5 bg-brand"></div>
+    <div class="px-6 py-8 text-center">
+      <p class="m-0 text-[11px] font-bold text-brand">کارشناس مربوطه</p>
+      <p class="mt-2 mb-0 text-sm text-muted">کارشناس این معامله در دیدار مشخص نشده است.</p>
+    </div>
+  </article>
+  <% } else { %>
+  <% const expertFields = [
+    { label: "نام کاربری", value: expert.username, dir: "ltr" },
+    { label: "کد کارشناس", value: expert.code, dir: "rtl" },
+    { label: "موبایل", value: expert.mobile, dir: "ltr" },
+    { label: "تلفن", value: expert.phone, dir: "ltr" },
+    { label: "داخلی", value: expert.extension, dir: "ltr" },
+    { label: "ایمیل", value: expert.email, dir: "ltr" },
+    { label: "شرکت", value: expert.companyName, dir: "rtl" },
+    { label: "شهر", value: expert.city, dir: "rtl" },
+  ].filter((field) => field.value); %>
+  <article class="overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_12px_32px_rgba(16,35,63,0.06)]">
+    <div class="h-1.5 bg-brand"></div>
+    <div class="bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-5 py-5 text-white sm:px-6">
+      <p class="m-0 text-[11px] font-bold tracking-wide text-white/70">کارشناس مربوطه</p>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <div class="relative size-20 shrink-0">
+          <div class="absolute inset-0 grid place-items-center rounded-[22px] bg-white/15 text-xl font-black"><%= expert.initials %></div>
+          <% if (expert.hasPicture) { %>
+          <img
+            class="relative size-20 rounded-[22px] object-cover ring-2 ring-white/30"
+            src="/purchase-requests/<%= item._id %>/expert-photo"
+            alt="<%= expert.name %>"
+            onerror="this.style.display='none'"
+          />
+          <% } %>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 class="mt-0 mb-1 text-xl font-black"><%= expert.name %></h2>
+          <% if (expert.position) { %>
+          <p class="mt-0 mb-0 text-sm text-white/80"><%= expert.position %></p>
+          <% } %>
+          <% if (expert.statusLabel) { %>
+          <span class="mt-3 inline-flex h-7 items-center rounded-full px-3 text-[11px] font-bold <%= expert.statusActive ? 'bg-emerald-400/20 text-emerald-100' : 'bg-white/15 text-white/80' %>"><%= expert.statusLabel %></span>
+          <% } %>
+        </div>
+      </div>
+      <% if (expert.mobile || expert.phone || expert.email) { %>
+      <div class="mt-5 flex flex-wrap gap-2">
+        <% if (expert.mobile) { %>
+        <a class="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="tel:<%= expert.mobile %>">
+          <%- include("partials/icon", { name: "phone", className: "size-4" }) %>
+          تماس
+        </a>
+        <% } else if (expert.phone) { %>
+        <a class="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="tel:<%= expert.phone %>">
+          <%- include("partials/icon", { name: "phone", className: "size-4" }) %>
+          تماس
+        </a>
+        <% } %>
+        <% if (expert.email) { %>
+        <a class="inline-flex h-10 items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white no-underline hover:bg-white/25" href="mailto:<%= expert.email %>">
+          <%- include("partials/icon", { name: "mail", className: "size-4" }) %>
+          ایمیل
+        </a>
+        <% } %>
+      </div>
+      <% } %>
+    </div>
+    <% if (expertFields.length) { %>
+    <div class="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <% expertFields.forEach((field) => { %>
+      <div class="rounded-2xl bg-paper px-4 py-3">
+        <p class="m-0 text-[11px] font-bold text-muted"><%= field.label %></p>
+        <p class="mt-1 mb-0 truncate text-sm font-bold" dir="<%= field.dir %>" title="<%= field.value %>"><%= field.value %></p>
       </div>
       <% }) %>
     </div>
+    <% } %>
   </article>
   <% } %>
 
   <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-4 text-lg font-bold">اقلام معامله</h2>
+    <h2 class="mt-0 mb-4 text-lg font-bold">اقلام</h2>
     <% if (!didarItems.length) { %>
     <p class="m-0 text-sm text-muted">آیتمی برای این معامله ثبت نشده است.</p>
     <% } else { %>
@@ -91,18 +121,34 @@
             <% if (Number(line.discount)) { %> · تخفیف <%= faNumber(line.discount) %><% } %>
           </p>
         </div>
-        <p class="m-0 text-sm font-semibold">
-          <% if (Number(line.total)) { %><%= faNumber(line.total) %> تومان<% } else if (Number(line.unitPrice)) { %><%= faNumber(line.unitPrice) %> تومان<% } else { %>قیمت توافقی<% } %>
-        </p>
+        <% if (Number(line.total) || Number(line.unitPrice)) { %>
+        <p class="m-0 text-sm font-semibold"><%= faNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
+        <% } %>
       </div>
       <% }) %>
     </div>
-    <p class="mt-4 mb-0 text-sm font-bold">
-      جمع:
-      <% if (displayPrice) { %><%= faNumber(displayPrice) %> تومان<% } else { %>قیمت توافقی<% } %>
-    </p>
+    <% if (displayPrice) { %>
+    <p class="mt-4 mb-0 text-sm font-bold">مبلغ نهایی معامله: <%= faNumber(displayPrice) %> تومان</p>
+    <% } %>
     <% } %>
   </article>
+
+  <% const invoices = Array.isArray(item.invoices) ? item.invoices : []; %>
+  <div>
+    <h2 class="mt-0 mb-1 text-lg font-bold">فاکتور و پیش‌فاکتور</h2>
+    <p class="mt-0 mb-4 text-sm text-muted">اسناد مالی معامله از دیدار خوانده می‌شود.</p>
+    <% if (!invoices.length) { %>
+    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+      <p class="m-0 text-sm text-muted">فاکتور یا پیش‌فاکتوری برای این معامله در دیدار ثبت نشده است.</p>
+    </article>
+    <% } else { %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <% invoices.forEach((doc) => { %>
+      <%- include("partials/invoice-card", { doc, invoiceKindClass }) %>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
 
   <% if (didar && didar.description) { %>
   <article class="rounded-[28px] bg-white p-6 shadow-sm">
@@ -135,34 +181,6 @@
     </div>
   </article>
   <% } %>
-
-  <% groups.forEach((group) => { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-4 text-lg font-bold"><%= group.label %></h2>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <% group.fields.forEach((field) => { %>
-      <div class="rounded-3xl bg-paper px-4 py-3.5 <%= field.kind === 'json' || (field.related && field.related.length) ? 'sm:col-span-2' : '' %>">
-        <p class="m-0 text-[11px] font-bold text-muted"><%= field.label %></p>
-        <% if (field.kind === "url" && field.href) { %>
-        <a class="mt-1.5 mb-0 inline-block text-sm font-semibold text-brand" href="<%= field.href %>" target="_blank" rel="noopener"><%= field.value %></a>
-        <% } else { %>
-        <p class="mt-1.5 mb-0 whitespace-pre-wrap text-sm font-semibold leading-6" dir="<%= field.kind === 'id' ? 'ltr' : 'rtl' %>"><%= field.value %></p>
-        <% } %>
-        <% if (field.related && field.related.length) { %>
-        <div class="mt-3 grid gap-2 sm:grid-cols-2">
-          <% field.related.forEach((child) => { %>
-          <div class="rounded-2xl bg-white px-3 py-2">
-            <p class="m-0 text-[10px] font-bold text-muted"><%= child.label %></p>
-            <p class="mt-1 mb-0 text-xs font-semibold leading-5"><%= child.value %></p>
-          </div>
-          <% }) %>
-        </div>
-        <% } %>
-      </div>
-      <% }) %>
-    </div>
-  </article>
-  <% }) %>
 </section>
 
 <%- include("partials/panel-end") %>

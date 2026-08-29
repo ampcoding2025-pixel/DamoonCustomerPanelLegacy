@@ -1,0 +1,27 @@
+<%- include("partials/panel-start") %>
+<% const rows = typeof invoices === "undefined" || !invoices ? [] : invoices; %>
+
+<section class="space-y-4">
+  <div>
+    <p class="m-0 text-sm font-medium text-brand">مالی</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">فاکتورها و پیش‌فاکتورها</h1>
+    <p class="mt-0 mb-0 text-sm text-muted">اسناد مالی معاملات شما از دیدار خوانده می‌شود.</p>
+  </div>
+
+  <% if (!rows.length) { %>
+  <article class="rounded-[28px] bg-white p-6 shadow-sm">
+    <div class="rounded-[24px] bg-paper px-5 py-10 text-center">
+      <p class="m-0 font-semibold">فاکتوری پیدا نشد</p>
+      <p class="mt-2 mb-0 text-sm text-muted">وقتی در دیدار برای معامله‌ای فاکتور یا پیش‌فاکتور صادر شود، اینجا نمایش داده می‌شود.</p>
+    </div>
+  </article>
+  <% } else { %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <% rows.forEach((doc) => { %>
+    <%- include("partials/invoice-card", { doc, invoiceKindClass }) %>
+    <% }) %>
+  </div>
+  <% } %>
+</section>
+
+<%- include("partials/panel-end") %>

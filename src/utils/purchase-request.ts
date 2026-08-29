@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarProduct } from "../models/didar-product";
 import { PurchaseRequest } from "../models/purchase-request";
-import type { DidarRecord } from "../models/didar-user";
+import { DidarUser, type DidarRecord } from "../models/didar-user";
 import {
   saveDidarDeal,
   pickDefaultDealPipeline,
@@ -16,8 +16,9 @@ import {
   didarPipelineTitle,
 } from "./didar";
 import { HttpError } from "./http-error";
-import { isDidarTrue, ownerIdFromRecord, presentDidarDeal, toDidarView } from "./didar-view";
+import { isDidarTrue, ownerIdFromRecord, presentDidarDeal, toDidarView, didarUserPicPath } from "./didar-view";
 import { hydrateDidarRecord } from "./didar-resolve";
+import { listDidarDealDocuments, type DidarInvoiceView } from "./didar-invoice";
 import { resolvedCustomerAccount } from "./customer-access";
 import { didarSearchFilter } from "./didar-grid-query";
 import { toEnglishDigits } from "./password";
@@ -460,28 +461,40 @@ export async function getPurchaseRequest(id: string, customerMongoId: string) {
   const live: PurchaseRequestLive = { code: "", price: 0, lastUpdate: "", error: false };
   const dealId = String(row.didarDealId || "").trim();
   if (!dealId) {
-    return { ...row, live };
+    return { ...row, live, invoices: [] as DidarInvoiceView[] };
   }
 
   try {
     const deal = await getDidarDeal(dealId);
     if (!deal) {
-      return { ...row, live };
+      return { ...row, live, invoices: [] as DidarInvoiceView[] };
     }
     const fields = dealFields(deal);
-    const [next, pipelineTitle] = await Promise.all([
+    const [next, pipelineTitle, invoices] = await Promise.all([
       applyDidarDealStatus(row._id, fields, row),
       didarPipelineTitle(String(fields.PipelineId ?? "")),
+      listDidarDealDocuments(dealId, fields),
     ]);
     live.code = String(fields.Code ?? "").trim();
     live.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;
     live.lastUpdate = String(fields.LastUpdateTime ?? fields.LastUpdate ?? "");
     const hydrated = await hydrateDidarRecord(fields);
+    const ownerId = ownerIdFromRecord(hydrated);
+    if (ownerId) {
+      const ownerDoc = await DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean();
+      if (ownerDoc) {
+        const current = hydrated.Owner && typeof hydrated.Owner === "object" && !Array.isArray(hydrated.Owner)
+          ? (hydrated.Owner as Record<string, unknown>)
+          : {};
+        hydrated.Owner = { ...current, ...toDidarView(ownerDoc) };
+      }
+    }
     return {
       ...row,
       status: next.status,
       pipelineStageTitle: next.pipelineStageTitle,
       live,
+      invoices,
       didar: presentDidarDeal(hydrated, {
         stageTitle: next.pipelineStageTitle,
         pipelineTitle,
@@ -489,6 +502,35 @@ export async function getPurchaseRequest(id: string, customerMongoId: string) {
     };
   } catch {
     live.error = true;
-    return { ...row, live };
+    return { ...row, live, invoices: [] as DidarInvoiceView[] };
   }
+}
+
+export async function getDealOwnerPicturePath(requestId: string, customerMongoId: string): Promise<string> {
+  if (!mongoose.isValidObjectId(requestId)) {
+    return "";
+  }
+  const row = await PurchaseRequest.findOne({ _id: requestId, customerMongoId }).select("didarDealId").lean();
+  const dealId = String((row as { didarDealId?: unknown } | null)?.didarDealId || "").trim();
+  if (!dealId) {
+    return "";
+  }
+  const deal = await getDidarDeal(dealId).catch(() => null);
+  if (!deal) {
+    return "";
+  }
+  const fields = dealFields(deal);
+  const ownerId = ownerIdFromRecord(fields);
+  if (!ownerId) {
+    return "";
+  }
+  const ownerDoc = await DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean();
+  if (!ownerDoc) {
+    return "";
+  }
+  const view = toDidarView(ownerDoc);
+  if (!isDidarTrue(view.HasPicture)) {
+    return "";
+  }
+  return didarUserPicPath(view.PictureUrl);
 }

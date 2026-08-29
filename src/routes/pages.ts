@@ -3,7 +3,7 @@ import asyncHandler from "../middleware/asyncHandler";
 import { requireAuth, requireDeveloper, requireCustomer, redirectIfAuthenticated } from "../middleware/auth";
 import { Member, ROLES, serializeMember } from "../models/member";
 import { comparePassword, normalizeMobile, toEnglishDigits } from "../utils/password";
-import { panelStats, customerPanelStats } from "../utils/panel";
+import { panelStats } from "../utils/panel";
 import { startDidarSync, getDidarSyncProgress, updateDidarPersonProfile, type DidarSyncKind } from "../utils/didar";
 import { recordLiveOrder } from "../utils/live-metrics";
 import { DidarUser } from "../models/didar-user";
@@ -21,6 +21,7 @@ import {
   ownerIdFromRecord,
   didarUserPictureUrl,
   didarUserPicPath,
+  fetchDidarUserPicture,
   DIDAR_NO_PICTURE_URL,
   isDidarTrue,
   gridColumns,
@@ -70,11 +71,13 @@ import {
   listPurchaseRequests,
   createPurchaseRequest,
   getPurchaseRequest,
+  getDealOwnerPicturePath,
   dealStatusLabel,
   dealStatusClass,
   faNumber,
   DIDAR_PRODUCT_FILTER,
 } from "../utils/purchase-request";
+import { listCustomerInvoices, invoiceKindClass } from "../utils/didar-invoice";
 import { PurchaseRequest } from "../models/purchase-request";
 import {
   PURCHASE_FILE_LIMIT,
@@ -249,12 +252,7 @@ async function renderPanel(req: Request, res: Response): Promise<void> {
     }
 
     req.session.user = serializeCustomer(customer);
-    res.render("panel", {
-      title: "پنل",
-      page: "panel",
-      member: req.session.user,
-      stats: customerPanelStats(),
-    });
+    res.redirect("/purchase-requests");
     return;
   }
 
@@ -434,7 +432,7 @@ router.post(
       clearAuthFailures(req);
       await markCustomerLogin(String(customer.Id || ""));
       req.session.user = serializeCustomer(customer);
-      res.redirect("/");
+      res.redirect("/purchase-requests");
       return;
     }
 
@@ -807,8 +805,32 @@ router.get(
       request,
       dealStatusLabel,
       dealStatusClass,
+      invoiceKindClass,
       faNumber,
     });
+  })
+);
+
+router.get(
+  "/purchase-requests/:id/expert-photo",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect(DIDAR_NO_PICTURE_URL);
+      return;
+    }
+
+    const path = await getDealOwnerPicturePath(String(req.params.id || ""), sessionUser.id);
+    const picture = path ? await fetchDidarUserPicture(path) : null;
+    if (!picture) {
+      res.redirect(DIDAR_NO_PICTURE_URL);
+      return;
+    }
+
+    res.setHeader("Content-Type", picture.contentType);
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.send(picture.buffer);
   })
 );
 
@@ -846,6 +868,36 @@ router.get(
     res.setHeader("Cache-Control", "private, max-age=86400");
     res.setHeader("Content-Disposition", `${mime.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${filename}`);
     res.end(buffer);
+  })
+);
+
+router.get(
+  "/invoices",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    req.session.user = serializeCustomer(customer);
+    const invoices = await listCustomerInvoices(sessionUser.id, String(customer.Id || ""));
+
+    res.render("invoices", {
+      title: "فاکتورها",
+      page: "invoices",
+      invoices,
+      invoiceKindClass,
+    });
   })
 );
 

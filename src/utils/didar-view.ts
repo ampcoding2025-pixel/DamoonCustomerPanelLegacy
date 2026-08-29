@@ -134,6 +134,17 @@ export const DIDAR_LABELS: Record<string, string> = {
   LostReasonNote: "دلیل ناموفقی",
   LostReasonOther: "توضیح دلیل ناموفقی",
   PaymentShortLink: "لینک پرداخت",
+  InvoiceId: "شناسه فاکتور",
+  InvoiceType: "نوع فاکتور",
+  InvoiceNumber: "شماره فاکتور",
+  IsProforma: "پیش‌فاکتور",
+  ExpireDate: "تاریخ اعتبار",
+  Serial: "سریال",
+  Number: "شماره",
+  Amount: "مبلغ",
+  PaidAmount: "مبلغ پرداختی",
+  PrintUrl: "چاپ",
+  PdfUrl: "پی‌دی‌اف",
   OtherContactIds: "سایر مخاطبان",
   CurrencyId: "ارز",
   BizDomainId: "دامنه کسب‌وکار",
@@ -222,6 +233,17 @@ const FIELD_GROUPS: Record<string, string> = {
   LostReasonNote: "توضیحات",
   LostReasonOther: "توضیحات",
   PaymentShortLink: "پیوندها",
+  InvoiceId: "شناسه‌ها",
+  InvoiceType: "مشخصات",
+  InvoiceNumber: "مشخصات",
+  IsProforma: "وضعیت",
+  ExpireDate: "وضعیت",
+  Serial: "مشخصات",
+  Number: "مشخصات",
+  Amount: "مشخصات",
+  PaidAmount: "مشخصات",
+  PrintUrl: "پیوندها",
+  PdfUrl: "پیوندها",
   OtherContactIds: "شناسه‌ها",
   CurrencyId: "شناسه‌ها",
   BizDomainId: "شناسه‌ها",
@@ -453,6 +475,30 @@ export function didarUserPicPath(value: unknown): string {
   }
 
   return DIDAR_USER_PIC_PATH.test(pathname) ? pathname : "";
+}
+
+export async function fetchDidarUserPicture(pictureUrl: unknown): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const path = didarUserPicPath(pictureUrl);
+  if (!path) {
+    return null;
+  }
+
+  try {
+    const upstream = await fetch(`https://app.didar.me${path}`, {
+      headers: { Accept: "image/*" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!upstream.ok) {
+      return null;
+    }
+    const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    if (!contentType.startsWith("image/")) {
+      return null;
+    }
+    return { buffer: Buffer.from(await upstream.arrayBuffer()), contentType };
+  } catch {
+    return null;
+  }
 }
 
 function isUrlValue(key: string, value: unknown): boolean {
@@ -790,11 +836,17 @@ const SKIP_DEAL_KEYS = new Set([
   "Contact",
   "Creator",
   "Fields",
+  "Factors",
+  "InvoiceList",
+  "Invoices",
   "Items",
   "LabelIds",
   "OtherContacts",
   "Owner",
+  "Payments",
   "Person",
+  "PreInvoices",
+  "Proformas",
   "Referrer",
   "Source",
   "UserIds",
@@ -839,6 +891,25 @@ export type DidarPartyCard = {
   mobile: string;
   phone: string;
   code: string;
+  username: string;
+  position: string;
+};
+
+export type DidarExpertCard = {
+  name: string;
+  initials: string;
+  username: string;
+  code: string;
+  email: string;
+  mobile: string;
+  phone: string;
+  extension: string;
+  position: string;
+  city: string;
+  companyName: string;
+  statusLabel: string;
+  statusActive: boolean;
+  hasPicture: boolean;
 };
 
 export type DidarDealItemView = {
@@ -863,7 +934,7 @@ export type DidarDealPresentation = {
   stageTitle: string;
   person: DidarPartyCard | null;
   company: DidarPartyCard | null;
-  owner: DidarPartyCard | null;
+  owner: DidarExpertCard | null;
   creator: DidarPartyCard | null;
   items: DidarDealItemView[];
   groups: Array<{ label: string; fields: DidarDetailField[] }>;
@@ -874,15 +945,44 @@ function partyCard(value: unknown, role: string): DidarPartyCard | null {
   if (!record) {
     return null;
   }
-  const name = textFrom(record, "DisplayName", "CompanyName");
+  const name = textFrom(record, "DisplayName", "CompanyName", "UserName", "Title", "Name");
   const email = textFrom(record, "Email");
   const mobile = textFrom(record, "MobilePhone");
   const phone = textFrom(record, "WorkPhone");
+  const username = textFrom(record, "UserName");
+  const position = textFrom(record, "Position");
   const code = record.Code == null || record.Code === "" ? "" : String(record.Code);
-  if (!name && !email && !mobile && !phone) {
+  if (!name && !email && !mobile && !phone && !username) {
     return null;
   }
-  return { name: name || role, role, email, mobile, phone, code };
+  return { name: name || role, role, email, mobile, phone, code, username, position };
+}
+
+function expertCard(value: unknown): DidarExpertCard | null {
+  const record = asObject(value);
+  if (!record) {
+    return null;
+  }
+  const profile = didarProfile(record);
+  if (profile.name === "بدون نام" && !profile.email && !profile.mobile && !profile.phone && !profile.username) {
+    return null;
+  }
+  return {
+    name: profile.name,
+    initials: profile.initials,
+    username: profile.username,
+    code: profile.code,
+    email: profile.email,
+    mobile: profile.mobile,
+    phone: profile.phone,
+    extension: textFrom(record, "WorkPhoneExtension"),
+    position: profile.position && profile.position !== profile.name ? profile.position : "",
+    city: profile.city,
+    companyName: profile.companyName,
+    statusLabel: profile.statusLabel,
+    statusActive: profile.statusActive,
+    hasPicture: isDidarTrue(record.HasPicture) && Boolean(didarUserPicPath(record.PictureUrl)),
+  };
 }
 
 function dealItemsFrom(deal: Record<string, unknown>): DidarDealItemView[] {
@@ -938,7 +1038,7 @@ export function presentDidarDeal(
 ): DidarDealPresentation {
   const person = partyCard(deal.Person, "شخص");
   const company = partyCard(deal.Company, "شرکت");
-  const owner = partyCard(deal.Owner, "مسئول");
+  const owner = expertCard(deal.Owner);
   const creator = partyCard(deal.Creator, "ثبت‌کننده");
   const view: DidarView = {};
 
