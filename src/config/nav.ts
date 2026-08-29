@@ -36,15 +36,6 @@ const NAV_ITEMS: NavItem[] = [
     roles: [CUSTOMER_ROLE],
   },
   {
-    id: "invoices",
-    path: "/invoices",
-    title: "فاکتورها",
-    group: "overview",
-    icon: "receipt",
-    rail: true,
-    roles: [CUSTOMER_ROLE],
-  },
-  {
     id: "developer",
     path: "/developer",
     title: "توسعه‌دهنده",

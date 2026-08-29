@@ -77,7 +77,7 @@ import {
   faNumber,
   DIDAR_PRODUCT_FILTER,
 } from "../utils/purchase-request";
-import { listCustomerInvoices, invoiceKindClass } from "../utils/didar-invoice";
+import { invoiceKindClass } from "../utils/didar-invoice";
 import { PurchaseRequest } from "../models/purchase-request";
 import {
   PURCHASE_FILE_LIMIT,
@@ -871,35 +871,9 @@ router.get(
   })
 );
 
-router.get(
-  "/invoices",
-  requireCustomer,
-  asyncHandler(async (req, res) => {
-    const sessionUser = req.session.user;
-    if (!sessionUser) {
-      res.redirect("/login");
-      return;
-    }
-
-    const customer = await loadPanelCustomer(sessionUser.id);
-    if (!customer) {
-      req.session.destroy(() => {
-        res.redirect("/login");
-      });
-      return;
-    }
-
-    req.session.user = serializeCustomer(customer);
-    const invoices = await listCustomerInvoices(sessionUser.id, String(customer.Id || ""));
-
-    res.render("invoices", {
-      title: "فاکتورها",
-      page: "invoices",
-      invoices,
-      invoiceKindClass,
-    });
-  })
-);
+router.get("/invoices", requireCustomer, (_req, res) => {
+  res.redirect("/purchase-requests");
+});
 
 async function renderAccount(req: Request, res: Response, extra: Record<string, unknown> = {}): Promise<void> {
   const sessionUser = req.session.user;

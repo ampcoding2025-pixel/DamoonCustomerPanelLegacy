@@ -7,6 +7,7 @@ import type { DidarRecord } from "../models/didar-user";
 import { getDidarApiKey, recordDidarSync, recordDidarCompanySync, recordDidarCustomerSync, recordDidarProductSync } from "./settings";
 import { HttpError } from "./http-error";
 import { CUSTOMER_LOCAL_KEYS, ensureCustomerCredentialsForIds } from "./customer-access";
+import { cacheRemember } from "./cache";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
 const PAGE_SIZE = 100;
@@ -445,9 +446,6 @@ export type DidarPipeline = {
   stages: Array<{ id: string; title: string; index: number }>;
 };
 
-type PipelineCache = { at: number; pipelines: DidarPipeline[] };
-let pipelineCache: PipelineCache | null = null;
-
 function guidFrom(record: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
     const id = isUsableDidarId(record[key]);
@@ -519,35 +517,32 @@ function unpackPipelines(payload: unknown): DidarPipeline[] {
 }
 
 export async function getDidarPipelines(): Promise<DidarPipeline[]> {
-  if (pipelineCache && Date.now() - pipelineCache.at < 5 * 60 * 1000 && pipelineCache.pipelines.some((item) => item.stages.length)) {
-    return pipelineCache.pipelines;
-  }
+  return cacheRemember("didar:pipelines", async () => {
+    const apiKey = await requireDidarApiKey();
+    const paths = ["pipeline/list/0", "Pipeline/List/0"];
+    let lastError: unknown;
+    let pipelines: DidarPipeline[] = [];
 
-  const apiKey = await requireDidarApiKey();
-  const paths = ["pipeline/list/0", "Pipeline/List/0"];
-  let lastError: unknown;
-  let pipelines: DidarPipeline[] = [];
-
-  for (const path of paths) {
-    try {
-      pipelines = unpackPipelines(await requestDidar(apiKey, path, "POST", {}));
-      if (pipelines.some((item) => item.stages.length)) {
-        break;
-      }
-    } catch (err) {
-      lastError = err;
-      if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
-        throw err;
+    for (const path of paths) {
+      try {
+        pipelines = unpackPipelines(await requestDidar(apiKey, path, "POST", {}));
+        if (pipelines.some((item) => item.stages.length)) {
+          break;
+        }
+      } catch (err) {
+        lastError = err;
+        if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+          throw err;
+        }
       }
     }
-  }
 
-  if (!pipelines.some((item) => item.stages.length) && lastError instanceof HttpError && !/وجود ندارد/.test(lastError.message)) {
-    throw lastError;
-  }
+    if (!pipelines.some((item) => item.stages.length) && lastError instanceof HttpError && !/وجود ندارد/.test(lastError.message)) {
+      throw lastError;
+    }
 
-  pipelineCache = { at: Date.now(), pipelines };
-  return pipelines;
+    return pipelines;
+  });
 }
 
 export async function pickDefaultDealPipeline(): Promise<{ pipelineId: string; stageId: string; pipelineTitle: string; stageTitle: string }> {
@@ -819,32 +814,75 @@ export async function getDidarDeal(dealId: string): Promise<Record<string, unkno
     return null;
   }
 
-  const apiKey = await requireDidarApiKey();
-  const paths = ["deal/getdealdetail", "Deal/GetDealDetail"];
-  let lastError: unknown;
+  return cacheRemember(`didar:deal:${id.toLowerCase()}`, async () => {
+    const apiKey = await requireDidarApiKey();
+    const paths = ["deal/getdealdetail", "Deal/GetDealDetail"];
+    let lastError: unknown;
 
-  for (const path of paths) {
-    try {
-      const deal = unpackDeal(await requestDidar(apiKey, path, "POST", { Id: id }));
-      if (deal) {
-        return deal;
+    for (const path of paths) {
+      try {
+        const deal = unpackDeal(await requestDidar(apiKey, path, "POST", { Id: id }));
+        if (deal) {
+          return deal;
+        }
+      } catch (err) {
+        lastError = err;
+        if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+          throw err;
+        }
       }
-    } catch (err) {
-      lastError = err;
-      if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+    }
+
+    if (lastError) {
+      throw lastError instanceof Error ? lastError : new HttpError("جزئیات معامله در دیدار دریافت نشد.", 502);
+    }
+    return null;
+  });
+}
+
+export async function listDidarAccountingInvoices(
+  dealId: string,
+  bizDomainId = ""
+): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    return [];
+  }
+
+  return cacheRemember(`didar:invoices:${id.toLowerCase()}`, async () => {
+    const body = {
+      DealId: id,
+      BizDomainId: isUsableDidarId(bizDomainId) || "",
+      From: 0,
+      Limit: 30,
+    };
+    const paths = ["AccountingInvoice/GetListByDealId", "accountingInvoice/GetListByDealId"];
+
+    for (const path of paths) {
+      try {
+        return unpackList(await didarApi(path, "POST", body))
+          .list.filter(isRecord)
+          .filter((row) => row.IsDeleted !== true)
+          .map((row) => {
+            const quoteId = accountingQuoteId(row.Id ?? row.id ?? row.ID ?? row.QuoteId ?? row.InvoiceId);
+            return {
+              ...row,
+              Id: quoteId ? String(quoteId) : didarRowId(row),
+              DealId: isUsableDidarId(row.DealId) || id,
+            };
+          })
+          .filter((row) => row.Id);
+      } catch (err) {
+        if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
+          continue;
+        }
         throw err;
       }
     }
-  }
 
-  if (lastError) {
-    throw lastError instanceof Error ? lastError : new HttpError("جزئیات معامله در دیدار دریافت نشد.", 502);
-  }
-  return null;
+    return [];
+  });
 }
-
-const PAYMENT_CACHE_TTL_MS = 45_000;
-const paymentCache = new Map<string, { at: number; rows: Record<string, unknown>[] }>();
 
 function tagPaymentRow(row: Record<string, unknown>, dealId: string, index: number): Record<string, unknown> {
   const id = isUsableDidarId(row.Id ?? row.id ?? row.InvoiceId ?? row.PaymentId) || `pay:${dealId}:${index}`;
@@ -879,96 +917,33 @@ function unpackAccountingQuote(payload: unknown): Record<string, unknown> | null
   return unpackDidarRecord(payload);
 }
 
-const ACCOUNTING_CACHE_TTL_MS = 45_000;
-const accountingListCache = new Map<string, { at: number; rows: Record<string, unknown>[] }>();
-const accountingQuoteCache = new Map<number, { at: number; row: Record<string, unknown> }>();
-
-export async function listDidarAccountingInvoices(
-  dealId: string,
-  bizDomainId = ""
-): Promise<Record<string, unknown>[]> {
-  const id = isUsableDidarId(dealId);
-  if (!id) {
-    return [];
-  }
-
-  const cacheKey = id.toLowerCase();
-  const cached = accountingListCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < ACCOUNTING_CACHE_TTL_MS) {
-    return cached.rows.map((row) => ({ ...row }));
-  }
-
-  const body = {
-    DealId: id,
-    BizDomainId: isUsableDidarId(bizDomainId) || "",
-    From: 0,
-    Limit: 30,
-  };
-  const paths = ["AccountingInvoice/GetListByDealId", "accountingInvoice/GetListByDealId"];
-
-  for (const path of paths) {
-    try {
-      const rows = unpackList(await didarApi(path, "POST", body))
-        .list.filter(isRecord)
-        .filter((row) => row.IsDeleted !== true)
-        .map((row) => {
-          const quoteId = accountingQuoteId(row.Id ?? row.id ?? row.ID ?? row.QuoteId ?? row.InvoiceId);
-          return {
-            ...row,
-            Id: quoteId ? String(quoteId) : didarRowId(row),
-            DealId: isUsableDidarId(row.DealId) || id,
-          };
-        })
-        .filter((row) => row.Id);
-      accountingListCache.set(cacheKey, { at: Date.now(), rows });
-      return rows.map((row) => ({ ...row }));
-    } catch (err) {
-      if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
-        continue;
-      }
-      throw err;
-    }
-  }
-
-  if (cached) {
-    return cached.rows.map((row) => ({ ...row }));
-  }
-  accountingListCache.set(cacheKey, { at: Date.now(), rows: [] });
-  return [];
-}
-
 export async function getDidarAccountingQuote(quoteId: number): Promise<Record<string, unknown> | null> {
   const id = accountingQuoteId(quoteId);
   if (!id) {
     return null;
   }
 
-  const cached = accountingQuoteCache.get(id);
-  if (cached && Date.now() - cached.at < ACCOUNTING_CACHE_TTL_MS) {
-    return { ...cached.row };
-  }
+  return cacheRemember(`didar:quote:${id}`, async () => {
+    const paths = ["AccountingQuote/GetQuote", "accountingQuote/GetQuote"];
+    const bodies = [{ id }, { Id: id }];
 
-  const paths = ["AccountingQuote/GetQuote", "accountingQuote/GetQuote"];
-  const bodies = [{ id }, { Id: id }];
-
-  for (const path of paths) {
-    for (const body of bodies) {
-      try {
-        const row = unpackAccountingQuote(await didarApi(path, "POST", body));
-        if (row) {
-          const next = { ...row, Id: String(accountingQuoteId(row.Id ?? row.id ?? row.ID) || id) };
-          accountingQuoteCache.set(id, { at: Date.now(), row: next });
-          return { ...next };
-        }
-      } catch (err) {
-        if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
-          break;
+    for (const path of paths) {
+      for (const body of bodies) {
+        try {
+          const row = unpackAccountingQuote(await didarApi(path, "POST", body));
+          if (row) {
+            return { ...row, Id: String(accountingQuoteId(row.Id ?? row.id ?? row.ID) || id) };
+          }
+        } catch (err) {
+          if (err instanceof HttpError && /وجود ندارد/.test(err.message)) {
+            break;
+          }
         }
       }
     }
-  }
 
-  return cached ? { ...cached.row } : null;
+    return null;
+  });
 }
 
 export async function listDidarPayments(dealId: string): Promise<Record<string, unknown>[]> {
@@ -977,22 +952,15 @@ export async function listDidarPayments(dealId: string): Promise<Record<string, 
     return [];
   }
 
-  const cached = paymentCache.get(id.toLowerCase());
-  if (cached && Date.now() - cached.at < PAYMENT_CACHE_TTL_MS) {
-    return cached.rows.map((row) => ({ ...row }));
-  }
-
-  try {
-    const rows = unpackList(await didarApi("Payment/GetPayments", "POST", { DealId: id })).list.filter(isRecord).map((row, index) => tagPaymentRow(row, id, index));
-    paymentCache.set(id.toLowerCase(), { at: Date.now(), rows });
-    return rows.map((row) => ({ ...row }));
-  } catch {
-    if (cached) {
-      return cached.rows.map((row) => ({ ...row }));
+  return cacheRemember(`didar:payments:${id.toLowerCase()}`, async () => {
+    try {
+      return unpackList(await didarApi("Payment/GetPayments", "POST", { DealId: id }))
+        .list.filter(isRecord)
+        .map((row, index) => tagPaymentRow(row, id, index));
+    } catch {
+      return [];
     }
-    paymentCache.set(id.toLowerCase(), { at: Date.now(), rows: [] });
-    return [];
-  }
+  });
 }
 
 export async function searchDidarDealsByContact(contactId: string): Promise<Record<string, unknown>[]> {
@@ -1001,30 +969,32 @@ export async function searchDidarDealsByContact(contactId: string): Promise<Reco
     return [];
   }
 
-  const apiKey = await requireDidarApiKey();
-  const body = {
-    Criteria: {
-      ContactIds: [id],
-      Status: -1,
-      SearchFromTime: "1930-01-01T00:00:00.000Z",
-      SearchToTime: "9999-12-01T00:00:00.000Z",
-    },
-    From: 0,
-    Limit: 50,
-  };
-  const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
+  return cacheRemember(`didar:deals:contact:${id.toLowerCase()}`, async () => {
+    const apiKey = await requireDidarApiKey();
+    const body = {
+      Criteria: {
+        ContactIds: [id],
+        Status: -1,
+        SearchFromTime: "1930-01-01T00:00:00.000Z",
+        SearchToTime: "9999-12-01T00:00:00.000Z",
+      },
+      From: 0,
+      Limit: 50,
+    };
+    const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
 
-  for (const path of paths) {
-    try {
-      return unpackList(await requestDidar(apiKey, path, "POST", body)).list
-        .map((item) => unpackDeal(item) ?? (isRecord(item) ? item : null))
-        .filter((item): item is Record<string, unknown> => Boolean(item));
-    } catch {
-      /* try the next known Didar search path */
+    for (const path of paths) {
+      try {
+        return unpackList(await requestDidar(apiKey, path, "POST", body)).list
+          .map((item) => unpackDeal(item) ?? (isRecord(item) ? item : null))
+          .filter((item): item is Record<string, unknown> => Boolean(item));
+      } catch {
+        /* try the next known Didar search path */
+      }
     }
-  }
 
-  return [];
+    return [];
+  });
 }
 
 export type DidarSyncKind = "users" | "companies" | "customers" | "products";

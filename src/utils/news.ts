@@ -1,3 +1,5 @@
+import { cacheRemember } from "./cache";
+
 const NEWS_API = "https://www.damoon-co.com/wp-json/wp/v2/posts";
 const PER_PAGE = 8;
 const FETCH_TIMEOUT_MS = 20000;
@@ -135,8 +137,7 @@ function mapPost(row: unknown): NewsPost | null {
   };
 }
 
-export async function fetchNewsPage(requestedPage = 1): Promise<NewsPage> {
-  const page = Math.max(1, Math.floor(Number(requestedPage) || 1));
+async function loadNewsPage(page: number): Promise<NewsPage> {
   const url = new URL(NEWS_API);
   url.searchParams.set("page", String(page));
   url.searchParams.set("per_page", String(PER_PAGE));
@@ -174,4 +175,9 @@ export async function fetchNewsPage(requestedPage = 1): Promise<NewsPage> {
     done: page >= totalPages || rows.length < PER_PAGE,
     posts: rows.map(mapPost).filter((item): item is NewsPost => Boolean(item)),
   };
+}
+
+export async function fetchNewsPage(requestedPage = 1): Promise<NewsPage> {
+  const page = Math.max(1, Math.floor(Number(requestedPage) || 1));
+  return cacheRemember(`news:page:${page}`, () => loadNewsPage(page));
 }

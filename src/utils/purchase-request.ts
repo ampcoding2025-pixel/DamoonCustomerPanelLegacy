@@ -23,6 +23,7 @@ import { resolvedCustomerAccount } from "./customer-access";
 import { didarSearchFilter } from "./didar-grid-query";
 import { toEnglishDigits } from "./password";
 import { savePurchaseFiles, type PurchaseAttachment } from "./purchase-files";
+import { invalidateDidarCustomerCache, isSameCacheDay } from "./cache";
 
 export type CatalogProduct = {
   id: string;
@@ -317,6 +318,7 @@ export async function createPurchaseRequest(
         Unit: item.unit || "",
       }))
   );
+  await invalidateDidarCustomerCache(contactId, saved.id);
   const request = await PurchaseRequest.create({
     customerMongoId: String(customer._id || ""),
     customerDidarId: contactId,
@@ -338,8 +340,6 @@ export async function createPurchaseRequest(
   return request;
 }
 
-const STATUS_TTL_MS = 20_000;
-
 function dealFields(deal: Record<string, unknown>): Record<string, unknown> {
   const nested = deal.Deal;
   return nested && typeof nested === "object" && !Array.isArray(nested)
@@ -350,7 +350,7 @@ function dealFields(deal: Record<string, unknown>): Record<string, unknown> {
 async function applyDidarDealStatus(
   requestId: unknown,
   deal: Record<string, unknown>,
-  previous?: { status?: string; pipelineStageTitle?: string }
+  previous?: { status?: string; pipelineStageTitle?: string; statusSyncedAt?: unknown }
 ): Promise<{ status: string; pipelineStageTitle: string }> {
   const fields = dealFields(deal);
   const status =
@@ -360,6 +360,14 @@ async function applyDidarDealStatus(
     String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim() ||
     (await didarStageTitle(String(fields.PipelineStageId ?? fields.pipelineStageId ?? ""))) ||
     String(previous?.pipelineStageTitle || "");
+  if (
+    previous &&
+    previous.status === status &&
+    String(previous.pipelineStageTitle || "") === pipelineStageTitle &&
+    isSameCacheDay(previous.statusSyncedAt)
+  ) {
+    return { status, pipelineStageTitle };
+  }
   await PurchaseRequest.updateOne(
     { _id: requestId },
     { $set: { status, pipelineStageTitle, statusSyncedAt: new Date() } }
@@ -378,10 +386,7 @@ export async function refreshPurchaseStatuses(customerMongoId: string, customerD
     return;
   }
 
-  const stale = rows.filter((row) => {
-    const at = row.statusSyncedAt ? new Date(String(row.statusSyncedAt)).getTime() : 0;
-    return !Number.isFinite(at) || Date.now() - at > STATUS_TTL_MS;
-  });
+  const stale = rows.filter((row) => !isSameCacheDay(row.statusSyncedAt));
   if (!stale.length) {
     return;
   }

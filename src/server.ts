@@ -12,9 +12,11 @@ import { DidarCustomer } from "./models/didar-customer";
 import { DidarProduct } from "./models/didar-product";
 import { DidarLookup } from "./models/didar-lookup";
 import { DidarInvoice } from "./models/didar-invoice";
+import { AppCache } from "./models/app-cache";
 import { PurchaseRequest } from "./models/purchase-request";
 import { Notification, NotificationRead } from "./models/notification";
 import { attachNotificationSocket } from "./utils/realtime";
+import { startCacheMaintenance } from "./utils/cache";
 
 async function startServer(): Promise<void> {
   await connectMongo();
@@ -28,12 +30,14 @@ async function startServer(): Promise<void> {
     DidarProduct.syncIndexes(),
     DidarLookup.syncIndexes(),
     DidarInvoice.syncIndexes(),
+    AppCache.syncIndexes(),
     PurchaseRequest.syncIndexes(),
     Notification.syncIndexes(),
     NotificationRead.syncIndexes(),
   ]);
   await seedDeveloper();
   await seedPanelSettings();
+  startCacheMaintenance();
 
   const app = createApp();
   const server = app.listen(config.port, () => {

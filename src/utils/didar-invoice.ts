@@ -1,13 +1,12 @@
 import { DidarInvoice } from "../models/didar-invoice";
-import { PurchaseRequest } from "../models/purchase-request";
 import {
   accountingQuoteId,
   getDidarAccountingQuote,
   isUsableDidarId,
   listDidarAccountingInvoices,
-  searchDidarDealsByContact,
   upsertDidarDocuments,
 } from "./didar";
+import { cacheRemember, didarRevision } from "./cache";
 
 function faAmount(value: number): string {
   return Number(value || 0).toLocaleString("fa-IR");
@@ -40,8 +39,6 @@ const KIND_LABEL: Record<DidarDocumentKind, string> = {
   invoice: "فاکتور اصلی",
   proforma: "پیش‌فاکتور",
 };
-
-const CACHE_TTL_MS = 45_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -294,83 +291,14 @@ export async function listDidarDealDocuments(
     return [];
   }
 
-  const fresh = await DidarInvoice.find({
-    DealId: id,
-    documentKind: { $in: ["invoice", "proforma"] },
-    syncedAt: { $gte: new Date(Date.now() - CACHE_TTL_MS) },
-  })
-    .lean()
-    .catch(() => []);
-
-  let rows: Record<string, unknown>[] = [];
-  if (Array.isArray(fresh) && fresh.length) {
-    rows = fresh as Record<string, unknown>[];
-  } else {
+  const revision = didarRevision(deal);
+  const rows = await cacheRemember(`didar:docs:${id.toLowerCase()}`, async () => {
     const list = await listDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
-    rows = await hydrateQuotes(list, id);
+    const next = await hydrateQuotes(list, id);
     await DidarInvoice.deleteMany({ DealId: id }).catch(() => undefined);
-    await persist(rows);
-  }
+    await persist(next);
+    return next;
+  }, revision);
 
   return rows.map((row) => presentDidarInvoice(row));
-}
-
-export async function listCustomerInvoices(
-  customerMongoId: string,
-  customerDidarId: string
-): Promise<DidarInvoiceView[]> {
-  const requests = await PurchaseRequest.find({ customerMongoId })
-    .select("didarDealId title")
-    .lean();
-  const hrefByDeal = new Map<string, { href: string; title: string }>();
-  const dealIds: string[] = [];
-
-  for (const row of requests) {
-    const dealId = isUsableDidarId((row as { didarDealId?: unknown }).didarDealId);
-    if (!dealId) {
-      continue;
-    }
-    const key = dealId.toLowerCase();
-    if (!hrefByDeal.has(key)) {
-      dealIds.push(dealId);
-    }
-    hrefByDeal.set(key, {
-      href: `/purchase-requests/${String((row as { _id?: unknown })._id || "")}`,
-      title: String((row as { title?: unknown }).title || "").trim(),
-    });
-  }
-
-  if (isUsableDidarId(customerDidarId)) {
-    try {
-      const deals = await searchDidarDealsByContact(customerDidarId);
-      for (const deal of deals.slice(0, 20)) {
-        const dealId = isUsableDidarId(deal.Id ?? deal.id);
-        if (!dealId) {
-          continue;
-        }
-        const key = dealId.toLowerCase();
-        if (!hrefByDeal.has(key)) {
-          dealIds.push(dealId);
-          hrefByDeal.set(key, { href: "", title: String(deal.Title || "").trim() });
-        }
-      }
-    } catch {
-      /* keep local deal ids */
-    }
-  }
-
-  const views: DidarInvoiceView[] = [];
-  for (const dealId of dealIds.slice(0, 20)) {
-    const extra = hrefByDeal.get(dealId.toLowerCase());
-    const rows = await listDidarDealDocuments(dealId);
-    for (const row of rows) {
-      views.push({
-        ...row,
-        dealTitle: extra?.title || row.dealTitle,
-        dealHref: extra?.href || row.dealHref,
-      });
-    }
-  }
-
-  return views;
 }

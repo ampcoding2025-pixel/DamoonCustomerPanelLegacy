@@ -14,8 +14,8 @@ import {
   upsertDidarDocuments,
 } from "./didar";
 import { CUSTOMER_LOCAL_KEYS } from "./customer-access";
+import { cacheDay, onCacheFlush } from "./cache";
 
-const LIST_TTL_MS = 10 * 60 * 1000;
 const SKIP_ID_KEYS = new Set(["Id", "id", "CurrencyId", "BizDomainId", "KeepInTouchBizdomainId", "VisibilityId", "PermissionId"]);
 const LOCAL_STRIP = new Set(["_id", "__v", "createdAt", "updatedAt", "syncedAt", "password", "passwordHash", "username", "CanAccessToPanel", "lastPanelLogin", "accountProfile"]);
 
@@ -56,11 +56,14 @@ const KEY_KIND: Record<string, IdKind> = {
 };
 
 type ListsCache = {
-  at: number;
+  day: string;
   maps: Record<string, Map<string, Record<string, unknown>>>;
 };
 
 let listsCache: ListsCache | null = null;
+onCacheFlush(() => {
+  listsCache = null;
+});
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -117,7 +120,8 @@ async function saveLookups(kind: string, rows: Record<string, unknown>[]): Promi
 }
 
 async function ensureLists(): Promise<Record<string, Map<string, Record<string, unknown>>>> {
-  if (listsCache && Date.now() - listsCache.at < LIST_TTL_MS) {
+  const today = cacheDay();
+  if (listsCache && listsCache.day === today) {
     return listsCache.maps;
   }
 
@@ -157,7 +161,7 @@ async function ensureLists(): Promise<Record<string, Map<string, Record<string, 
     segment: await saveLookups("segment", segments),
   };
 
-  listsCache = { at: Date.now(), maps };
+  listsCache = { day: today, maps };
   return maps;
 }
 
