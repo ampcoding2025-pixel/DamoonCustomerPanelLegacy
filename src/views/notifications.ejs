@@ -1,11 +1,11 @@
 <%- include("partials/panel-start") %>
 
 <section class="space-y-4">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-hero flex flex-wrap items-end justify-between gap-3">
     <div>
-      <p class="m-0 text-sm font-medium text-brand">ارتباط</p>
+      <p class="m-0 text-sm font-medium text-white/70">ارتباط</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold">اعلان‌ها</h1>
-      <p class="mt-0 mb-0 text-sm text-muted">پیام‌های باشگاه به‌صورت لحظه‌ای با WebSocket اینجا می‌آیند.</p>
+      <p class="mt-0 mb-0 text-sm text-white/75">پیام‌های باشگاه به‌صورت لحظه‌ای با WebSocket اینجا می‌آیند.</p>
     </div>
     <form method="post" action="/notifications/read-all" data-notify-read-all>
       <button class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand shadow-sm hover:bg-brand-soft" type="submit">همه را خواندم</button>
@@ -13,28 +13,29 @@
   </div>
 
   <% if (typeof isDeveloper !== "undefined" && isDeveloper) { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-1 text-lg font-bold">ارسال اعلان</h2>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">ارسال اعلان</h2>
     <p class="mt-0 mb-5 text-sm leading-6 text-muted">پیام برای کاربران آنلاین بلافاصله نمایش داده می‌شود. بقیه بعد از ورود بعدی آن را می‌بینند.</p>
     <form class="grid gap-4" method="post" action="/notifications" data-notify-form>
       <div class="grid gap-4 md:grid-cols-[1fr_220px]">
         <div>
           <label class="mb-2 block text-[13px] text-muted" for="notify-title">عنوان</label>
-          <input class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand" id="notify-title" name="title" required maxlength="120" placeholder="مثلاً به‌روزرسانی باشگاه" />
+          <input class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="notify-title" name="title" required maxlength="120" placeholder="مثلاً به‌روزرسانی باشگاه" />
         </div>
         <div>
           <label class="mb-2 block text-[13px] text-muted" for="notify-audience">مخاطب</label>
-          <select class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand" id="notify-audience" name="audience">
+          <select class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="notify-audience" name="audience">
             <option value="all">همه کاربران</option>
             <option value="customers">مشتریان</option>
             <option value="members">اعضا</option>
+            <option value="experts">کارشناسان</option>
             <option value="developers">توسعه‌دهندگان</option>
           </select>
         </div>
       </div>
       <div>
         <label class="mb-2 block text-[13px] text-muted" for="notify-body">متن</label>
-        <textarea class="min-h-28 w-full rounded-xl border border-line bg-paper px-3.5 py-3 outline-none focus:border-brand" id="notify-body" name="body" required maxlength="800" placeholder="متن اعلان را بنویسید..."></textarea>
+        <textarea class="min-h-28 w-full rounded-xl border border-brand/15 bg-paper px-3.5 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="notify-body" name="body" required maxlength="800" placeholder="متن اعلان را بنویسید..."></textarea>
       </div>
       <div>
         <button class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">ارسال اعلان</button>
@@ -43,7 +44,7 @@
   </article>
   <% } %>
 
-  <section class="rounded-[28px] bg-white p-6 shadow-sm" data-notify-page>
+  <section class="club-card p-6" data-notify-page>
     <div class="space-y-3" data-notify-list>
       <% (typeof notifications === "undefined" ? [] : notifications).forEach((item) => { %>
       <article

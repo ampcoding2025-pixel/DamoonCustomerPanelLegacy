@@ -22,6 +22,7 @@ export type PurchaseAttachment = {
   mime: string;
   size: number;
   storedName: string;
+  token: string;
 };
 
 const STORAGE_ROOT = path.join(process.cwd(), "storage", "purchase-requests");
@@ -104,6 +105,7 @@ export async function savePurchaseFiles(requestId: string, files: Array<{ buffer
       mime: file.mimetype,
       size: file.size,
       storedName,
+      token: crypto.randomBytes(16).toString("hex"),
     });
   }
 
@@ -121,4 +123,43 @@ export async function readPurchaseFile(requestId: string, storedName: string): P
   } catch {
     throw new HttpError("فایل پیدا نشد.", 404);
   }
+}
+
+export function purchaseAttachmentPublicPath(requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
+  return `/deal-files/${encodeURIComponent(String(requestId))}/${encodeURIComponent(file.id)}/${encodeURIComponent(file.token)}`;
+}
+
+export function purchaseAttachmentPublicUrl(baseUrl: string, requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
+  const root = String(baseUrl || "").trim().replace(/\/$/, "");
+  return `${root}${purchaseAttachmentPublicPath(requestId, file)}`;
+}
+
+export function formatPurchaseAttachmentsForDidar(
+  attachments: PurchaseAttachment[],
+  baseUrl: string,
+  requestId: string
+): string {
+  if (!attachments.length) {
+    return "";
+  }
+  const root = String(baseUrl || "").trim().replace(/\/$/, "");
+  if (!root) {
+    return `\nپیوست‌های مشتری (${attachments.length} فایل) — آدرس پنل در PUBLIC_URL تنظیم نشده است.`;
+  }
+  const lines = attachments.map((file) => {
+    const url = purchaseAttachmentPublicUrl(root, requestId, file);
+    return `- ${file.originalName}: ${url}`;
+  });
+  return `\nپیوست‌های مشتری (${attachments.length}):\n${lines.join("\n")}`;
+}
+
+export function purchaseAttachmentSummaryUrls(attachments: PurchaseAttachment[], baseUrl: string, requestId: string): string {
+  const root = String(baseUrl || "").trim().replace(/\/$/, "");
+  if (!root || !attachments.length) {
+    return "";
+  }
+  return attachments
+    .map((file) => purchaseAttachmentPublicUrl(root, requestId, file))
+    .join("\n")
+    .slice(0, 500);
 }

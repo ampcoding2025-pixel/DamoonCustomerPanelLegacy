@@ -22,8 +22,10 @@ import { listDidarDealDocuments, type DidarInvoiceView } from "./didar-invoice";
 import { resolvedCustomerAccount } from "./customer-access";
 import { didarSearchFilter } from "./didar-grid-query";
 import { toEnglishDigits } from "./password";
-import { savePurchaseFiles, type PurchaseAttachment } from "./purchase-files";
+import { savePurchaseFiles, formatPurchaseAttachmentsForDidar, purchaseAttachmentSummaryUrls, readPurchaseFile, type PurchaseAttachment } from "./purchase-files";
+import { addDidarDealNoteWithFiles } from "./didar-activity";
 import { invalidateDidarCustomerCache, isSameCacheDay } from "./cache";
+import config from "../config";
 
 export type CatalogProduct = {
   id: string;
@@ -93,7 +95,7 @@ export function dealStatusClass(status: unknown): string {
   if (/lost|reject|closedlost/i.test(value)) {
     return "bg-red-50 text-red-700";
   }
-  return "bg-white text-brand";
+  return "bg-brand-soft text-brand";
 }
 
 export async function loadPanelCustomer(sessionId: string): Promise<DidarRecord | null> {
@@ -219,11 +221,54 @@ function companyIdFrom(record: Record<string, unknown>): string {
   return value == null ? "" : String(value).trim();
 }
 
+async function attachPurchaseImagesAsDidarNote(input: {
+  requestId: string;
+  dealId: string;
+  ownerId: string;
+  contactId: string;
+  trimmedNote: string;
+  attachments: PurchaseAttachment[];
+}): Promise<void> {
+  const images = input.attachments.filter((file) => String(file.mime || "").toLowerCase().startsWith("image/"));
+  if (!images.length) {
+    return;
+  }
+
+  const files = await Promise.all(
+    images.map(async (file) => ({
+      buffer: await readPurchaseFile(input.requestId, file.storedName),
+      filename: file.originalName,
+      mime: file.mime,
+    }))
+  );
+
+  const lines = images.map((file) => `- ${file.originalName}`);
+  const resultNote = [
+    "تصاویر پیوست‌شده مشتری از پنل باشگاه:",
+    ...lines,
+    input.trimmedNote ? `\nیادداشت مشتری:\n${input.trimmedNote}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await addDidarDealNoteWithFiles(
+    {
+      dealId: input.dealId,
+      ownerId: input.ownerId,
+      contactId: input.contactId,
+      title: "پیوست درخواست خرید",
+      resultNote,
+    },
+    files
+  );
+}
+
 export async function createPurchaseRequest(
   customer: DidarRecord,
   rawItems: unknown,
   note: string,
-  uploaded: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }> = []
+  uploaded: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }> = [],
+  baseUrl = ""
 ) {
   const contactId = String(customer.Id || "").trim();
   if (!contactId) {
@@ -253,7 +298,7 @@ export async function createPurchaseRequest(
   });
 
   const account = resolvedCustomerAccount(customer);
-  const title = `درخواست خرید باشگاه — ${account.displayName}`;
+  const title = `معامله — ${account.displayName}`;
   const trimmedNote = String(note || "").trim().slice(0, 500);
   const lines = items.map((item) => {
     const price = item.unitPrice ? ` — ${faNumber(item.unitPrice)}` : "";
@@ -261,20 +306,6 @@ export async function createPurchaseRequest(
     const unit = item.unit ? ` ${item.unit}` : "";
     return `- ${item.title}${code} × ${item.quantity}${unit}${price}`;
   });
-  const fileLines = uploaded.map((file) => `- ${String(file.originalname || "file").replace(/\\/g, "/").split("/").pop()}`);
-  const description = [
-    "درخواست خرید از پنل باشگاه مشتریان دامون",
-    "",
-    "محصولات:",
-    ...lines,
-    trimmedNote ? `\nیادداشت مشتری:\n${trimmedNote}` : "",
-    fileLines.length
-      ? `\nپیوست‌های مشتری (${fileLines.length} فایل) در پنل باشگاه ذخیره شده‌اند:\n${fileLines.join("\n")}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
   const view = toDidarView(customer);
   const [pipeline, ownerId] = await Promise.all([
     pickDefaultDealPipeline(),
@@ -287,6 +318,42 @@ export async function createPurchaseRequest(
 
   const pipelineId = pipeline.pipelineId;
   const stageId = pipeline.stageId;
+
+  const request = await PurchaseRequest.create({
+    customerMongoId: String(customer._id || ""),
+    customerDidarId: contactId,
+    didarDealId: "",
+    title,
+    note: trimmedNote,
+    status: "Pending",
+    pipelineStageTitle: pipeline.stageTitle,
+    statusSyncedAt: new Date(),
+    items,
+    attachments: [] as PurchaseAttachment[],
+  });
+
+  const requestId = String(request._id || "");
+  let attachments: PurchaseAttachment[] = [];
+  if (uploaded.length) {
+    attachments = await savePurchaseFiles(requestId, uploaded);
+    await PurchaseRequest.updateOne({ _id: request._id }, { $set: { attachments } });
+  }
+
+  const imageCount = attachments.filter((file) => String(file.mime || "").toLowerCase().startsWith("image/")).length;
+  const nonImageAttachments = attachments.filter((file) => !String(file.mime || "").toLowerCase().startsWith("image/"));
+  const attachmentText = formatPurchaseAttachmentsForDidar(nonImageAttachments, baseUrl, requestId);
+  const description = [
+    "درخواست خرید از پنل باشگاه مشتریان دامون",
+    "",
+    "محصولات:",
+    ...lines,
+    trimmedNote ? `\nیادداشت مشتری:\n${trimmedNote}` : "",
+    imageCount ? `\nتصاویر (${imageCount.toLocaleString("fa-IR")} مورد) در یادداشت معامله پیوست می‌شوند.` : "",
+    attachmentText,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const deal: Record<string, unknown> = {
     OwnerId: ownerId,
     PersonId: contactId,
@@ -304,6 +371,12 @@ export async function createPurchaseRequest(
     Status: "Pending",
   };
 
+  const fieldKey = config.didarDealAttachmentsField;
+  const fieldValue = purchaseAttachmentSummaryUrls(attachments, baseUrl, requestId);
+  if (fieldKey && fieldValue) {
+    deal.Fields = { [fieldKey]: fieldValue };
+  }
+
   const saved = await saveDidarDeal(
     deal,
     items
@@ -319,25 +392,22 @@ export async function createPurchaseRequest(
       }))
   );
   await invalidateDidarCustomerCache(contactId, saved.id);
-  const request = await PurchaseRequest.create({
-    customerMongoId: String(customer._id || ""),
-    customerDidarId: contactId,
+  await PurchaseRequest.updateOne({ _id: request._id }, { $set: { didarDealId: saved.id } });
+
+  await attachPurchaseImagesAsDidarNote({
+    requestId,
+    dealId: saved.id,
+    ownerId,
+    contactId,
+    trimmedNote,
+    attachments,
+  }).catch(() => undefined);
+
+  return {
+    ...(request.toObject ? request.toObject() : request),
     didarDealId: saved.id,
-    title,
-    note: trimmedNote,
-    status: "Pending",
-    pipelineStageTitle: pipeline.stageTitle,
-    statusSyncedAt: new Date(),
-    items,
-    attachments: [] as PurchaseAttachment[],
-  });
-
-  if (uploaded.length) {
-    const attachments = await savePurchaseFiles(String(request._id), uploaded);
-    await PurchaseRequest.updateOne({ _id: request._id }, { $set: { attachments } });
-  }
-
-  return request;
+    attachments,
+  };
 }
 
 function dealFields(deal: Record<string, unknown>): Record<string, unknown> {

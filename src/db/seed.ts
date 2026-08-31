@@ -20,11 +20,11 @@ export async function seedDeveloper(): Promise<void> {
   const email = config.developer.email;
   const password = config.developer.password;
   const fullName = config.developer.name;
-  const username = config.developer.username;
+  const username = config.developer.username || email;
 
-  if (!email || !password || !username) {
+  if (!email || !password) {
     throw new Error(
-      "DEVELOPER_EMAIL, DEVELOPER_USERNAME and DEVELOPER_PASSWORD must be set to seed the developer user."
+      "DEVELOPER_EMAIL and DEVELOPER_PASSWORD must be set to seed the developer user."
     );
   }
 

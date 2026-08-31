@@ -15,6 +15,8 @@ const PanelSettingsSchema = new mongoose.Schema(
     didarCustomerLastSyncCount: { type: Number, default: 0, min: 0 },
     didarProductLastSyncAt: { type: Date, default: null },
     didarProductLastSyncCount: { type: Number, default: 0, min: 0 },
+    didarDealLastSyncAt: { type: Date, default: null },
+    didarDealLastSyncCount: { type: Number, default: 0, min: 0 },
     sepidarApiUrl: { type: String, trim: true, default: "" },
     sepidarApiKey: { type: String, trim: true, default: "", select: false },
     sepidarApiPassword: { type: String, trim: true, default: "", select: false },

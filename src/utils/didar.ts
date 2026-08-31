@@ -3,16 +3,19 @@ import { DidarUser } from "../models/didar-user";
 import { DidarCompany } from "../models/didar-company";
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarProduct } from "../models/didar-product";
+import { DidarDeal } from "../models/didar-deal";
 import type { DidarRecord } from "../models/didar-user";
-import { getDidarApiKey, recordDidarSync, recordDidarCompanySync, recordDidarCustomerSync, recordDidarProductSync } from "./settings";
+import { getDidarApiKey, recordDidarSync, recordDidarCompanySync, recordDidarCustomerSync, recordDidarProductSync, recordDidarDealSync } from "./settings";
 import { HttpError } from "./http-error";
 import { CUSTOMER_LOCAL_KEYS, ensureCustomerCredentialsForIds } from "./customer-access";
+import { EXPERT_LOCAL_KEYS, ensureExpertCredentialsForIds } from "./expert-access";
 import { cacheRemember } from "./cache";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
 const PAGE_SIZE = 100;
 const COMPANY_PAGE_SIZE = 100;
 const CUSTOMER_PAGE_SIZE = 50;
+const DEAL_PAGE_SIZE = 50;
 const PRODUCT_LIST_TIMEOUT_MS = 90000;
 const PAGE_DELAY_MS = 5000;
 const FETCH_TIMEOUT_MS = 25000;
@@ -266,6 +269,10 @@ function unpackId(payload: unknown): string {
 
   if (typeof payload.Response === "string" && payload.Response.trim()) {
     return payload.Response.trim();
+  }
+
+  if (typeof payload.Response === "number" && Number.isFinite(payload.Response)) {
+    return String(payload.Response);
   }
 
   const response = payload.Response;
@@ -621,6 +628,10 @@ export async function saveDidarDeal(deal: Record<string, unknown>, dealItems?: u
   delete deal.StageId;
   deal.PipelineId = pipelineId;
   deal.PipelineStageId = stageId;
+  const existingId = isUsableDidarId(deal.Id ?? deal.id);
+  if (existingId) {
+    deal.Id = existingId;
+  }
 
   const body: Record<string, unknown> = {
     Deal: deal,
@@ -636,7 +647,7 @@ export async function saveDidarDeal(deal: Record<string, unknown>, dealItems?: u
     throw new HttpError("مرحله کاریز فروش در دیدار خالی است.", 400);
   }
 
-  const nestedDeal = {
+  const nestedDeal: Record<string, unknown> = {
     PersonId: deal.PersonId,
     ContactId: deal.ContactId ?? deal.PersonId,
     CompanyId: deal.CompanyId,
@@ -649,6 +660,9 @@ export async function saveDidarDeal(deal: Record<string, unknown>, dealItems?: u
     VisibilityType: deal.VisibilityType ?? "Owner",
     Status: deal.Status ?? "Pending",
   };
+  if (existingId) {
+    nestedDeal.Id = existingId;
+  }
   const fallback: Record<string, unknown> = { Deal: nestedDeal };
   if (dealItems?.length) {
     fallback.DealItems = dealItems;
@@ -686,7 +700,59 @@ export async function saveDidarDeal(deal: Record<string, unknown>, dealItems?: u
 }
 
 function unpackDeal(payload: unknown): Record<string, unknown> | null {
-  return unpackDidarRecord(payload);
+  return unpackDealRecord(payload);
+}
+
+function asDealRow(item: unknown): Record<string, unknown> | null {
+  const unpacked = unpackDeal(item);
+  if (unpacked && isDealSearchRow(unpacked)) {
+    return unpacked;
+  }
+  if (isRecord(item) && isDealSearchRow(item)) {
+    return item;
+  }
+  return null;
+}
+
+function isDealSearchRow(row: Record<string, unknown>): boolean {
+  if (isRecord(row.Deal) && isUsableDidarId((row.Deal as Record<string, unknown>).Id ?? row.Id)) {
+    return true;
+  }
+  if (isUsableDidarId(row.PipelineStageId) || isUsableDidarId(row.PipelineId)) {
+    return true;
+  }
+  const type = String(row.Type ?? row._Type ?? "");
+  if (/person|company/i.test(type)) {
+    return false;
+  }
+  return row.Title != null && (row.ContactId != null || row.PersonId != null || row.Price != null || row.FinalAdjustmentPrice != null);
+}
+
+function unpackDealRecord(payload: unknown): Record<string, unknown> | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const response = isRecord(payload.Response) ? payload.Response : payload;
+  if (isRecord(response.Deal)) {
+    const merged = { ...response, ...response.Deal };
+    const id = isUsableDidarId(response.Deal.Id ?? merged.Id ?? merged.id);
+    if (id) {
+      merged.Id = id;
+    }
+    return merged;
+  }
+
+  if (isDealSearchRow(response)) {
+    const id = isUsableDidarId(response.Id ?? response.id);
+    return id ? { ...response, Id: id } : response;
+  }
+
+  const unpacked = unpackDidarRecord(payload);
+  if (unpacked && isDealSearchRow(unpacked)) {
+    return unpacked;
+  }
+  return isDealSearchRow(payload) ? payload : null;
 }
 
 export function unpackDidarRecord(payload: unknown): Record<string, unknown> | null {
@@ -808,36 +874,47 @@ export async function didarPipelineTitle(pipelineId: string): Promise<string> {
   }
 }
 
+async function fetchDidarDealFromApi(dealId: string): Promise<Record<string, unknown> | null> {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    return null;
+  }
+
+  const apiKey = await requireDidarApiKey();
+  const paths = ["deal/getdealdetail", "Deal/GetDealDetail"];
+  let lastError: unknown;
+
+  for (const path of paths) {
+    try {
+      const deal = unpackDeal(await requestDidar(apiKey, path, "POST", { Id: id }));
+      if (deal && isDealSearchRow(deal)) {
+        return deal;
+      }
+    } catch (err) {
+      lastError = err;
+      if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+        throw err;
+      }
+    }
+  }
+
+  if (lastError) {
+    throw lastError instanceof Error ? lastError : new HttpError("جزئیات معامله در دیدار دریافت نشد.", 502);
+  }
+  return null;
+}
+
+export async function getDidarDealLive(dealId: string): Promise<Record<string, unknown> | null> {
+  return fetchDidarDealFromApi(dealId);
+}
+
 export async function getDidarDeal(dealId: string): Promise<Record<string, unknown> | null> {
   const id = isUsableDidarId(dealId);
   if (!id) {
     return null;
   }
 
-  return cacheRemember(`didar:deal:${id.toLowerCase()}`, async () => {
-    const apiKey = await requireDidarApiKey();
-    const paths = ["deal/getdealdetail", "Deal/GetDealDetail"];
-    let lastError: unknown;
-
-    for (const path of paths) {
-      try {
-        const deal = unpackDeal(await requestDidar(apiKey, path, "POST", { Id: id }));
-        if (deal) {
-          return deal;
-        }
-      } catch (err) {
-        lastError = err;
-        if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
-          throw err;
-        }
-      }
-    }
-
-    if (lastError) {
-      throw lastError instanceof Error ? lastError : new HttpError("جزئیات معامله در دیدار دریافت نشد.", 502);
-    }
-    return null;
-  });
+  return cacheRemember(`didar:deal:v2:${id.toLowerCase()}`, () => fetchDidarDealFromApi(id));
 }
 
 export async function listDidarAccountingInvoices(
@@ -946,6 +1023,76 @@ export async function getDidarAccountingQuote(quoteId: number): Promise<Record<s
   });
 }
 
+const DEAL_SAVE_SKIP = new Set([
+  "_id",
+  "__v",
+  "Items",
+  "Owner",
+  "Person",
+  "Company",
+  "Creator",
+  "syncedAt",
+  "createdAt",
+  "updatedAt",
+  "PersonName",
+  "CompanyName",
+  "OwnerName",
+  "CanDelete",
+  "CanEdit",
+  "IsMine",
+  "IsVisible",
+  "CanViewPrice",
+]);
+
+function dealFieldsForSave(deal: Record<string, unknown>): Record<string, unknown> {
+  const nested = isRecord(deal.Deal) ? { ...deal, ...deal.Deal } : cloneRow(deal);
+  for (const key of DEAL_SAVE_SKIP) {
+    delete nested[key];
+  }
+  return nested;
+}
+
+export async function updateDidarDeal(dealId: string, patch: Record<string, unknown> = {}, dealItems?: unknown[]): Promise<{ id: string }> {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    throw new HttpError("شناسه معامله نامعتبر است.", 400);
+  }
+
+  const current = await getDidarDeal(id);
+  if (!current) {
+    throw new HttpError("معامله در دیدار پیدا نشد.", 404);
+  }
+
+  const next = {
+    ...dealFieldsForSave(current),
+    ...patch,
+    Id: id,
+  };
+  return saveDidarDeal(next, dealItems);
+}
+
+export async function saveDidarAccountingInvoice(doc: Record<string, unknown>): Promise<{ id: string }> {
+  const creatorId = isUsableDidarId(doc.CreatorId);
+  if (!creatorId) {
+    throw new HttpError("شناسه ثبت‌کننده فاکتور خالی است.", 400);
+  }
+  if (!isUsableDidarId(doc.DealId)) {
+    throw new HttpError("شناسه معامله برای صدور سند خالی است.", 400);
+  }
+
+  const payload = await didarApi("AccountingInvoice/Create", "POST", { ...doc, CreatorId: creatorId });
+  const response = isRecord(payload) ? payload.Response : payload;
+  const nested = isRecord(response) ? response : {};
+  const invoice = isRecord(nested.Invoice) ? nested.Invoice : nested;
+  const id =
+    unpackId(payload) ||
+    String(accountingQuoteId(invoice.Id ?? invoice.id ?? nested.Id ?? nested.id) || "").trim();
+  if (!id) {
+    throw new HttpError("دیدار شناسه فاکتور را برنگرداند.", 502);
+  }
+  return { id };
+}
+
 export async function listDidarPayments(dealId: string): Promise<Record<string, unknown>[]> {
   const id = isUsableDidarId(dealId);
   if (!id) {
@@ -969,7 +1116,7 @@ export async function searchDidarDealsByContact(contactId: string): Promise<Reco
     return [];
   }
 
-  return cacheRemember(`didar:deals:contact:${id.toLowerCase()}`, async () => {
+  return cacheRemember(`didar:deals:contact:v2:${id.toLowerCase()}`, async () => {
     const apiKey = await requireDidarApiKey();
     const body = {
       Criteria: {
@@ -986,8 +1133,8 @@ export async function searchDidarDealsByContact(contactId: string): Promise<Reco
     for (const path of paths) {
       try {
         return unpackList(await requestDidar(apiKey, path, "POST", body)).list
-          .map((item) => unpackDeal(item) ?? (isRecord(item) ? item : null))
-          .filter((item): item is Record<string, unknown> => Boolean(item));
+            .map(asDealRow)
+            .filter((item): item is Record<string, unknown> => item !== null);
       } catch {
         /* try the next known Didar search path */
       }
@@ -997,7 +1144,86 @@ export async function searchDidarDealsByContact(contactId: string): Promise<Reco
   });
 }
 
-export type DidarSyncKind = "users" | "companies" | "customers" | "products";
+async function fetchDidarDealsByOwnerFromApi(ownerId: string): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(ownerId);
+  if (!id) {
+    return [];
+  }
+
+  const apiKey = await requireDidarApiKey();
+  const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
+  const time = {
+    Status: -1,
+    SearchFromTime: "1930-01-01T00:00:00.000Z",
+    SearchToTime: "9999-12-01T00:00:00.000Z",
+  };
+  const criteriaList = [
+    { OwnerId: id, ...time },
+    { UserId: id, ...time },
+  ];
+  const pageSize = 50;
+  const maxRows = 500;
+  const ownerKey = id.toLowerCase();
+
+  function rowOwnerIds(row: Record<string, unknown>): string[] {
+    const fields = isRecord(row.Deal) ? { ...row, ...row.Deal } : row;
+    const owner = isRecord(fields.Owner) ? fields.Owner : {};
+    return [...new Set(
+      [fields.OwnerId, fields.OwnerID, owner.Id, owner.UserId, fields.UserId]
+        .map((value) => isUsableDidarId(value))
+        .filter(Boolean)
+        .map((value) => value.toLowerCase())
+    )];
+  }
+
+  function ownedByExpert(row: Record<string, unknown>): boolean {
+    const owners = rowOwnerIds(row);
+    return !owners.length || owners.includes(ownerKey);
+  }
+
+  for (const Criteria of criteriaList) {
+    const bodyBase = { Criteria, Limit: pageSize };
+    for (const path of paths) {
+      try {
+        const rows: Record<string, unknown>[] = [];
+        let from = 0;
+        while (from < maxRows) {
+          const page = unpackList(await requestDidar(apiKey, path, "POST", { ...bodyBase, From: from }));
+          const batch = page.list
+            .map(asDealRow)
+            .filter((item): item is Record<string, unknown> => item !== null && ownedByExpert(item));
+          rows.push(...batch);
+          if (!page.list.length || page.list.length < pageSize) {
+            break;
+          }
+          from += page.list.length;
+        }
+        if (rows.length) {
+          return rows;
+        }
+      } catch {
+        /* try the next known Didar search path */
+      }
+    }
+  }
+
+  return [];
+}
+
+export async function searchDidarDealsByOwnerLive(ownerId: string): Promise<Record<string, unknown>[]> {
+  return fetchDidarDealsByOwnerFromApi(ownerId);
+}
+
+export async function searchDidarDealsByOwner(ownerId: string): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(ownerId);
+  if (!id) {
+    return [];
+  }
+
+  return cacheRemember(`didar:deals:owner:v3:${id.toLowerCase()}`, () => fetchDidarDealsByOwnerFromApi(id));
+}
+
+export type DidarSyncKind = "users" | "companies" | "customers" | "products" | "deals";
 
 export type DidarSyncProgress = {
   running: boolean;
@@ -1024,6 +1250,7 @@ const syncJobs: Record<DidarSyncKind, { busy: boolean; progress: DidarSyncProgre
   companies: { busy: false, progress: blankProgress() },
   customers: { busy: false, progress: blankProgress() },
   products: { busy: false, progress: blankProgress() },
+  deals: { busy: false, progress: blankProgress() },
 };
 
 function setSyncProgress(kind: DidarSyncKind, patch: Partial<DidarSyncProgress>): DidarSyncProgress {
@@ -1061,6 +1288,9 @@ async function runDidarSync(kind: DidarSyncKind): Promise<{ count: number }> {
   }
   if (kind === "products") {
     return syncDidarProducts();
+  }
+  if (kind === "deals") {
+    return syncDidarDeals();
   }
   return syncDidarCustomers();
 }
@@ -1214,6 +1444,8 @@ export async function syncDidarUsers(): Promise<{ count: number }> {
     pageSize: PAGE_SIZE,
     delayMs: PAGE_DELAY_MS,
     model: DidarUser,
+    preserveKeys: EXPERT_LOCAL_KEYS,
+    afterPage: ensureExpertCredentialsForIds,
     record: recordDidarSync,
     fetchPage: (apiKey, from) => requestDidar(apiKey, "User/List", "POST", { From: from, Limit: PAGE_SIZE }),
   });
@@ -1253,6 +1485,144 @@ export async function syncDidarCustomers(): Promise<{ count: number }> {
         From: from,
         Limit: CUSTOMER_PAGE_SIZE,
       }),
+  });
+}
+
+function tagDidarDeal(row: unknown): Record<string, unknown> {
+  const data = cloneRow(row);
+  const nested = isRecord(data.Deal) ? data.Deal : null;
+  const deal = nested ? { ...data, ...nested } : data;
+  const id = isUsableDidarId(deal.Id ?? deal.id);
+  if (id) {
+    deal.Id = id;
+  }
+  if (deal.FinalAdjustmentPrice == null && deal.Price != null) {
+    deal.FinalAdjustmentPrice = deal.Price;
+  }
+  return deal;
+}
+
+async function enrichDidarDealNames(ids: string[]): Promise<void> {
+  const uniqueIds = [...new Set(ids.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!uniqueIds.length) {
+    return;
+  }
+
+  const deals = await DidarDeal.find({ Id: { $in: uniqueIds } })
+    .select("Id PersonId ContactId CompanyId OwnerId")
+    .lean();
+  if (!deals.length) {
+    return;
+  }
+
+  const personIds = [
+    ...new Set(deals.flatMap((row) => [isUsableDidarId(row.PersonId), isUsableDidarId(row.ContactId)].filter(Boolean))),
+  ];
+  const companyIds = [...new Set(deals.map((row) => isUsableDidarId(row.CompanyId)).filter(Boolean))];
+  const ownerIds = [...new Set(deals.map((row) => isUsableDidarId(row.OwnerId)).filter(Boolean))];
+
+  const [people, companies, users] = await Promise.all([
+    personIds.length
+      ? DidarCustomer.find({ Id: { $in: personIds } }).select("Id DisplayName FirstName LastName").lean()
+      : [],
+    companyIds.length
+      ? DidarCompany.find({ Id: { $in: companyIds } }).select("Id CompanyName DisplayName").lean()
+      : [],
+    ownerIds.length
+      ? DidarUser.find({ $or: [{ Id: { $in: ownerIds } }, { UserId: { $in: ownerIds } }] })
+          .select("Id UserId DisplayName UserName")
+          .lean()
+      : [],
+  ]);
+
+  const personNames = new Map<string, string>();
+  for (const row of people) {
+    const name = String(row.DisplayName || `${String(row.FirstName || "")} ${String(row.LastName || "")}`.trim()).trim();
+    if (row.Id && name) {
+      personNames.set(String(row.Id).toLowerCase(), name);
+    }
+  }
+  const companyNames = new Map<string, string>();
+  for (const row of companies) {
+    const name = String(row.CompanyName || row.DisplayName || "").trim();
+    if (row.Id && name) {
+      companyNames.set(String(row.Id).toLowerCase(), name);
+    }
+  }
+  const ownerNames = new Map<string, string>();
+  for (const row of users) {
+    const name = String(row.DisplayName || row.UserName || "").trim();
+    if (!name) {
+      continue;
+    }
+    if (row.Id) {
+      ownerNames.set(String(row.Id).toLowerCase(), name);
+    }
+    if (row.UserId) {
+      ownerNames.set(String(row.UserId).toLowerCase(), name);
+    }
+  }
+
+  await DidarDeal.bulkWrite(
+    deals.map((deal) => ({
+      updateOne: {
+        filter: { Id: deal.Id },
+        update: {
+          $set: {
+            PersonName: personNames.get(isUsableDidarId(deal.PersonId || deal.ContactId).toLowerCase()) || "",
+            CompanyName: companyNames.get(isUsableDidarId(deal.CompanyId).toLowerCase()) || "",
+            OwnerName: ownerNames.get(isUsableDidarId(deal.OwnerId).toLowerCase()) || "",
+          },
+        },
+      },
+    })),
+    { ordered: false }
+  );
+}
+
+export async function syncDidarDeals(): Promise<{ count: number }> {
+  const time = {
+    Status: -1,
+    SearchFromTime: "1930-01-01T00:00:00.000Z",
+    SearchToTime: "9999-12-01T00:00:00.000Z",
+  };
+
+  return runPagedDidarSync({
+    kind: "deals",
+    noun: "معامله",
+    pageSize: DEAL_PAGE_SIZE,
+    delayMs: PAGE_DELAY_MS,
+    model: DidarDeal,
+    afterPage: enrichDidarDealNames,
+    record: recordDidarDealSync,
+    fetchPage: async (apiKey, from) => {
+      const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
+      const body = { Criteria: time, From: from, Limit: DEAL_PAGE_SIZE };
+      let lastError: unknown;
+      for (const path of paths) {
+        try {
+          const page = unpackList(await requestDidar(apiKey, path, "POST", body));
+          const rawCount = page.list.length;
+          const deals = page.list.map(asDealRow).filter((item): item is Record<string, unknown> => item !== null).map(tagDidarDeal);
+          const list =
+            rawCount >= DEAL_PAGE_SIZE && deals.length > 0 && deals.length < DEAL_PAGE_SIZE
+              ? [...deals, ...Array.from({ length: DEAL_PAGE_SIZE - deals.length }, () => ({}))]
+              : deals;
+          return {
+            Response: {
+              List: list,
+              TotalCount: page.total || from + rawCount,
+            },
+          };
+        } catch (err) {
+          lastError = err;
+          if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+            throw err;
+          }
+        }
+      }
+      throw lastError instanceof Error ? lastError : new HttpError("فهرست معاملات دیدار دریافت نشد.", 502);
+    },
   });
 }
 

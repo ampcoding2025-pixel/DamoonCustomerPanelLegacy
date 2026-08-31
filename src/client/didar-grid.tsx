@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { createRoot } from "react-dom/client";
 import type { CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "../utils/didar-view";
 import { DIDAR_NO_PICTURE_URL, isDidarStatusChecked, isDidarTrue } from "../utils/didar-view";
+import type { ExpertPanelAccess } from "../utils/expert-access";
 
 interface GridRow {
   Id?: string;
@@ -25,6 +26,7 @@ interface GridColumn {
 interface DidarGridConfig {
   rowsUrl: string;
   detailUrl: string;
+  manageUrl?: string;
   columns: GridColumn[];
   emptyText?: string;
   actionLabel?: string;
@@ -40,11 +42,13 @@ interface DetailState {
   profile: DidarProfile | null;
   owner: DidarOwnerCard | null;
   access: CustomerPanelAccess | null;
+  expertAccess: ExpertPanelAccess | null;
 }
 
 interface GridContext {
   openDetails: (id?: string, row?: GridRow) => void;
   actionLabel: string;
+  manageUrl?: string;
 }
 
 const GROUP_ORDER = ["مشخصات", "ارتباط", "وضعیت", "دسترسی", "پیوندها", "توضیحات", "شناسه‌ها", "سایر"];
@@ -72,6 +76,22 @@ const CUSTOMER_HEADER_KEYS = new Set([
   "password",
   "passwordHash",
   "CanAccessToPanel",
+]);
+
+const USER_HEADER_KEYS = new Set([
+  "DisplayName",
+  "UserName",
+  "Email",
+  "MobilePhone",
+  "WorkPhone",
+  "Code",
+  "PictureUrl",
+  "HasPicture",
+  "IsDisabled",
+  "IsOwner",
+  "password",
+  "passwordHash",
+  "lastPanelLogin",
 ]);
 
 const theme = themeQuartz.withParams({
@@ -125,6 +145,23 @@ function formatCell(key: string, value: unknown): string {
     return isDidarTrue(value) ? "فعال" : "غیرفعال";
   }
 
+  if (key === "Status") {
+    const text = String(value).trim();
+    if (value === 0 || value === "0" || /pending|جاری/i.test(text)) {
+      return "جاری";
+    }
+    if (value === 1 || value === "1" || /won|موفق/i.test(text)) {
+      return "موفق";
+    }
+    if (value === 2 || value === "2" || /lost|ناموفق/i.test(text)) {
+      return "ناموفق";
+    }
+  }
+
+  if ((key === "FinalAdjustmentPrice" || key === "Price" || key === "UnitPrice") && Number.isFinite(Number(value))) {
+    return Number(value).toLocaleString("fa-IR");
+  }
+
   if (typeof value === "boolean") {
     return value ? "بله" : "خیر";
   }
@@ -155,6 +192,7 @@ function emptyDetail(id: string, title: string, extra: Partial<DetailState> = {}
     profile: null,
     owner: null,
     access: null,
+    expertAccess: null,
     ...extra,
   };
 }
@@ -243,14 +281,22 @@ function StatusBadge(params: ICellRendererParams<GridRow>) {
 function DetailsButton(params: ICellRendererParams<GridRow, unknown, GridContext>) {
   const data = params.data;
   const context = params.context;
+  const id = data?.Id;
+  const label = context.actionLabel || "جزئیات";
+  const className =
+    "inline-flex h-8 items-center rounded-full bg-brand px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-dark no-underline";
+
+  if (context.manageUrl && id) {
+    return (
+      <a className={className} href={`${context.manageUrl}${encodeURIComponent(String(id))}`}>
+        {label}
+      </a>
+    );
+  }
 
   return (
-    <button
-      className="inline-flex h-8 items-center rounded-full bg-brand px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-dark"
-      type="button"
-      onClick={() => context.openDetails(data?.Id, data)}
-    >
-      {context.actionLabel || "جزئیات"}
+    <button className={className} type="button" onClick={() => context.openDetails(id, data)}>
+      {label}
     </button>
   );
 }
@@ -404,11 +450,11 @@ function AccessCard({
           </div>
           <p className="mt-2 mb-3 text-xs leading-6 text-muted">
             {access.CanAccessToPanel
-              ? "این مشتری می‌تواند با نام کاربری، موبایل یا ۸ کاراکتر اول شناسه وارد پنل شود."
+              ? "این مشتری می‌تواند با ایمیل، موبایل یا ۸ کاراکتر اول شناسه وارد پنل شود."
               : "تا وقتی ورود به پنل را فعال نکنید، مشتری با این مشخصات وارد نمی‌شود."}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
-            <CopyField label="نام کاربری" value={access.username} />
+            <CopyField label="ایمیل ورود" value={access.username} />
             <CopyField label="موبایل" value={access.mobile} />
             <CopyField label="۸ کاراکتر اول شناسه" value={access.idPrefix} />
             <CopyField label="رمز عبور" value={access.password} />
@@ -420,6 +466,62 @@ function AccessCard({
               }`}
             >
               {access.CanAccessToPanel ? "ورود به پنل فعال است" : "ورود به پنل غیرفعال است"}
+            </span>
+            <button
+              className="inline-flex h-9 items-center rounded-full bg-white px-3.5 text-xs font-bold text-brand hover:bg-brand-soft disabled:opacity-60"
+              type="button"
+              disabled={busy}
+              onClick={onReset}
+            >
+              ساخت رمز جدید
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ExpertAccessCard({
+  access,
+  busy,
+  onReset,
+}: {
+  access: ExpertPanelAccess;
+  busy: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <section className="mb-5">
+      <h3 className="mt-0 mb-3 text-xs font-black tracking-wide text-brand">ورود به پنل کارشناس</h3>
+      <div className="relative overflow-hidden rounded-[24px] border border-[#d3dce8] bg-gradient-to-l from-[#eef3fb] via-white to-white p-4 shadow-sm">
+        <div className="pointer-events-none absolute -top-12 -left-8 h-32 w-32 rounded-full bg-brand/8" />
+        <div className="relative">
+          <p className="m-0 text-[11px] font-bold text-muted">اعتبار ورود کارشناس</p>
+          <p className="mt-0.5 mb-2 text-base font-black text-ink">ورود با ایمیل دیدار</p>
+          <p className="mt-0 mb-3 text-xs leading-6 text-muted">
+            {access.active
+              ? "اگر این کاربر در دیدار فعال باشد، با ایمیل دیدار و رمز زیر وارد پنل کارشناس می‌شود."
+              : "این کاربر در دیدار غیرفعال است و نمی‌تواند وارد پنل کارشناس شود."}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <CopyField label="ایمیل ورود" value={access.email || access.username} />
+            {access.email && access.username && access.email.toLowerCase() !== access.username.toLowerCase() ? (
+              <CopyField label="UserName دیدار" value={access.username} />
+            ) : null}
+            <CopyField label="رمز عبور پنل" value={access.password} />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ${
+                access.active && (access.username || access.email) ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {access.active && (access.username || access.email)
+                ? "ورود با ایمیل فعال است"
+                : access.active
+                  ? "ایمیل ثبت نشده"
+                  : "غیرفعال در دیدار"}
             </span>
             <button
               className="inline-flex h-9 items-center rounded-full bg-white px-3.5 text-xs font-bold text-brand hover:bg-brand-soft disabled:opacity-60"
@@ -540,23 +642,28 @@ function DetailsModal({
   detailUrl,
   onClose,
   onAccessChange,
+  onExpertAccessChange,
 }: {
   detail: DetailState;
   entityLabel: string;
   detailUrl: string;
   onClose: () => void;
   onAccessChange: (access: CustomerPanelAccess) => void;
+  onExpertAccessChange: (access: ExpertPanelAccess) => void;
 }) {
   const profile = detail.profile;
   const isCustomer = entityLabel === "مشتری";
+  const isUser = entityLabel === "کاربر";
   const [accessBusy, setAccessBusy] = useState(false);
   const [accessError, setAccessError] = useState("");
   const groups = useMemo(() => {
     const source = isCustomer
       ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "—")
-      : detail.fields;
+      : isUser
+        ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "—")
+        : detail.fields;
     return groupFields(source);
-  }, [detail.fields, isCustomer]);
+  }, [detail.fields, isCustomer, isUser]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -584,11 +691,21 @@ function DetailsModal({
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const payload = (await res.json()) as { ok?: boolean; message?: string; access?: CustomerPanelAccess };
-      if (!res.ok || !payload?.ok || !payload.access) {
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        access?: CustomerPanelAccess;
+        expertAccess?: ExpertPanelAccess;
+      };
+      if (!res.ok || !payload?.ok) {
         throw new Error(payload?.message || "ذخیره دسترسی پنل انجام نشد.");
       }
-      onAccessChange(payload.access);
+      if (payload.access) {
+        onAccessChange(payload.access);
+      }
+      if (payload.expertAccess) {
+        onExpertAccessChange(payload.expertAccess);
+      }
     } catch (err) {
       setAccessError(err instanceof Error ? err.message : "ذخیره دسترسی پنل انجام نشد.");
     } finally {
@@ -627,7 +744,11 @@ function DetailsModal({
                   <span className="truncate">{profile?.name || detail.title || "رکورد دیدار"}</span>
                   {profile?.isOwner ? <OwnerStar className="text-amber-300" /> : null}
                 </h2>
-                {isCustomer && detail.access?.username ? (
+                {isUser && (detail.expertAccess?.username || profile?.username || detail.expertAccess?.email || profile?.email) ? (
+                  <p className="mt-1 mb-0 truncate text-sm text-white/80" dir="ltr">
+                    {detail.expertAccess?.username || profile?.username || detail.expertAccess?.email || profile?.email}
+                  </p>
+                ) : isCustomer && detail.access?.username ? (
                   <p className="mt-1 mb-0 truncate text-sm text-white/80" dir="ltr">
                     {detail.access.username}
                   </p>
@@ -661,9 +782,18 @@ function DetailsModal({
                 {detail.access.CanAccessToPanel ? "ورود به پنل فعال" : "ورود به پنل غیرفعال"}
               </HeroChip>
             ) : null}
+            {isUser && detail.expertAccess ? (
+              <HeroChip tone={detail.expertAccess.active && (detail.expertAccess.username || detail.expertAccess.email) ? "ok" : "glass"}>
+                {detail.expertAccess.active && (detail.expertAccess.username || detail.expertAccess.email)
+                  ? "ورود با ایمیل فعال"
+                  : detail.expertAccess.active
+                    ? "بدون ایمیل"
+                    : "غیرفعال در دیدار"}
+              </HeroChip>
+            ) : null}
             {profile?.lastAccess ? <HeroChip>آخرین دسترسی {profile.lastAccess}</HeroChip> : null}
           </div>
-          {isCustomer && (profile?.mobile || profile?.phone || profile?.email) ? (
+          {(isCustomer || isUser) && (profile?.mobile || profile?.phone || profile?.email) ? (
             <div className="relative mt-4 grid gap-2 sm:grid-cols-2">
               {profile?.mobile ? <ContactAction href={`tel:${profile.mobile}`} label="موبایل" value={profile.mobile} icon="phone" /> : null}
               {profile?.phone ? <ContactAction href={`tel:${profile.phone}`} label="تلفن" value={profile.phone} icon="phone" /> : null}
@@ -697,8 +827,22 @@ function DetailsModal({
               {accessError ? <p className="mb-4 text-sm text-red-600">{accessError}</p> : null}
             </>
           ) : null}
+          {!detail.loading && !detail.error && isUser && detail.expertAccess ? (
+            <>
+              <ExpertAccessCard
+                access={detail.expertAccess}
+                busy={accessBusy}
+                onReset={() => {
+                  if (window.confirm("رمز عبور جدید ساخته شود؟ رمز فعلی دیگر کار نمی‌کند.")) {
+                    void updateAccess({ resetPassword: true });
+                  }
+                }}
+              />
+              {accessError ? <p className="mb-4 text-sm text-red-600">{accessError}</p> : null}
+            </>
+          ) : null}
           {!detail.loading && !detail.error && isCustomer && detail.owner ? <OwnerCard owner={detail.owner} /> : null}
-          {!detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) ? (
+          {!detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) && !(isUser && detail.expertAccess) ? (
             <p className="m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted">اطلاعات بیشتری برای نمایش نیست.</p>
           ) : null}
           {!detail.loading && !detail.error
@@ -770,7 +914,7 @@ function GridPager({
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="h-9 rounded-full border border-line bg-paper px-3 text-xs font-semibold text-ink outline-none focus:border-brand"
+          className="h-9 rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-ink outline-none focus:border-brand"
           value={pageSize}
           onChange={(event) => onPageSize(Number(event.target.value))}
           aria-label="تعداد در صفحه"
@@ -783,7 +927,7 @@ function GridPager({
         </select>
         <div className="flex items-center gap-1">
           <button
-            className="inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40"
             type="button"
             disabled={loading || page <= 1}
             onClick={() => onPage(1)}
@@ -791,7 +935,7 @@ function GridPager({
             اول
           </button>
           <button
-            className="inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40"
             type="button"
             disabled={loading || page <= 1}
             onClick={() => onPage(page - 1)}
@@ -802,7 +946,7 @@ function GridPager({
             صفحه {faCount(page)} از {faCount(pageCount)}
           </span>
           <button
-            className="inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40"
             type="button"
             disabled={loading || page >= pageCount}
             onClick={() => onPage(page + 1)}
@@ -810,7 +954,7 @@ function GridPager({
             بعدی
           </button>
           <button
-            className="inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40"
             type="button"
             disabled={loading || page >= pageCount}
             onClick={() => onPage(pageCount)}
@@ -823,7 +967,7 @@ function GridPager({
   );
 }
 
-function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, entityLabel }: DidarGridConfig) {
+function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actionLabel, entityLabel }: DidarGridConfig) {
   const [rows, setRows] = useState<GridRow[]>([]);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
@@ -857,6 +1001,7 @@ function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, ent
           profile?: DidarProfile;
           owner?: DidarOwnerCard | null;
           access?: CustomerPanelAccess | null;
+          expertAccess?: ExpertPanelAccess | null;
         };
         if (!res.ok || !payload?.ok) {
           throw new Error(payload?.message || "جزئیات این رکورد دریافت نشد.");
@@ -867,6 +1012,7 @@ function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, ent
             profile: payload.profile || null,
             owner: payload.owner || null,
             access: payload.access || null,
+            expertAccess: payload.expertAccess || null,
           })
         );
         if (payload.access) {
@@ -1080,7 +1226,7 @@ function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, ent
               localeText={localeText}
               overlayNoRowsTemplate={emptyText || "ردیفی برای نمایش نیست"}
               pagination={false}
-              context={{ openDetails, actionLabel: detailsLabel }}
+              context={{ openDetails, actionLabel: detailsLabel, manageUrl }}
               animateRows
               suppressCellFocus
             />
@@ -1113,6 +1259,9 @@ function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, ent
               )
             );
           }}
+          onExpertAccessChange={(access) => {
+            setDetail((current) => (current ? { ...current, expertAccess: access } : current));
+          }}
           onClose={() => {
             setDetail(null);
           }}
@@ -1132,6 +1281,7 @@ function parseGridConfig(raw: string): DidarGridConfig {
   return {
     rowsUrl: String(parsed.rowsUrl || ""),
     detailUrl: String(parsed.detailUrl || ""),
+    manageUrl: parsed.manageUrl ? String(parsed.manageUrl) : "",
     columns: Array.isArray(parsed.columns) ? parsed.columns : [],
     emptyText: parsed.emptyText,
     actionLabel: parsed.actionLabel ? String(parsed.actionLabel) : "",

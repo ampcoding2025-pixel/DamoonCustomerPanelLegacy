@@ -32,6 +32,7 @@ const PurchaseRequestSchema = new mongoose.Schema(
           mime: { type: String, default: "" },
           size: { type: Number, default: 0 },
           storedName: { type: String, default: "" },
+          token: { type: String, default: "" },
         },
       ],
       default: [],

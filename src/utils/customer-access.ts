@@ -39,9 +39,19 @@ function customerIdPrefix(id: string): string {
   return id.replace(/-/g, "").slice(0, 8).toLowerCase();
 }
 
-function panelAccessFrom(record: Record<string, unknown>, username: string, password: string, canAccess?: boolean): CustomerPanelAccess {
+function profileMap(record: Record<string, unknown>): Record<string, unknown> {
+  const profile = record.accountProfile;
+  return profile && typeof profile === "object" && !Array.isArray(profile) ? (profile as Record<string, unknown>) : {};
+}
+
+function customerLoginEmail(record: Record<string, unknown>): string {
+  const email = (stringField(profileMap(record), "email") || stringField(record, "Email")).toLowerCase();
+  return email.includes("@") ? email : "";
+}
+
+function panelAccessFrom(record: Record<string, unknown>, loginId: string, password: string, canAccess?: boolean): CustomerPanelAccess {
   return {
-    username,
+    username: loginId,
     password,
     CanAccessToPanel: canAccess ?? isDidarTrue(record.CanAccessToPanel),
     idPrefix: customerIdPrefix(stringField(record, "Id")),
@@ -51,18 +61,13 @@ function panelAccessFrom(record: Record<string, unknown>, username: string, pass
 
 export function customerAccessFromRecord(doc: unknown): CustomerPanelAccess | null {
   const record = asRecord(doc);
-  const username = stringField(record, "username");
+  const loginId = stringField(record, "username") || customerLoginEmail(record);
   const password = stringField(record, "password");
-  if (!username || !password) {
+  if (!loginId || !password) {
     return null;
   }
 
-  return panelAccessFrom(record, username, password);
-}
-
-function profileMap(record: Record<string, unknown>): Record<string, unknown> {
-  const profile = record.accountProfile;
-  return profile && typeof profile === "object" && !Array.isArray(profile) ? (profile as Record<string, unknown>) : {};
+  return panelAccessFrom(record, loginId, password);
 }
 
 export type CustomerAccountForm = {
@@ -97,7 +102,7 @@ export function resolvedCustomerAccount(doc: unknown): CustomerAccountForm {
     workPhone: stringField(profile, "workPhone") || stringField(record, "WorkPhone"),
     city: stringField(profile, "city") || stringField(record, "CityTitle"),
     address: stringField(profile, "address") || stringField(record, "Address"),
-    username: stringField(record, "username"),
+    username: stringField(record, "username") || customerLoginEmail(record),
     displayName,
   };
 }
@@ -197,32 +202,48 @@ function sanitizeUsernamePart(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function clipUsername(value: string): string {
+function clipLoginId(value: string): string {
+  if (value.includes("@")) {
+    return value;
+  }
   return value.slice(0, USERNAME_MAX);
 }
 
 function usernameBase(record: Record<string, unknown>): string {
+  const email = customerLoginEmail(record);
+  if (email) {
+    return email;
+  }
+
   const digits = normalizeMobile(record.MobilePhone).replace(/\D/g, "");
   const mobile = digits.length >= 10 ? digits.slice(-10) : digits;
   if (mobile) {
-    return clipUsername(`c${mobile}`);
+    return clipLoginId(`c${mobile}`);
   }
 
   const code = sanitizeUsernamePart(stringField(record, "CustomerCode", "Code"));
   if (code) {
-    return clipUsername(`c${code}`);
+    return clipLoginId(`c${code}`);
   }
 
   const id = sanitizeUsernamePart(stringField(record, "Id")).slice(0, 12);
-  return clipUsername(`c${id || "user"}`);
+  return clipLoginId(`c${id || "user"}`);
 }
 
 function usernameCandidate(base: string, attempt: number): string {
+  if (base.includes("@")) {
+    if (attempt <= 1) {
+      return base;
+    }
+    const [local, domain] = base.split("@");
+    const suffix = String(attempt);
+    return `${local.slice(0, Math.max(1, 64 - suffix.length - domain.length - 1))}${suffix}@${domain}`;
+  }
   if (attempt <= 1) {
     return base;
   }
   const suffix = String(attempt);
-  return clipUsername(`${base.slice(0, Math.max(1, USERNAME_MAX - suffix.length))}${suffix}`);
+  return clipLoginId(`${base.slice(0, Math.max(1, USERNAME_MAX - suffix.length))}${suffix}`);
 }
 
 async function usernameTaken(username: string, exceptId?: string): Promise<boolean> {
@@ -251,7 +272,7 @@ async function uniqueUsername(record: Record<string, unknown>): Promise<string> 
     }
   }
 
-  return clipUsername(`c${crypto.randomBytes(6).toString("hex")}`);
+  return clipLoginId(`c${crypto.randomBytes(6).toString("hex")}`);
 }
 
 function needsCredentials(record: Record<string, unknown>): boolean {
@@ -290,13 +311,17 @@ async function writeCustomerCredentials(record: Record<string, unknown>): Promis
     }
   }
 
-  throw lastError instanceof Error ? lastError : new Error("نام کاربری مشتری ذخیره نشد.");
+  throw lastError instanceof Error ? lastError : new Error("ایمیل ورود مشتری ذخیره نشد.");
 }
 
 export async function ensureCustomerAccess(doc: unknown): Promise<CustomerPanelAccess> {
   const record = asRecord(doc);
+  const email = customerLoginEmail(record);
+  const currentLogin = stringField(record, "username").toLowerCase();
+  const shouldUseEmail = Boolean(email) && currentLogin !== email;
+
   const current = customerAccessFromRecord(record);
-  if (current && stringField(record, "passwordHash") && !needsCredentials(record)) {
+  if (current && stringField(record, "passwordHash") && !needsCredentials(record) && !shouldUseEmail) {
     return current;
   }
 
@@ -495,9 +520,13 @@ export async function findCustomersForLogin(raw: string): Promise<Record<string,
   }
 
   const matches: Record<string, unknown>[] = [];
-  const username = identifier.toLowerCase();
-  const byUsername = await DidarCustomer.findOne({ username }).lean();
-  pushUniqueCustomer(matches, byUsername ? asRecord(byUsername) : null);
+  const loginId = identifier.toLowerCase();
+  const loginPattern = new RegExp(`^${escapeRegex(loginId)}$`, "i");
+
+  const byLogin = await DidarCustomer.findOne({
+    $or: [{ username: loginPattern }, { Email: loginPattern }, { "accountProfile.email": loginPattern }],
+  }).lean();
+  pushUniqueCustomer(matches, byLogin ? asRecord(byLogin) : null);
 
   const compactId = identifier.replace(/-/g, "").toLowerCase();
   const idPrefix = compactId.slice(0, 8);

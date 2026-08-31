@@ -63,12 +63,13 @@ export type MemberModel = Model<MemberAttrs>;
 export const Member = (mongoose.models.Member || mongoose.model("Member", MemberSchema)) as MemberModel;
 
 export function serializeMember(member: Pick<MemberAttrs, "fullName" | "username" | "mobile" | "email" | "role"> & { _id: unknown }): SessionUser {
+  const email = member.email ?? null;
   return {
     id: String(member._id),
     fullName: member.fullName,
-    username: member.username,
+    username: member.username || email || "",
     mobile: member.mobile ?? null,
-    email: member.email ?? null,
+    email,
     role: member.role as Role,
   };
 }

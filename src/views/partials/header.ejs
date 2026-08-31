@@ -4,13 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><%= title %> | <%= appNameEn %></title>
+    <%- include("head-icons") %>
     <link rel="stylesheet" href="/css/app.css" />
   </head>
   <body class="m-0 min-h-screen bg-paper font-sans text-ink">
     <header class="bg-brand text-white">
       <div class="mx-auto flex min-h-[76px] w-[min(1120px,calc(100%-32px))] flex-wrap items-center justify-between gap-3">
         <a class="flex items-center gap-3 text-white no-underline" href="/">
-          <img class="h-11 w-auto rounded-lg object-contain" src="/img/logo.png" alt="دامون هایپر صنعت" />
+          <img class="h-11 w-11 rounded-lg bg-white object-contain p-1.5" src="/img/favicon.svg" alt="دامون هایپر صنعت" />
           <span>
             <strong class="block"><%= appName %></strong>
             <small class="block text-xs text-white/75"><%= appNameEn %></small>

@@ -37,8 +37,8 @@ export const DIDAR_LABELS: Record<string, string> = {
   Fee2: "قیمت ۲",
   DisplayName: "نام",
   CompanyName: "شرکت",
-  UserName: "نام کاربری",
-  username: "نام کاربری پنل",
+  UserName: "ایمیل",
+  username: "ایمیل ورود",
   FirstName: "نام کوچک",
   LastName: "نام خانوادگی",
   Code: "کد",
@@ -309,7 +309,7 @@ function isDidarUserRecord(record?: DidarView | null): boolean {
   );
 }
 
-export const USER_GRID_KEYS = ["DisplayName", "UserName", "Code", "IsDisabled", "LastAccessTime"] as const;
+export const USER_GRID_KEYS = ["DisplayName", "UserName", "Email", "Code", "IsDisabled", "LastAccessTime"] as const;
 
 export const COMPANY_GRID_KEYS = [
   "CompanyName",
@@ -338,6 +338,17 @@ export const PRODUCT_GRID_KEYS = [
   "Title",
   "Unit",
   "UnitPrice",
+] as const;
+
+export const DEAL_GRID_KEYS = [
+  "Title",
+  "Code",
+  "Status",
+  "FinalAdjustmentPrice",
+  "PersonName",
+  "CompanyName",
+  "OwnerName",
+  "RegisterTime",
 ] as const;
 
 export type DidarView = Record<string, unknown> & { Id?: string };
@@ -571,6 +582,10 @@ export function formatDidarValue(key: string, value: unknown): string {
     if (value === 2 || value === "2" || /lost|ناموفق/i.test(text)) {
       return "ناموفق";
     }
+  }
+
+  if ((key === "FinalAdjustmentPrice" || key === "Price" || key === "UnitPrice") && Number.isFinite(Number(value))) {
+    return Number(value).toLocaleString("fa-IR");
   }
 
   if (key === "Probability" && Number.isFinite(Number(value))) {
@@ -816,15 +831,17 @@ export function isDidarActive(record?: DidarView | null): boolean {
 
 export function gridColumns(keys: readonly string[]) {
   return keys.map((field) => {
-    const wide = field === "DisplayName" || field === "CompanyName" || field === "Email" || field === "UserName" || field === "username" || field === "Title";
-    const date = field === "LastAccessTime" || field === "LastUpdateTime";
+    const wide = field === "DisplayName" || field === "CompanyName" || field === "Email" || field === "UserName" || field === "username" || field === "Title" || field === "PersonName" || field === "OwnerName";
+    const date = field === "LastAccessTime" || field === "LastUpdateTime" || field === "RegisterTime" || field === "LastTrackingTime";
     const phone = field === "MobilePhone" || field === "WorkPhone";
     const code = field === "Code" || field === "CustomerCode";
+    const status = field === "IsDisabled" || field === "CanAccessToPanel" || field === "Status";
+    const money = field === "FinalAdjustmentPrice" || field === "Price" || field === "UnitPrice";
     return {
       field,
       headerName: labelDidarKey(field),
-      minWidth: field === "IsDisabled" || field === "CanAccessToPanel" ? 110 : wide ? 180 : date ? 170 : code ? 100 : phone ? 130 : 130,
-      flex: field === "IsDisabled" || field === "CanAccessToPanel" ? 0.6 : wide ? 1.3 : date ? 1 : code ? 0.7 : phone ? 0.9 : 1,
+      minWidth: status ? 110 : money ? 130 : wide ? 180 : date ? 170 : code ? 100 : phone ? 130 : 130,
+      flex: status ? 0.6 : money ? 0.8 : wide ? 1.3 : date ? 1 : code ? 0.7 : phone ? 0.9 : 1,
     };
   });
 }
@@ -913,6 +930,7 @@ export type DidarExpertCard = {
 };
 
 export type DidarDealItemView = {
+  productId: string;
   title: string;
   code: string;
   quantity: number;
@@ -1002,7 +1020,9 @@ function dealItemsFrom(deal: Record<string, unknown>): DidarDealItemView[] {
       if (!title && !quantity) {
         return null;
       }
+      const productId = String(item.ProductId || product.Id || "").trim();
       return {
+        productId,
         title: title || "قلم معامله",
         code: textFrom(item, "ProductCode", "Code") || textFrom(product, "Code"),
         quantity,

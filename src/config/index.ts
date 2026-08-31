@@ -1,15 +1,37 @@
 import "dotenv/config";
 
+function envFlag(name: string, defaultOn: boolean): boolean {
+  const raw = process.env[name];
+  if (raw == null || raw === "") {
+    return defaultOn;
+  }
+  const value = raw.trim().toLowerCase();
+  return value === "1" || value === "true" || value === "yes" || value === "on";
+}
+
+const lanAccess = envFlag("LAN_ACCESS", false);
+const port = Number(process.env.PORT) || 3000;
+const isProduction = process.env.NODE_ENV === "production";
+const devHttps = envFlag("DEV_HTTPS", false);
+const expertPanelEnabled = envFlag("EXPERT_PANEL_ENABLED", false);
+
 const config = {
-  port: Number(process.env.PORT) || 3000,
+  port,
+  host: process.env.HOST?.trim() || "127.0.0.1",
+  lanAccess,
+  devHttps,
+  expertPanelEnabled,
+  publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/$/, "") || "",
+  didarDealAttachmentsField: process.env.DIDAR_DEAL_ATTACHMENTS_FIELD?.trim() || "",
   nodeEnv: process.env.NODE_ENV || "development",
+  isProduction,
   appName: process.env.APP_NAME || "باشگاه مشتریان دامون",
   appNameEn: process.env.APP_NAME_EN || "Damoon Customer Club",
   mongodbUri: process.env.MONGODB_URI || "",
   sessionSecret: process.env.SESSION_SECRET || "damoon-customer-dev-session",
   developer: {
     name: process.env.DEVELOPER_NAME?.trim() || "توسعه‌دهنده",
-    username: process.env.DEVELOPER_USERNAME?.trim().toLowerCase() || "developer",
+    username: process.env.DEVELOPER_USERNAME?.trim().toLowerCase() || process.env.DEVELOPER_EMAIL?.trim().toLowerCase() || "developer",
     email: process.env.DEVELOPER_EMAIL?.trim().toLowerCase() || "",
     password: process.env.DEVELOPER_PASSWORD || "",
   },

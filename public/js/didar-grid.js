@@ -85188,6 +85188,21 @@ ${inheritanceCss}}
     "passwordHash",
     "CanAccessToPanel"
   ]);
+  var USER_HEADER_KEYS = /* @__PURE__ */ new Set([
+    "DisplayName",
+    "UserName",
+    "Email",
+    "MobilePhone",
+    "WorkPhone",
+    "Code",
+    "PictureUrl",
+    "HasPicture",
+    "IsDisabled",
+    "IsOwner",
+    "password",
+    "passwordHash",
+    "lastPanelLogin"
+  ]);
   var theme = themeQuartz.withParams({
     accentColor: "#123274",
     backgroundColor: "#ffffff",
@@ -85234,6 +85249,21 @@ ${inheritanceCss}}
     if (key === "CanAccessToPanel") {
       return isDidarTrue(value) ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
     }
+    if (key === "Status") {
+      const text = String(value).trim();
+      if (value === 0 || value === "0" || /pending|جاری/i.test(text)) {
+        return "\u062C\u0627\u0631\u06CC";
+      }
+      if (value === 1 || value === "1" || /won|موفق/i.test(text)) {
+        return "\u0645\u0648\u0641\u0642";
+      }
+      if (value === 2 || value === "2" || /lost|ناموفق/i.test(text)) {
+        return "\u0646\u0627\u0645\u0648\u0641\u0642";
+      }
+    }
+    if ((key === "FinalAdjustmentPrice" || key === "Price" || key === "UnitPrice") && Number.isFinite(Number(value))) {
+      return Number(value).toLocaleString("fa-IR");
+    }
     if (typeof value === "boolean") {
       return value ? "\u0628\u0644\u0647" : "\u062E\u06CC\u0631";
     }
@@ -85261,6 +85291,7 @@ ${inheritanceCss}}
       profile: null,
       owner: null,
       access: null,
+      expertAccess: null,
       ...extra
     };
   }
@@ -85327,15 +85358,13 @@ ${inheritanceCss}}
   function DetailsButton(params) {
     const data = params.data;
     const context = params.context;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      "button",
-      {
-        className: "inline-flex h-8 items-center rounded-full bg-brand px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-dark",
-        type: "button",
-        onClick: () => context.openDetails(data?.Id, data),
-        children: context.actionLabel || "\u062C\u0632\u0626\u06CC\u0627\u062A"
-      }
-    );
+    const id = data?.Id;
+    const label = context.actionLabel || "\u062C\u0632\u0626\u06CC\u0627\u062A";
+    const className = "inline-flex h-8 items-center rounded-full bg-brand px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-dark no-underline";
+    if (context.manageUrl && id) {
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { className, href: `${context.manageUrl}${encodeURIComponent(String(id))}`, children: label });
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className, type: "button", onClick: () => context.openDetails(id, data), children: label });
   }
   function FieldValue({ field }) {
     if (field.kind === "status" || field.kind === "boolean") {
@@ -85432,9 +85461,9 @@ ${inheritanceCss}}
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-2 mb-3 text-xs leading-6 text-muted", children: access.CanAccessToPanel ? "\u0627\u06CC\u0646 \u0645\u0634\u062A\u0631\u06CC \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0628\u0627 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC\u060C \u0645\u0648\u0628\u0627\u06CC\u0644 \u06CC\u0627 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0627\u0648\u0644 \u0634\u0646\u0627\u0633\u0647 \u0648\u0627\u0631\u062F \u067E\u0646\u0644 \u0634\u0648\u062F." : "\u062A\u0627 \u0648\u0642\u062A\u06CC \u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u0631\u0627 \u0641\u0639\u0627\u0644 \u0646\u06A9\u0646\u06CC\u062F\u060C \u0645\u0634\u062A\u0631\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0645\u0634\u062E\u0635\u0627\u062A \u0648\u0627\u0631\u062F \u0646\u0645\u06CC\u200C\u0634\u0648\u062F." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-2 mb-3 text-xs leading-6 text-muted", children: access.CanAccessToPanel ? "\u0627\u06CC\u0646 \u0645\u0634\u062A\u0631\u06CC \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644\u060C \u0645\u0648\u0628\u0627\u06CC\u0644 \u06CC\u0627 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0627\u0648\u0644 \u0634\u0646\u0627\u0633\u0647 \u0648\u0627\u0631\u062F \u067E\u0646\u0644 \u0634\u0648\u062F." : "\u062A\u0627 \u0648\u0642\u062A\u06CC \u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u0631\u0627 \u0641\u0639\u0627\u0644 \u0646\u06A9\u0646\u06CC\u062F\u060C \u0645\u0634\u062A\u0631\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0645\u0634\u062E\u0635\u0627\u062A \u0648\u0627\u0631\u062F \u0646\u0645\u06CC\u200C\u0634\u0648\u062F." }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "grid gap-2 sm:grid-cols-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC", value: access.username }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0627\u06CC\u0645\u06CC\u0644 \u0648\u0631\u0648\u062F", value: access.username }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0645\u0648\u0628\u0627\u06CC\u0644", value: access.mobile }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0627\u0648\u0644 \u0634\u0646\u0627\u0633\u0647", value: access.idPrefix }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631", value: access.password })
@@ -85445,6 +85474,47 @@ ${inheritanceCss}}
               {
                 className: `inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ${access.CanAccessToPanel ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`,
                 children: access.CanAccessToPanel ? "\u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u0641\u0639\u0627\u0644 \u0627\u0633\u062A" : "\u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0627\u0633\u062A"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "button",
+              {
+                className: "inline-flex h-9 items-center rounded-full bg-white px-3.5 text-xs font-bold text-brand hover:bg-brand-soft disabled:opacity-60",
+                type: "button",
+                disabled: busy,
+                onClick: onReset,
+                children: "\u0633\u0627\u062E\u062A \u0631\u0645\u0632 \u062C\u062F\u06CC\u062F"
+              }
+            )
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+  function ExpertAccessCard({
+    access,
+    busy,
+    onReset
+  }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-3 text-xs font-black tracking-wide text-brand", children: "\u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative overflow-hidden rounded-[24px] border border-[#d3dce8] bg-gradient-to-l from-[#eef3fb] via-white to-white p-4 shadow-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute -top-12 -left-8 h-32 w-32 rounded-full bg-brand/8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[11px] font-bold text-muted", children: "\u0627\u0639\u062A\u0628\u0627\u0631 \u0648\u0631\u0648\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-0.5 mb-2 text-base font-black text-ink", children: "\u0648\u0631\u0648\u062F \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u062F\u06CC\u062F\u0627\u0631" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-0 mb-3 text-xs leading-6 text-muted", children: access.active ? "\u0627\u06AF\u0631 \u0627\u06CC\u0646 \u06A9\u0627\u0631\u0628\u0631 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631 \u0641\u0639\u0627\u0644 \u0628\u0627\u0634\u062F\u060C \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u062F\u06CC\u062F\u0627\u0631 \u0648 \u0631\u0645\u0632 \u0632\u06CC\u0631 \u0648\u0627\u0631\u062F \u067E\u0646\u0644 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0645\u06CC\u200C\u0634\u0648\u062F." : "\u0627\u06CC\u0646 \u06A9\u0627\u0631\u0628\u0631 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0627\u0633\u062A \u0648 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0648\u0627\u0631\u062F \u067E\u0646\u0644 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0634\u0648\u062F." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "grid gap-2 sm:grid-cols-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0627\u06CC\u0645\u06CC\u0644 \u0648\u0631\u0648\u062F", value: access.email || access.username }),
+            access.email && access.username && access.email.toLowerCase() !== access.username.toLowerCase() ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "UserName \u062F\u06CC\u062F\u0627\u0631", value: access.username }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CopyField, { label: "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u067E\u0646\u0644", value: access.password })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-3 flex flex-wrap items-center justify-between gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "span",
+              {
+                className: `inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ${access.active && (access.username || access.email) ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`,
+                children: access.active && (access.username || access.email) ? "\u0648\u0631\u0648\u062F \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u0641\u0639\u0627\u0644 \u0627\u0633\u062A" : access.active ? "\u0627\u06CC\u0645\u06CC\u0644 \u062B\u0628\u062A \u0646\u0634\u062F\u0647" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631"
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
@@ -85540,16 +85610,18 @@ ${inheritanceCss}}
     entityLabel,
     detailUrl,
     onClose,
-    onAccessChange
+    onAccessChange,
+    onExpertAccessChange
   }) {
     const profile = detail.profile;
     const isCustomer = entityLabel === "\u0645\u0634\u062A\u0631\u06CC";
+    const isUser = entityLabel === "\u06A9\u0627\u0631\u0628\u0631";
     const [accessBusy, setAccessBusy] = (0, import_react29.useState)(false);
     const [accessError, setAccessError] = (0, import_react29.useState)("");
     const groups = (0, import_react29.useMemo)(() => {
-      const source = isCustomer ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : detail.fields;
+      const source = isCustomer ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : isUser ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : detail.fields;
       return groupFields(source);
-    }, [detail.fields, isCustomer]);
+    }, [detail.fields, isCustomer, isUser]);
     (0, import_react29.useEffect)(() => {
       function onKey(event) {
         if (event.key === "Escape") {
@@ -85573,10 +85645,15 @@ ${inheritanceCss}}
           body: JSON.stringify(body)
         });
         const payload = await res.json();
-        if (!res.ok || !payload?.ok || !payload.access) {
+        if (!res.ok || !payload?.ok) {
           throw new Error(payload?.message || "\u0630\u062E\u06CC\u0631\u0647 \u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
         }
-        onAccessChange(payload.access);
+        if (payload.access) {
+          onAccessChange(payload.access);
+        }
+        if (payload.expertAccess) {
+          onExpertAccessChange(payload.expertAccess);
+        }
       } catch (err) {
         setAccessError(err instanceof Error ? err.message : "\u0630\u062E\u06CC\u0631\u0647 \u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
       } finally {
@@ -85615,7 +85692,7 @@ ${inheritanceCss}}
                       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "truncate", children: profile?.name || detail.title || "\u0631\u06A9\u0648\u0631\u062F \u062F\u06CC\u062F\u0627\u0631" }),
                       profile?.isOwner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OwnerStar, { className: "text-amber-300" }) : null
                     ] }),
-                    isCustomer && detail.access?.username ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", dir: "ltr", children: detail.access.username }) : profile?.username ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", dir: "ltr", children: profile.username }) : null,
+                    isUser && (detail.expertAccess?.username || profile?.username || detail.expertAccess?.email || profile?.email) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", dir: "ltr", children: detail.expertAccess?.username || profile?.username || detail.expertAccess?.email || profile?.email }) : isCustomer && detail.access?.username ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", dir: "ltr", children: detail.access.username }) : profile?.username ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", dir: "ltr", children: profile.username }) : null,
                     isCustomer && subtitle ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 truncate text-sm text-white/80", children: subtitle }) : null
                   ] })
                 ] }),
@@ -85643,12 +85720,13 @@ ${inheritanceCss}}
                   profile.code
                 ] }) : null,
                 isCustomer && detail.access ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeroChip, { tone: detail.access.CanAccessToPanel ? "ok" : "glass", children: detail.access.CanAccessToPanel ? "\u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u0641\u0639\u0627\u0644" : "\u0648\u0631\u0648\u062F \u0628\u0647 \u067E\u0646\u0644 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644" }) : null,
+                isUser && detail.expertAccess ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeroChip, { tone: detail.expertAccess.active && (detail.expertAccess.username || detail.expertAccess.email) ? "ok" : "glass", children: detail.expertAccess.active && (detail.expertAccess.username || detail.expertAccess.email) ? "\u0648\u0631\u0648\u062F \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u0641\u0639\u0627\u0644" : detail.expertAccess.active ? "\u0628\u062F\u0648\u0646 \u0627\u06CC\u0645\u06CC\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631" }) : null,
                 profile?.lastAccess ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(HeroChip, { children: [
                   "\u0622\u062E\u0631\u06CC\u0646 \u062F\u0633\u062A\u0631\u0633\u06CC ",
                   profile.lastAccess
                 ] }) : null
               ] }),
-              isCustomer && (profile?.mobile || profile?.phone || profile?.email) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative mt-4 grid gap-2 sm:grid-cols-2", children: [
+              (isCustomer || isUser) && (profile?.mobile || profile?.phone || profile?.email) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative mt-4 grid gap-2 sm:grid-cols-2", children: [
                 profile?.mobile ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContactAction, { href: `tel:${profile.mobile}`, label: "\u0645\u0648\u0628\u0627\u06CC\u0644", value: profile.mobile, icon: "phone" }) : null,
                 profile?.phone ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContactAction, { href: `tel:${profile.phone}`, label: "\u062A\u0644\u0641\u0646", value: profile.phone, icon: "phone" }) : null,
                 profile?.email ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContactAction, { href: `mailto:${profile.email}`, label: "\u0627\u06CC\u0645\u06CC\u0644", value: profile.email, icon: "mail" }) : null
@@ -85676,8 +85754,23 @@ ${inheritanceCss}}
                 ),
                 accessError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mb-4 text-sm text-red-600", children: accessError }) : null
               ] }) : null,
+              !detail.loading && !detail.error && isUser && detail.expertAccess ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  ExpertAccessCard,
+                  {
+                    access: detail.expertAccess,
+                    busy: accessBusy,
+                    onReset: () => {
+                      if (window.confirm("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062C\u062F\u06CC\u062F \u0633\u0627\u062E\u062A\u0647 \u0634\u0648\u062F\u061F \u0631\u0645\u0632 \u0641\u0639\u0644\u06CC \u062F\u06CC\u06AF\u0631 \u06A9\u0627\u0631 \u0646\u0645\u06CC\u200C\u06A9\u0646\u062F.")) {
+                        void updateAccess({ resetPassword: true });
+                      }
+                    }
+                  }
+                ),
+                accessError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mb-4 text-sm text-red-600", children: accessError }) : null
+              ] }) : null,
               !detail.loading && !detail.error && isCustomer && detail.owner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OwnerCard, { owner: detail.owner }) : null,
-              !detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted", children: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0628\u06CC\u0634\u062A\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A." }) : null,
+              !detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) && !(isUser && detail.expertAccess) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted", children: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0628\u06CC\u0634\u062A\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A." }) : null,
               !detail.loading && !detail.error ? groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5 last:mb-0", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-3 text-xs font-black tracking-wide text-brand", children: group.label }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "grid gap-3 sm:grid-cols-2", children: group.fields.map((field) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
@@ -85727,7 +85820,7 @@ ${inheritanceCss}}
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           "select",
           {
-            className: "h-9 rounded-full border border-line bg-paper px-3 text-xs font-semibold text-ink outline-none focus:border-brand",
+            className: "h-9 rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-ink outline-none focus:border-brand",
             value: pageSize,
             onChange: (event) => onPageSize(Number(event.target.value)),
             "aria-label": "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647",
@@ -85741,7 +85834,7 @@ ${inheritanceCss}}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "button",
             {
-              className: "inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40",
+              className: "inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40",
               type: "button",
               disabled: loading || page <= 1,
               onClick: () => onPage(1),
@@ -85751,7 +85844,7 @@ ${inheritanceCss}}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "button",
             {
-              className: "inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40",
+              className: "inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40",
               type: "button",
               disabled: loading || page <= 1,
               onClick: () => onPage(page - 1),
@@ -85767,7 +85860,7 @@ ${inheritanceCss}}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "button",
             {
-              className: "inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40",
+              className: "inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40",
               type: "button",
               disabled: loading || page >= pageCount,
               onClick: () => onPage(page + 1),
@@ -85777,7 +85870,7 @@ ${inheritanceCss}}
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "button",
             {
-              className: "inline-flex h-9 items-center rounded-full bg-paper px-3 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-40",
+              className: "inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40",
               type: "button",
               disabled: loading || page >= pageCount,
               onClick: () => onPage(pageCount),
@@ -85788,7 +85881,7 @@ ${inheritanceCss}}
       ] })
     ] });
   }
-  function DidarGridApp({ rowsUrl, detailUrl, columns, emptyText, actionLabel, entityLabel }) {
+  function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actionLabel, entityLabel }) {
     const [rows, setRows] = (0, import_react29.useState)([]);
     const [loadError, setLoadError] = (0, import_react29.useState)("");
     const [query, setQuery] = (0, import_react29.useState)("");
@@ -85820,7 +85913,8 @@ ${inheritanceCss}}
               fields: payload.fields || [],
               profile: payload.profile || null,
               owner: payload.owner || null,
-              access: payload.access || null
+              access: payload.access || null,
+              expertAccess: payload.expertAccess || null
             })
           );
           if (payload.access) {
@@ -86009,7 +86103,7 @@ ${inheritanceCss}}
             localeText,
             overlayNoRowsTemplate: emptyText || "\u0631\u062F\u06CC\u0641\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A",
             pagination: false,
-            context: { openDetails, actionLabel: detailsLabel },
+            context: { openDetails, actionLabel: detailsLabel, manageUrl },
             animateRows: true,
             suppressCellFocus: true
           }
@@ -86043,6 +86137,9 @@ ${inheritanceCss}}
               )
             );
           },
+          onExpertAccessChange: (access) => {
+            setDetail((current) => current ? { ...current, expertAccess: access } : current);
+          },
           onClose: () => {
             setDetail(null);
           }
@@ -86059,6 +86156,7 @@ ${inheritanceCss}}
     return {
       rowsUrl: String(parsed.rowsUrl || ""),
       detailUrl: String(parsed.detailUrl || ""),
+      manageUrl: parsed.manageUrl ? String(parsed.manageUrl) : "",
       columns: Array.isArray(parsed.columns) ? parsed.columns : [],
       emptyText: parsed.emptyText,
       actionLabel: parsed.actionLabel ? String(parsed.actionLabel) : "",

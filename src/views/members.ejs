@@ -3,13 +3,13 @@
 <% const usersTotal = Number(typeof totalUsers !== "undefined" ? totalUsers : 0); %>
 <% const usersActive = Number(typeof activeCount !== "undefined" ? activeCount : 0); %>
 
-<section class="rounded-[28px] bg-white p-6 shadow-sm">
+<section class="club-card p-6">
   <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div class="min-w-0">
       <p class="m-0 text-sm font-medium text-brand">مدیریت</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold">کاربران</h1>
       <p class="mt-0 mb-0 text-sm text-muted">
-        <%= usersActive.toLocaleString("fa-IR") %> فعال از <%= usersTotal.toLocaleString("fa-IR") %> کاربر دیدار — سینک در هر نوبت ۱۰۰ مورد با فاصله ۵ ثانیه است.
+        <%= usersActive.toLocaleString("fa-IR") %> فعال از <%= usersTotal.toLocaleString("fa-IR") %> کاربر دیدار. کاربران فعال با ایمیل دیدار وارد پنل کارشناس می‌شوند.
       </p>
     </div>
     <%- include("partials/didar-sync", { syncAction: "/developer/members/sync", settings }) %>
@@ -37,9 +37,8 @@
       <thead>
         <tr>
           <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">نام</th>
-          <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">نام کاربری</th>
-          <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">موبایل</th>
           <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">ایمیل</th>
+          <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">موبایل</th>
           <th class="border-b border-line px-4 py-3 text-right text-xs font-bold text-muted">نقش</th>
         </tr>
       </thead>
@@ -47,9 +46,8 @@
         <% members.forEach((item) => { %>
         <tr>
           <td class="border-b border-line/70 px-4 py-3.5 text-sm"><%= item.fullName %></td>
-          <td class="border-b border-line/70 px-4 py-3.5 text-sm"><%= item.username || "—" %></td>
+          <td class="border-b border-line/70 px-4 py-3.5 text-sm" dir="ltr"><%= item.email || item.username || "—" %></td>
           <td class="border-b border-line/70 px-4 py-3.5 text-sm"><%= item.mobile || "—" %></td>
-          <td class="border-b border-line/70 px-4 py-3.5 text-sm"><%= item.email || "—" %></td>
           <td class="border-b border-line/70 px-4 py-3.5 text-sm"><%= item.role === "developer" ? "توسعه‌دهنده" : "عضو" %></td>
         </tr>
         <% }) %>

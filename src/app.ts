@@ -12,21 +12,28 @@ import pageRoutes from "./routes/pages";
 import apiRoutes from "./routes/api";
 import { exposeUser } from "./middleware/auth";
 import { formatDidarValue } from "./utils/didar-view";
+import { resolvePublicBaseUrl } from "./utils/network";
+import { devUrlScheme } from "./utils/dev-tls";
 import notFound from "./middleware/notFound";
 import errorHandler from "./middleware/errorHandler";
 import liveTraffic from "./middleware/liveTraffic";
 
 export default function createApp(): Express {
   const app = express();
+  const scheme = devUrlScheme(config.devHttps);
 
   app.set("view engine", "ejs");
   app.set("views", path.join(__dirname, "views"));
+  app.set("trust proxy", config.isProduction);
   app.locals.appName = config.appName;
   app.locals.appNameEn = config.appNameEn;
   app.locals.formatDidarValue = formatDidarValue;
 
   app.use(
     helmet({
+      strictTransportSecurity: config.isProduction ? undefined : false,
+      crossOriginOpenerPolicy: config.lanAccess && !config.isProduction ? false : undefined,
+      crossOriginResourcePolicy: config.lanAccess && !config.isProduction ? false : undefined,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -45,6 +52,10 @@ export default function createApp(): Express {
   app.use(express.urlencoded({ extended: true }));
   app.use(express.static(path.join(__dirname, "..", "public")));
   app.use(liveTraffic);
+  app.use((req, res, next) => {
+    res.locals.publicBaseUrl = resolvePublicBaseUrl(req, config.publicUrl, config.port, scheme);
+    next();
+  });
 
   app.use(
     session({
@@ -59,6 +70,7 @@ export default function createApp(): Express {
       cookie: {
         httpOnly: true,
         sameSite: "lax",
+        secure: config.devHttps || config.isProduction,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       },
     })

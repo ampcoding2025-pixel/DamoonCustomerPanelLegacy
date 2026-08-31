@@ -1,6 +1,6 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Model } from "mongoose";
 
-export const NOTIFICATION_AUDIENCES = ["all", "customers", "members", "developers"] as const;
+export const NOTIFICATION_AUDIENCES = ["all", "customers", "members", "developers", "experts"] as const;
 export const NOTIFICATION_KINDS = ["announcement", "purchase"] as const;
 
 export type NotificationAudience = (typeof NOTIFICATION_AUDIENCES)[number];

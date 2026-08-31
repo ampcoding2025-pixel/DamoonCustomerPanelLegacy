@@ -1,5 +1,6 @@
 import { wireLiveMetrics } from "./live-metrics";
 import { wirePurchaseForm } from "./purchase";
+import { wireDealWorkspace } from "./deal-workspace";
 
 (function () {
   const drawer = document.querySelector("[data-panel-drawer]");
@@ -54,9 +55,9 @@ import { wirePurchaseForm } from "./purchase";
     function appendPosts(posts: Array<{ id: number; title: string; excerpt: string; dateLabel: string; url: string; image: string }>): void {
       posts.forEach((post) => {
         const article = document.createElement("article");
-        article.className = "overflow-hidden rounded-2xl bg-paper";
+        article.className = "overflow-hidden rounded-2xl bg-brand-soft ring-1 ring-brand/10";
         const link = document.createElement("a");
-        link.className = "block p-3 text-inherit no-underline";
+        link.className = "block p-3 text-inherit no-underline hover:bg-white/50";
         link.href = post.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -69,7 +70,7 @@ import { wirePurchaseForm } from "./purchase";
         }
         if (post.dateLabel) {
           const date = document.createElement("p");
-          date.className = "m-0 text-[11px] text-muted";
+          date.className = "m-0 text-[11px] font-semibold text-brand";
           date.textContent = post.dateLabel;
           link.appendChild(date);
         }
@@ -155,6 +156,7 @@ import { wirePurchaseForm } from "./purchase";
       customers: "مشتریان",
       members: "اعضا",
       developers: "توسعه‌دهندگان",
+      experts: "کارشناسان",
     };
 
     interface LiveNotification {
@@ -256,7 +258,7 @@ import { wirePurchaseForm } from "./purchase";
 
       const toast = document.createElement("a");
       toast.className =
-        "pointer-events-auto block rounded-2xl bg-ink px-4 py-3 text-white no-underline shadow-lg";
+        "pointer-events-auto block rounded-2xl bg-brand px-4 py-3 text-white no-underline shadow-lg ring-1 ring-white/10";
       toast.href = "/notifications";
       const title = document.createElement("p");
       title.className = "m-0 text-sm font-bold";
@@ -560,11 +562,11 @@ import { wirePurchaseForm } from "./purchase";
       const tab = button.getAttribute("data-panel-tab");
       tabButtons.forEach((item) => {
         const active = item === button;
-        item.classList.toggle("bg-white", active);
-        item.classList.toggle("text-brand", active);
+        item.classList.toggle("bg-brand", active);
+        item.classList.toggle("text-white", active);
         item.classList.toggle("shadow-sm", active);
         item.classList.toggle("font-semibold", active);
-        item.classList.toggle("text-muted", !active);
+        item.classList.toggle("text-brand/70", !active);
       });
       document.querySelectorAll("[data-panel-pane]").forEach((pane) => {
         pane.classList.toggle("hidden", pane.getAttribute("data-panel-pane") !== tab);
@@ -591,6 +593,7 @@ import { wirePurchaseForm } from "./purchase";
   });
 
   wirePurchaseForm();
+  wireDealWorkspace();
   wireNewsFeed();
   wireNotifications();
   wireLiveMetrics();

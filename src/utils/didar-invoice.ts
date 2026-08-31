@@ -255,7 +255,7 @@ export function invoiceKindClass(kind: string): string {
   if (kind === "proforma") {
     return "bg-amber-50 text-amber-800";
   }
-  return "bg-emerald-50 text-emerald-700";
+  return "bg-brand-soft text-brand";
 }
 
 async function hydrateQuotes(list: Record<string, unknown>[], dealId: string): Promise<Record<string, unknown>[]> {

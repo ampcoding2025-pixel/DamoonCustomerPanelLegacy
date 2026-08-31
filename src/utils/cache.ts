@@ -213,6 +213,7 @@ export async function invalidateDidarCustomerCache(contactId: string, dealId = "
   if (deal) {
     await Promise.all([
       cacheInvalidate(`didar:deal:${deal}`),
+      cacheInvalidate(`didar:deal:v2:${deal}`),
       cacheInvalidate(`didar:docs:${deal}`),
       cacheInvalidate(`didar:invoices:${deal}`),
       cacheInvalidate(`didar:payments:${deal}`),

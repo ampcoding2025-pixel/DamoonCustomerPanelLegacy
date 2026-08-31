@@ -1,3 +1,5 @@
+import https from "https";
+import type { Server } from "http";
 import createApp from "./app";
 import config from "./config";
 import { connectMongo, disconnectMongo } from "./db/mongo";
@@ -12,11 +14,37 @@ import { DidarCustomer } from "./models/didar-customer";
 import { DidarProduct } from "./models/didar-product";
 import { DidarLookup } from "./models/didar-lookup";
 import { DidarInvoice } from "./models/didar-invoice";
+import { DidarDeal } from "./models/didar-deal";
 import { AppCache } from "./models/app-cache";
 import { PurchaseRequest } from "./models/purchase-request";
 import { Notification, NotificationRead } from "./models/notification";
 import { attachNotificationSocket } from "./utils/realtime";
 import { startCacheMaintenance } from "./utils/cache";
+import { listLanAddresses } from "./utils/network";
+import { createDevTlsCredentials, devUrlScheme } from "./utils/dev-tls";
+
+function logListenUrls(): void {
+  const scheme = devUrlScheme(config.devHttps);
+  console.log(`${config.appName} | ${config.appNameEn}`);
+  console.log(`Local:   ${scheme}://localhost:${config.port}`);
+
+  if (config.devHttps && !config.isProduction) {
+    console.log("Dev HTTPS enabled (self-signed). Use https://localhost — not http.");
+  }
+
+  if (config.lanAccess) {
+    const addresses = listLanAddresses();
+    if (addresses.length) {
+      console.log("Network:");
+      for (const item of addresses) {
+        console.log(`  ${scheme}://${item.address}:${config.port}  (${item.name})`);
+      }
+    }
+    if (!config.publicUrl && addresses[0]) {
+      console.log(`Tip: PUBLIC_URL=${scheme}://${addresses[0].address}:${config.port}`);
+    }
+  }
+}
 
 async function startServer(): Promise<void> {
   await connectMongo();
@@ -30,6 +58,7 @@ async function startServer(): Promise<void> {
     DidarProduct.syncIndexes(),
     DidarLookup.syncIndexes(),
     DidarInvoice.syncIndexes(),
+    DidarDeal.syncIndexes(),
     AppCache.syncIndexes(),
     PurchaseRequest.syncIndexes(),
     Notification.syncIndexes(),
@@ -40,10 +69,10 @@ async function startServer(): Promise<void> {
   startCacheMaintenance();
 
   const app = createApp();
-  const server = app.listen(config.port, () => {
-    console.log(`${config.appName} | ${config.appNameEn}`);
-    console.log(`Server running at http://localhost:${config.port}`);
-  });
+  const tls = config.devHttps ? await createDevTlsCredentials() : null;
+  const server: Server = tls
+    ? https.createServer(tls, app).listen(config.port, config.host, logListenUrls)
+    : app.listen(config.port, config.host, logListenUrls);
   attachNotificationSocket(server);
 
   void ensureMissingCustomerCredentials()

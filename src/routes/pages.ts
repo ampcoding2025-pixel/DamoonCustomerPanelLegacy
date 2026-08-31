@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import asyncHandler from "../middleware/asyncHandler";
-import { requireAuth, requireDeveloper, requireCustomer, redirectIfAuthenticated } from "../middleware/auth";
+import config from "../config";
+import { requireAuth, requireDeveloper, requireCustomer, requireExpert, requireStaff, redirectIfAuthenticated } from "../middleware/auth";
 import { Member, ROLES, serializeMember } from "../models/member";
 import { comparePassword, normalizeMobile, toEnglishDigits } from "../utils/password";
 import { panelStats } from "../utils/panel";
@@ -10,6 +11,7 @@ import { DidarUser } from "../models/didar-user";
 import { DidarCompany } from "../models/didar-company";
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarProduct } from "../models/didar-product";
+import { DidarDeal } from "../models/didar-deal";
 import {
   toDidarView,
   pickDidarRow,
@@ -29,6 +31,7 @@ import {
   COMPANY_GRID_KEYS,
   CUSTOMER_GRID_KEYS,
   PRODUCT_GRID_KEYS,
+  DEAL_GRID_KEYS,
 } from "../utils/didar-view";
 import { hydrateDidarRecord } from "../utils/didar-resolve";
 import { getDeveloperSettings, setRegistrationEnabled, setDidarApiKey, saveSepidarSettings, isRegistrationEnabled } from "../utils/settings";
@@ -52,7 +55,21 @@ import {
   setCustomerPanelAccess,
   verifyCustomerPassword,
 } from "../utils/customer-access";
-import { CUSTOMER_ROLE } from "../types/user";
+import {
+  ensureExpertAccess,
+  expertHasPanelAccess,
+  expertLoginBlockedReason,
+  expertMissingPassword,
+  findExpertsForLogin,
+  markExpertLogin,
+  resetExpertPassword,
+  serializeExpert,
+  updateExpertPassword,
+  verifyExpertPassword,
+} from "../utils/expert-access";
+import { listExpertDeals, getExpertDeal } from "../utils/expert-deals";
+import { loadDealWorkspace, updateDealOrder, issueDealDocument, documentKindFrom } from "../utils/deal-workspace";
+import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { getErrorMessage, HttpError } from "../utils/http-error";
 import {
   AUDIENCE_LABELS,
@@ -84,10 +101,36 @@ import {
   PURCHASE_FILE_MAX_BYTES,
   purchaseFileUpload,
   readPurchaseFile,
+  purchaseAttachmentPublicUrl,
+  type PurchaseAttachment,
 } from "../utils/purchase-files";
+import { resolvePublicBaseUrl } from "../utils/network";
+import { devUrlScheme } from "../utils/dev-tls";
+
+function panelBaseUrl(req: Request): string {
+  return resolvePublicBaseUrl(req, config.publicUrl, config.port, devUrlScheme(config.devHttps));
+}
+
+async function sendPurchaseAttachment(
+  res: Response,
+  requestId: string,
+  file: Pick<PurchaseAttachment, "storedName" | "mime" | "originalName">
+): Promise<void> {
+  const buffer = await readPurchaseFile(requestId, file.storedName);
+  const mime = String(file.mime || "application/octet-stream");
+  const filename = encodeURIComponent(String(file.originalName || "file"));
+  res.setHeader("Content-Type", mime);
+  res.setHeader("Content-Length", String(buffer.length));
+  res.setHeader("Cache-Control", "private, max-age=86400");
+  res.setHeader("Content-Disposition", `${mime.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${filename}`);
+  res.end(buffer);
+}
 
 const router = Router();
-const USERNAME_PATTERN = /^[a-z][a-z0-9._]{2,23}$/;
+
+function loginIdentifier(raw: unknown): string {
+  return toEnglishDigits(String(raw || "")).trim().toLowerCase();
+}
 
 function wantsJson(req: Request): boolean {
   return String(req.headers.accept || "").includes("application/json");
@@ -131,6 +174,21 @@ function finishPurchase(req: Request, res: Response, ok: boolean, message: strin
 
   req.session.flash = { type: ok ? "ok" : "error", message };
   res.redirect("/purchase-requests");
+}
+
+function finishDealAction(req: Request, res: Response, ok: boolean, message: string, redirectTo: string): void {
+  if (wantsJson(req)) {
+    if (ok) {
+      req.session.flash = { type: "ok", message };
+    }
+    req.session.save(() => {
+      res.status(ok ? 200 : 400).json({ ok, message, redirect: ok ? redirectTo : "" });
+    });
+    return;
+  }
+
+  req.session.flash = { type: ok ? "ok" : "error", message };
+  res.redirect(redirectTo);
 }
 
 function sleepMs(ms: number): Promise<void> {
@@ -206,18 +264,13 @@ function bodyString(req: Request, key: string): string {
   return value == null ? "" : String(value);
 }
 
-function normalizeUsername(value: unknown): string {
-  return String(value || "")
-    .trim()
-    .toLowerCase();
-}
 
 function loginPayload(req: Request, extra: Record<string, unknown> = {}) {
   return {
     title: "ورود",
     page: "login",
     loginError: null as string | null,
-    loginValues: { username: "" },
+    loginValues: { email: "" },
     captchaImage: attachCaptcha(req),
     ...extra,
   };
@@ -228,7 +281,7 @@ function registerPayload(req: Request, extra: Record<string, unknown> = {}) {
     title: "ثبت‌نام",
     page: "register",
     registerError: null as string | null,
-    registerValues: { fullName: "", username: "", email: "", mobile: "" },
+    registerValues: { fullName: "", email: "", mobile: "" },
     captchaImage: attachCaptcha(req),
     ...extra,
   };
@@ -253,6 +306,27 @@ async function renderPanel(req: Request, res: Response): Promise<void> {
 
     req.session.user = serializeCustomer(customer);
     res.redirect("/purchase-requests");
+    return;
+  }
+
+  if (sessionUser.role === EXPERT_ROLE) {
+    if (!config.expertPanelEnabled) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    req.session.user = serializeExpert(expert);
+    res.redirect("/expert");
     return;
   }
 
@@ -321,11 +395,10 @@ router.post(
   "/login",
   redirectIfAuthenticated,
   asyncHandler(async (req, res) => {
-    const loginId = toEnglishDigits(bodyValue(req, "username")).trim();
-    const username = loginId.toLowerCase();
+    const loginId = loginIdentifier(bodyValue(req, "email") || bodyValue(req, "username"));
     const password = bodyString(req, "password");
     const captcha = bodyString(req, "captcha");
-    const loginValues = { username: loginId };
+    const loginValues = { email: loginId };
 
     if (isAuthLocked(req)) {
       res.status(429).render(
@@ -357,14 +430,14 @@ router.post(
       res.status(400).render(
         "login",
         loginPayload(req, {
-          loginError: "نام کاربری، موبایل یا شناسه و رمز عبور را وارد کنید.",
+          loginError: "ایمیل یا موبایل و رمز عبور را وارد کنید.",
           loginValues,
         })
       );
       return;
     }
 
-    const member = await Member.findOne({ username }).select("+password");
+    const member = await Member.findOne({ $or: [{ email: loginId }, { username: loginId }] }).select("+password");
 
     if (member) {
       if (!member.isActive) {
@@ -372,7 +445,7 @@ router.post(
         res.status(401).render(
           "login",
           loginPayload(req, {
-            loginError: "نام کاربری یا رمز عبور نادرست است.",
+            loginError: "ایمیل یا رمز عبور نادرست است.",
             loginValues,
           })
         );
@@ -386,7 +459,7 @@ router.post(
         res.status(401).render(
           "login",
           loginPayload(req, {
-            loginError: "نام کاربری یا رمز عبور نادرست است.",
+            loginError: "ایمیل یا رمز عبور نادرست است.",
             loginValues,
           })
         );
@@ -399,6 +472,53 @@ router.post(
 
       req.session.user = serializeMember(member);
       res.redirect("/");
+      return;
+    }
+
+    const experts = await findExpertsForLogin(loginId);
+    let expert: Record<string, unknown> | null = null;
+    for (const candidate of experts) {
+      if (!(await verifyExpertPassword(candidate, password))) {
+        continue;
+      }
+      if (expert) {
+        expert = null;
+        break;
+      }
+      expert = candidate;
+    }
+
+    if (expert) {
+      if (!config.expertPanelEnabled) {
+        registerAuthFailure(req);
+        res.status(403).render(
+          "login",
+          loginPayload(req, {
+            loginError: "پنل کارشناس فعلاً غیرفعال است.",
+            loginValues,
+          })
+        );
+        return;
+      }
+
+      const blocked = expertLoginBlockedReason(expert);
+      if (blocked) {
+        registerAuthFailure(req);
+        res.status(403).render(
+          "login",
+          loginPayload(req, {
+            loginError: blocked,
+            loginValues,
+          })
+        );
+        return;
+      }
+
+      await ensureExpertAccess(expert);
+      clearAuthFailures(req);
+      await markExpertLogin(String(expert._id || ""));
+      req.session.user = serializeExpert(expert);
+      res.redirect("/expert");
       return;
     }
 
@@ -437,10 +557,17 @@ router.post(
     }
 
     registerAuthFailure(req);
+    const needsExpertPassword =
+      config.expertPanelEnabled &&
+      experts.some(
+        (candidate) => !expertLoginBlockedReason(candidate) && expertMissingPassword(candidate)
+      );
     res.status(401).render(
       "login",
       loginPayload(req, {
-        loginError: "نام کاربری یا رمز عبور نادرست است.",
+        loginError: needsExpertPassword
+          ? "رمز پنل کارشناس هنوز ساخته نشده است. از مدیر بخواهید کاربران را سینک کند یا پرونده را در بخش کاربران باز کند."
+          : "ایمیل یا رمز عبور نادرست است.",
         loginValues,
       })
     );
@@ -458,12 +585,11 @@ router.post(
     }
 
     const fullName = bodyString(req, "fullName").trim();
-    const username = normalizeUsername(bodyValue(req, "username"));
     const email = bodyString(req, "email").trim().toLowerCase();
     const mobile = normalizeMobile(bodyValue(req, "mobile"));
     const password = bodyString(req, "password");
     const captcha = bodyString(req, "captcha");
-    const registerValues = { fullName, username, email, mobile };
+    const registerValues = { fullName, email, mobile };
 
     if (!consumeCaptcha(req, captcha)) {
       res.status(400).render(
@@ -476,22 +602,11 @@ router.post(
       return;
     }
 
-    if (!fullName || !username || !email || !mobile || !password) {
+    if (!fullName || !email || !mobile || !password) {
       res.status(400).render(
         "register",
         registerPayload(req, {
           registerError: "همه فیلدهای ثبت‌نام را کامل کنید.",
-          registerValues,
-        })
-      );
-      return;
-    }
-
-    if (!USERNAME_PATTERN.test(username)) {
-      res.status(400).render(
-        "register",
-        registerPayload(req, {
-          registerError: "نام کاربری باید با حرف انگلیسی شروع شود و ۳ تا ۲۴ کاراکتر باشد.",
           registerValues,
         })
       );
@@ -531,14 +646,16 @@ router.post(
       return;
     }
 
-    const exists = await Member.findOne({ $or: [{ mobile }, { email }, { username }] });
-    const customerExists = await DidarCustomer.exists({ username });
+    const exists = await Member.findOne({ $or: [{ mobile }, { email }] });
+    const customerExists = await DidarCustomer.exists({
+      $or: [{ username: email }, { Email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }],
+    });
 
     if (exists || customerExists) {
       res.status(409).render(
         "register",
         registerPayload(req, {
-          registerError: "این نام کاربری، ایمیل یا موبایل قبلاً ثبت شده است.",
+          registerError: "این ایمیل یا موبایل قبلاً ثبت شده است.",
           registerValues,
         })
       );
@@ -547,7 +664,7 @@ router.post(
 
     const member = await Member.create({
       fullName,
-      username,
+      username: email,
       email,
       mobile,
       password,
@@ -678,6 +795,163 @@ router.get(
 );
 
 router.get(
+  "/expert",
+  requireExpert,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    req.session.user = serializeExpert(expert);
+    const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
+    const result = await listExpertDeals(expert, { page });
+
+    res.render("expert", {
+      title: "معاملات من",
+      page: "expert",
+      deals: result.rows,
+      pagination: {
+        page: result.page,
+        perPage: result.perPage,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+      dealStatusLabel,
+      dealStatusClass,
+      faNumber,
+      stats: result.stats,
+    });
+  })
+);
+
+router.get(
+  "/expert/deals/:id",
+  requireExpert,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    req.session.user = serializeExpert(expert);
+    const deal = await getExpertDeal(String(req.params.id || ""), expert);
+    if (!deal) {
+      throw new HttpError("معامله پیدا نشد.", 404);
+    }
+
+    res.render("expert-deal", {
+      title: (deal.didar && deal.didar.title) || "جزئیات معامله",
+      page: "expert",
+      deal,
+      invoiceKindClass,
+      faNumber,
+      canManageDeal: true,
+      dealWorkspace: {
+        roleLabel: "پنل کارشناس",
+        backHref: "/expert",
+        backLabel: "بازگشت به معاملات",
+        catalogUrl: "/staff/catalog",
+        itemsAction: `/expert/deals/${deal.id}/items`,
+        invoiceAction: `/expert/deals/${deal.id}/invoices`,
+      },
+    });
+  })
+);
+
+router.get(
+  "/staff/catalog",
+  requireStaff,
+  asyncHandler(async (req, res) => {
+    const q = toEnglishDigits(String(req.query.q || "")).trim();
+    const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
+    const catalog = await listCatalog(q, page);
+    res.json({ ok: true, ...catalog });
+  })
+);
+
+router.post(
+  "/expert/deals/:id/items",
+  requireExpert,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    const redirectTo = `/expert/deals/${encodeURIComponent(String(req.params.id || ""))}`;
+    if (!sessionUser) {
+      finishDealAction(req, res, false, "وارد حساب شوید.", "/login");
+      return;
+    }
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      finishDealAction(req, res, false, "دسترسی کارشناس معتبر نیست.", "/login");
+      return;
+    }
+    const deal = await getExpertDeal(String(req.params.id || ""), expert);
+    if (!deal) {
+      finishDealAction(req, res, false, "معامله پیدا نشد.", "/expert");
+      return;
+    }
+    try {
+      await updateDealOrder(deal.id, bodyValue(req, "items"));
+      finishDealAction(req, res, true, "اقلام سفارش در دیدار به‌روز شد.", redirectTo);
+    } catch (err) {
+      finishDealAction(req, res, false, getErrorMessage(err, "ویرایش سفارش انجام نشد."), redirectTo);
+    }
+  })
+);
+
+router.post(
+  "/expert/deals/:id/invoices",
+  requireExpert,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    const redirectTo = `/expert/deals/${encodeURIComponent(String(req.params.id || ""))}`;
+    if (!sessionUser) {
+      finishDealAction(req, res, false, "وارد حساب شوید.", "/login");
+      return;
+    }
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      finishDealAction(req, res, false, "دسترسی کارشناس معتبر نیست.", "/login");
+      return;
+    }
+    const deal = await getExpertDeal(String(req.params.id || ""), expert);
+    if (!deal) {
+      finishDealAction(req, res, false, "معامله پیدا نشد.", "/expert");
+      return;
+    }
+    try {
+      const kind = documentKindFrom(bodyValue(req, "kind"));
+      await issueDealDocument(deal.id, kind, expert, {
+        expireDays: Number(bodyValue(req, "expireDays")),
+        note: bodyString(req, "note"),
+        items: bodyValue(req, "items"),
+      });
+      finishDealAction(req, res, true, kind === "invoice" ? "فاکتور در دیدار صادر شد." : "پیش‌فاکتور در دیدار صادر شد.", redirectTo);
+    } catch (err) {
+      finishDealAction(req, res, false, getErrorMessage(err, "صدور سند انجام نشد."), redirectTo);
+    }
+  })
+);
+
+router.get(
   "/purchase-requests",
   requireCustomer,
   asyncHandler(async (req, res) => {
@@ -756,7 +1030,13 @@ router.post(
 
     try {
       const uploaded = Array.isArray(req.files) ? req.files : [];
-      const request = await createPurchaseRequest(customer, bodyValue(req, "items"), bodyString(req, "note"), uploaded);
+      const request = await createPurchaseRequest(
+        customer,
+        bodyValue(req, "items"),
+        bodyString(req, "note"),
+        uploaded,
+        panelBaseUrl(req)
+      );
       recordLiveOrder();
       const productCount = Array.isArray(request.items) ? request.items.length : 0;
       const fileCount = uploaded.length;
@@ -835,6 +1115,30 @@ router.get(
 );
 
 router.get(
+  "/deal-files/:requestId/:fileId/:token",
+  asyncHandler(async (req, res) => {
+    const record = await PurchaseRequest.findById(String(req.params.requestId || "")).lean();
+    if (!record) {
+      throw new HttpError("درخواست پیدا نشد.", 404);
+    }
+
+    const attachments = Array.isArray((record as { attachments?: unknown }).attachments)
+      ? ((record as { attachments: PurchaseAttachment[] }).attachments)
+      : [];
+    const file = attachments.find(
+      (item) =>
+        String(item.id) === String(req.params.fileId || "") &&
+        String(item.token || "") === String(req.params.token || "")
+    );
+    if (!file?.storedName) {
+      throw new HttpError("فایل پیدا نشد.", 404);
+    }
+
+    await sendPurchaseAttachment(res, String(record._id), file);
+  })
+);
+
+router.get(
   "/purchase-requests/:id/files/:fileId",
   requireCustomer,
   asyncHandler(async (req, res) => {
@@ -853,21 +1157,14 @@ router.get(
     }
 
     const attachments = Array.isArray((record as { attachments?: unknown }).attachments)
-      ? ((record as { attachments: Array<{ id?: string; storedName?: string; mime?: string; originalName?: string }> }).attachments)
+      ? ((record as { attachments: PurchaseAttachment[] }).attachments)
       : [];
     const file = attachments.find((item) => String(item.id) === String(req.params.fileId || ""));
     if (!file?.storedName) {
       throw new HttpError("فایل پیدا نشد.", 404);
     }
 
-    const buffer = await readPurchaseFile(String(record._id), file.storedName);
-    const mime = String(file.mime || "application/octet-stream");
-    const filename = encodeURIComponent(String(file.originalName || "file"));
-    res.setHeader("Content-Type", mime);
-    res.setHeader("Content-Length", String(buffer.length));
-    res.setHeader("Cache-Control", "private, max-age=86400");
-    res.setHeader("Content-Disposition", `${mime.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${filename}`);
-    res.end(buffer);
+    await sendPurchaseAttachment(res, String(record._id), file);
   })
 );
 
@@ -898,6 +1195,45 @@ async function renderAccount(req: Request, res: Response, extra: Record<string, 
       accountKind: "customer",
       accountError: extra.accountError || null,
       accountForm: extra.accountForm || resolvedCustomerAccount(customer),
+    });
+    return;
+  }
+
+  if (sessionUser.role === EXPERT_ROLE) {
+    if (!config.expertPanelEnabled) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    const expert = await DidarUser.findById(sessionUser.id).lean();
+    if (!expert || !(await expertHasPanelAccess(String(expert._id || sessionUser.id)))) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    const record = expert as Record<string, unknown>;
+    req.session.user = serializeExpert(expert);
+    res.render("account", {
+      title: "تنظیمات حساب",
+      page: "account",
+      accountKind: "expert",
+      accountError: extra.accountError || null,
+      accountForm: extra.accountForm || {
+        fullName: String(record.DisplayName || record.Email || record.UserName || ""),
+        email: String(record.Email || record.UserName || ""),
+        mobile: String(record.MobilePhone || ""),
+        username: String(record.Email || record.UserName || ""),
+        firstName: "",
+        lastName: "",
+        workPhone: String(record.WorkPhone || ""),
+        city: "",
+        address: "",
+        displayName: String(record.DisplayName || record.UserName || "کارشناس"),
+      },
     });
     return;
   }
@@ -951,6 +1287,12 @@ router.post(
 
     function fail(message: string, accountForm: Record<string, unknown>): void {
       void renderAccount(req, res, { accountForm, accountError: message });
+    }
+
+    if (sessionUser.role === EXPERT_ROLE) {
+      req.session.flash = { type: "ok", message: "مشخصات کارشناس از دیدار خوانده می‌شود." };
+      res.redirect("/account");
+      return;
     }
 
     if (sessionUser.role === CUSTOMER_ROLE) {
@@ -1066,6 +1408,7 @@ router.post(
     member.fullName = fullName;
     member.email = email;
     member.mobile = mobile;
+    member.username = email;
     await member.save();
     req.session.user = serializeMember(member);
     req.session.flash = { type: "ok", message: "مشخصات حساب ذخیره شد." };
@@ -1118,6 +1461,17 @@ router.post(
       return;
     }
 
+    if (sessionUser.role === EXPERT_ROLE) {
+      const ok = await updateExpertPassword(sessionUser.id, currentPassword, newPassword);
+      if (!ok) {
+        fail("رمز فعلی نادرست است.");
+        return;
+      }
+      req.session.flash = { type: "ok", message: "رمز عبور ذخیره شد." };
+      res.redirect("/account");
+      return;
+    }
+
     const member = await Member.findById(sessionUser.id).select("+password");
     if (!member) {
       res.redirect("/login");
@@ -1141,12 +1495,13 @@ router.get(
   "/developer",
   requireDeveloper,
   asyncHandler(async (_req, res) => {
-    const [memberCount, activeCount, developerCount, customerCount, productCount] = await Promise.all([
+    const [memberCount, activeCount, developerCount, customerCount, productCount, dealCount] = await Promise.all([
       Member.countDocuments(),
       Member.countDocuments({ isActive: true }),
       Member.countDocuments({ role: ROLES.DEVELOPER }),
       DidarCustomer.countDocuments(),
       DidarProduct.countDocuments({ source: "didar" }),
+      DidarDeal.countDocuments(),
     ]);
 
     res.render("developer", {
@@ -1158,6 +1513,7 @@ router.get(
         developerCount,
         customerCount,
         productCount,
+        dealCount,
       },
     });
   })
@@ -1206,7 +1562,7 @@ router.get(
     const pageQuery = parseGridPage(req);
     const { rows, total, page, limit } = await pagedDidarFind(
       DidarUser,
-      didarSearchFilter(pageQuery.q, ["DisplayName", "UserName", "Code", "Id"]),
+      didarSearchFilter(pageQuery.q, ["DisplayName", "UserName", "Code", "Email", "Id"]),
       { ...gridProjection(USER_GRID_KEYS), IsOwner: 1, HasPicture: 1, PictureUrl: 1 },
       { DisplayName: 1, UserName: 1, Id: 1 },
       pageQuery
@@ -1241,11 +1597,13 @@ router.get(
     }
 
     const view = await hydrateDidarRecord(toDidarView(record));
+    const access = await ensureExpertAccess(record);
     res.json({
       ok: true,
       title: String(view.DisplayName || view.UserName || "کاربر دیدار"),
-      fields: detailFields(view),
+      fields: detailFields(view).filter((field) => !["password", "passwordHash", "lastPanelLogin"].includes(field.key)),
       profile: didarProfile(view),
+      expertAccess: access,
     });
   })
 );
@@ -1277,6 +1635,28 @@ router.get(
         entityLabel: "کاربر",
       },
     });
+  })
+);
+
+router.post(
+  "/developer/members/data/:id/access",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id || "");
+    const reset = Boolean(bodyValue(req, "resetPassword"));
+    const record = await DidarUser.findOne({ Id: id }).lean();
+    if (!record) {
+      res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+      return;
+    }
+    const access = reset ? await resetExpertPassword(id) : await ensureExpertAccess(record);
+
+    if (!access) {
+      res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+      return;
+    }
+
+    res.json({ ok: true, expertAccess: access });
   })
 );
 
@@ -1583,6 +1963,153 @@ router.get(
 );
 
 router.post("/developer/products/sync", requireDeveloper, didarSyncPost("products", "/developer/products", "سینک محصولات با دیدار انجام نشد."));
+
+router.get(
+  "/developer/deals/data",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const pageQuery = parseGridPage(req);
+    const { rows, total, page, limit } = await pagedDidarFind(
+      DidarDeal,
+      didarSearchFilter(pageQuery.q, ["Title", "Code", "PersonName", "CompanyName", "OwnerName", "Description", "Id"]),
+      gridProjection(DEAL_GRID_KEYS),
+      { RegisterTime: -1, Id: 1 },
+      pageQuery
+    );
+
+    res.json({
+      ok: true,
+      total,
+      page,
+      limit,
+      rows: rows.map((item) => pickDidarRow(toDidarView(item), DEAL_GRID_KEYS)),
+    });
+  })
+);
+
+router.get(
+  "/developer/deals/data/:id",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const record = await DidarDeal.findOne({ Id: String(req.params.id || "") }).lean();
+
+    if (!record) {
+      res.status(404).json({ ok: false, message: "معامله پیدا نشد." });
+      return;
+    }
+
+    const view = await hydrateDidarRecord(toDidarView(record));
+    res.json({
+      ok: true,
+      title: String(view.Title || view.Code || "معامله دیدار"),
+      fields: detailFields(view),
+      profile: didarProfile(view),
+    });
+  })
+);
+
+router.get(
+  "/developer/deals",
+  requireDeveloper,
+  asyncHandler(async (_req, res) => {
+    const [total, settings] = await Promise.all([DidarDeal.countDocuments(), getDeveloperSettings()]);
+
+    res.render("deals", {
+      title: "معاملات",
+      page: "deals",
+      settings,
+      total,
+      gridConfig: {
+        rowsUrl: "/developer/deals/data",
+        detailUrl: "/developer/deals/data/",
+        manageUrl: "/developer/deal/",
+        columns: gridColumns(DEAL_GRID_KEYS),
+        emptyText: "هنوز معامله‌ای سینک نشده",
+        actionLabel: "مدیریت",
+        entityLabel: "معامله",
+      },
+    });
+  })
+);
+
+router.get(
+  "/developer/deals/sync/status",
+  requireDeveloper,
+  (_req, res) => {
+    res.json({ ok: true, ...getDidarSyncProgress("deals") });
+  }
+);
+
+router.post("/developer/deals/sync", requireDeveloper, didarSyncPost("deals", "/developer/deals", "سینک معاملات با دیدار انجام نشد."));
+
+router.get(
+  "/developer/deal/:id",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const deal = await loadDealWorkspace(String(req.params.id || ""));
+    if (!deal) {
+      throw new HttpError("معامله پیدا نشد.", 404);
+    }
+
+    res.render("expert-deal", {
+      title: (deal.didar && deal.didar.title) || "جزئیات معامله",
+      page: "deals",
+      deal,
+      invoiceKindClass,
+      faNumber,
+      canManageDeal: true,
+      dealWorkspace: {
+        roleLabel: "مدیریت",
+        backHref: "/developer/deals",
+        backLabel: "بازگشت به معاملات",
+        catalogUrl: "/staff/catalog",
+        itemsAction: `/developer/deal/${deal.id}/items`,
+        invoiceAction: `/developer/deal/${deal.id}/invoices`,
+      },
+    });
+  })
+);
+
+router.post(
+  "/developer/deal/:id/items",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const redirectTo = `/developer/deal/${encodeURIComponent(String(req.params.id || ""))}`;
+    try {
+      const deal = await loadDealWorkspace(String(req.params.id || ""));
+      if (!deal) {
+        throw new HttpError("معامله پیدا نشد.", 404);
+      }
+      await updateDealOrder(deal.id, bodyValue(req, "items"));
+      finishDealAction(req, res, true, "اقلام سفارش در دیدار به‌روز شد.", redirectTo);
+    } catch (err) {
+      finishDealAction(req, res, false, getErrorMessage(err, "ویرایش سفارش انجام نشد."), redirectTo);
+    }
+  })
+);
+
+router.post(
+  "/developer/deal/:id/invoices",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const redirectTo = `/developer/deal/${encodeURIComponent(String(req.params.id || ""))}`;
+    try {
+      const deal = await loadDealWorkspace(String(req.params.id || ""));
+      if (!deal) {
+        throw new HttpError("معامله پیدا نشد.", 404);
+      }
+      const kind = documentKindFrom(bodyValue(req, "kind"));
+      await issueDealDocument(deal.id, kind, {}, {
+        expireDays: Number(bodyValue(req, "expireDays")),
+        note: bodyString(req, "note"),
+        items: bodyValue(req, "items"),
+      });
+      finishDealAction(req, res, true, kind === "invoice" ? "فاکتور در دیدار صادر شد." : "پیش‌فاکتور در دیدار صادر شد.", redirectTo);
+    } catch (err) {
+      finishDealAction(req, res, false, getErrorMessage(err, "صدور سند انجام نشد."), redirectTo);
+    }
+  })
+);
 
 router.get(
   "/developer/settings",

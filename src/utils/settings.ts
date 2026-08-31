@@ -72,6 +72,8 @@ export async function getDeveloperSettings() {
     didarCustomerLastSyncCount: Number(settings.didarCustomerLastSyncCount) || 0,
     didarProductLastSyncAt: settings.didarProductLastSyncAt || null,
     didarProductLastSyncCount: Number(settings.didarProductLastSyncCount) || 0,
+    didarDealLastSyncAt: settings.didarDealLastSyncAt || null,
+    didarDealLastSyncCount: Number(settings.didarDealLastSyncCount) || 0,
     sepidarApiUrl: resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim()),
     sepidarApiKeySet: sepidar.set,
     sepidarApiKeyMasked: sepidar.masked,
@@ -113,6 +115,14 @@ export async function recordDidarProductSync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarProductLastSyncAt = new Date();
   settings.didarProductLastSyncCount = Number(count) || 0;
+  await settings.save();
+  clearSettingsCache();
+}
+
+export async function recordDidarDealSync(count: number): Promise<void> {
+  const settings = await loadSettings();
+  settings.didarDealLastSyncAt = new Date();
+  settings.didarDealLastSyncCount = Number(count) || 0;
   await settings.save();
   clearSettingsCache();
 }

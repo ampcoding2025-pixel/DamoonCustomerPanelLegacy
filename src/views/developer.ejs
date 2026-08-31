@@ -1,39 +1,43 @@
 <%- include("partials/panel-start") %>
 
 <section>
-  <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+  <div class="page-hero mb-6 flex flex-wrap items-start justify-between gap-3">
     <div>
-      <p class="m-0 text-sm font-medium text-brand">دسترسی محدود</p>
+      <p class="m-0 text-sm font-medium text-white/70">دسترسی محدود</p>
       <h1 class="mt-2 mb-2 text-2xl font-bold">توسعه‌دهنده</h1>
-      <p class="m-0 max-w-[52ch] text-sm leading-6 text-muted">این بخش فقط برای نقش Developer است. اعضا آن را در منو نمی‌بینند و به مسیرهای آن دسترسی ندارند.</p>
+      <p class="m-0 max-w-[52ch] text-sm leading-6 text-white/75">این بخش فقط برای نقش Developer است. اعضا آن را در منو نمی‌بینند و به مسیرهای آن دسترسی ندارند.</p>
     </div>
-    <span class="inline-flex h-9 items-center rounded-full bg-brand-soft px-3 text-xs font-bold text-brand">نقش: Developer</span>
+    <span class="inline-flex h-9 items-center rounded-full bg-white px-3 text-xs font-bold text-brand">نقش: Developer</span>
   </div>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-    <article class="rounded-[28px] bg-white p-5 shadow-sm">
+  <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <article class="club-card p-5">
       <p class="m-0 text-xs text-muted">کل اعضا</p>
-      <p class="mt-2 mb-0 text-2xl font-bold text-[#2563eb]" data-live-stat="members"><%= Number(stats.memberCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="members"><%= Number(stats.memberCount).toLocaleString("fa-IR") %></p>
     </article>
-    <article class="rounded-[28px] bg-white p-5 shadow-sm">
+    <article class="club-card p-5">
       <p class="m-0 text-xs text-muted">حساب فعال</p>
-      <p class="mt-2 mb-0 text-2xl font-bold text-[#16a34a]" data-live-stat="active"><%= Number(stats.activeCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="active"><%= Number(stats.activeCount).toLocaleString("fa-IR") %></p>
     </article>
-    <article class="rounded-[28px] bg-white p-5 shadow-sm">
+    <article class="club-card p-5">
       <p class="m-0 text-xs text-muted">نقش Developer</p>
-      <p class="mt-2 mb-0 text-2xl font-bold text-[#7c3aed]" data-live-stat="developers"><%= Number(stats.developerCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="developers"><%= Number(stats.developerCount).toLocaleString("fa-IR") %></p>
     </article>
-    <article class="rounded-[28px] bg-white p-5 shadow-sm">
+    <article class="club-card p-5">
       <p class="m-0 text-xs text-muted">مشتریان سینک‌شده</p>
-      <p class="mt-2 mb-0 text-2xl font-bold text-[#0891b2]" data-live-stat="customers"><%= Number(stats.customerCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="customers"><%= Number(stats.customerCount).toLocaleString("fa-IR") %></p>
     </article>
-    <article class="rounded-[28px] bg-white p-5 shadow-sm">
+    <article class="club-card p-5">
       <p class="m-0 text-xs text-muted">محصولات سینک‌شده</p>
-      <p class="mt-2 mb-0 text-2xl font-bold text-[#db2777]" data-live-stat="products"><%= Number(stats.productCount).toLocaleString("fa-IR") %></p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="products"><%= Number(stats.productCount).toLocaleString("fa-IR") %></p>
+    </article>
+    <article class="club-card p-5">
+      <p class="m-0 text-xs text-muted">معاملات سینک‌شده</p>
+      <p class="mt-2 mb-0 text-2xl font-bold text-brand"><%= Number(typeof stats.dealCount !== "undefined" ? stats.dealCount : 0).toLocaleString("fa-IR") %></p>
     </article>
   </div>
 
-  <article class="mb-5 rounded-[28px] bg-white p-5 shadow-sm sm:p-6" data-live-metrics>
+  <article class="club-card mb-5 p-5 sm:p-6" data-live-metrics>
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">زنده</p>
@@ -76,36 +80,43 @@
   </article>
 
   <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-    <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/members">
-      <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/members">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "users", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">کاربران</h2>
       <p class="m-0 text-sm leading-6 text-muted">کاربران سینک‌شده از دیدار و حساب‌های محلی باشگاه.</p>
     </a>
-    <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/companies">
-      <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/companies">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "building", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">شرکت‌ها</h2>
       <p class="m-0 text-sm leading-6 text-muted">شرکت‌های سینک‌شده از دیدار، با دکمه سینک در همین صفحه.</p>
     </a>
-    <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/customers">
-      <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/customers">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "bag", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">مشتریان</h2>
       <p class="m-0 text-sm leading-6 text-muted">اشخاص سینک‌شده از دیدار. هر نوبت ۵۰ مورد با فاصله ۵ ثانیه ذخیره یا به‌روز می‌شود.</p>
     </a>
-    <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/products">
-      <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/deals">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
+        <%- include("partials/icon", { name: "chart", className: "size-5" }) %>
+      </span>
+      <h2 class="mt-4 mb-2 text-lg font-bold">معاملات</h2>
+      <p class="m-0 text-sm leading-6 text-muted">همه معاملات دیدار. هر نوبت ۵۰ مورد با فاصله ۵ ثانیه ذخیره یا به‌روز می‌شود.</p>
+    </a>
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/products">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "box", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">محصولات</h2>
       <p class="m-0 text-sm leading-6 text-muted">محصولات سینک‌شده از ERP سپیدار؛ هر نوبت ۵۰۰ مورد با فاصله ۱۵ ثانیه.</p>
     </a>
-    <a class="block rounded-[28px] bg-white p-6 text-inherit no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/settings">
-      <span class="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+    <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/settings">
+      <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "sliders", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">تنظیمات پنل</h2>

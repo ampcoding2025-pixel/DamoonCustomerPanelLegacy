@@ -1,5 +1,6 @@
 import { ROLES } from "../models/member";
-import { CUSTOMER_ROLE, type Role, type SessionUser } from "../types/user";
+import { CUSTOMER_ROLE, EXPERT_ROLE, type Role, type SessionUser } from "../types/user";
+import config from "./index";
 
 export interface NavItem {
   id: string;
@@ -34,6 +35,15 @@ const NAV_ITEMS: NavItem[] = [
     icon: "bag",
     rail: true,
     roles: [CUSTOMER_ROLE],
+  },
+  {
+    id: "expert",
+    path: "/expert",
+    title: "معاملات من",
+    group: "overview",
+    icon: "bag",
+    rail: true,
+    roles: [EXPERT_ROLE],
   },
   {
     id: "developer",
@@ -72,6 +82,15 @@ const NAV_ITEMS: NavItem[] = [
     roles: [ROLES.DEVELOPER],
   },
   {
+    id: "deals",
+    path: "/developer/deals",
+    title: "معاملات",
+    group: "management",
+    icon: "chart",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
     id: "products",
     path: "/developer/products",
     title: "محصولات",
@@ -96,7 +115,7 @@ const NAV_ITEMS: NavItem[] = [
     group: "account",
     icon: "bell",
     rail: false,
-    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE, EXPERT_ROLE],
   },
   {
     id: "account",
@@ -105,7 +124,7 @@ const NAV_ITEMS: NavItem[] = [
     group: "account",
     icon: "gear",
     rail: false,
-    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE],
+    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE, EXPERT_ROLE],
   },
 ];
 
@@ -116,7 +135,7 @@ const NAV_GROUPS: NavGroup[] = [
   { id: "account", label: "حساب" },
 ];
 
-export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "products", "settings"];
+export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "deals", "products", "settings"];
 
 export function initials(fullName?: string | null): string {
   const parts = String(fullName || "")
@@ -139,6 +158,9 @@ export function homePathFor(user?: Pick<SessionUser, "role"> | null): string {
   if (user?.role === CUSTOMER_ROLE) {
     return "/purchase-requests";
   }
+  if (user?.role === EXPERT_ROLE) {
+    return config.expertPanelEnabled ? "/expert" : "/login";
+  }
   return "/";
 }
 
@@ -148,7 +170,12 @@ export function itemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
     return [];
   }
 
-  return NAV_ITEMS.filter((item) => item.roles.includes(role));
+  return NAV_ITEMS.filter((item) => {
+    if (item.id === "expert" && !config.expertPanelEnabled) {
+      return false;
+    }
+    return item.roles.includes(role);
+  });
 }
 
 export function navGroupsFor(user?: Pick<SessionUser, "role"> | null) {

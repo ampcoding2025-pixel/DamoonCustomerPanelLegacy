@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><%= title %> | <%= appNameEn %></title>
+    <%- include("partials/head-icons") %>
     <link rel="stylesheet" href="/css/app.css" />
   </head>
   <body class="relative m-0 min-h-screen bg-brand font-sans text-ink">
@@ -14,10 +15,10 @@
     </a>
 
     <div class="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-2">
-      <section class="grid place-items-center px-6 pt-24 pb-12 lg:bg-white">
-        <form class="w-full max-w-[360px] rounded-2xl bg-white p-6 shadow-xl lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none" method="post" action="/login" dir="rtl" autocomplete="on">
+      <section class="grid place-items-center px-6 pt-24 pb-12 lg:border-l-4 lg:border-brand lg:bg-white">
+        <form class="w-full max-w-[360px] overflow-hidden rounded-2xl border-t-4 border-brand bg-white p-6 shadow-xl lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" method="post" action="/login" dir="rtl" autocomplete="on">
           <h1 class="m-0 text-[42px] leading-tight tracking-tight text-brand">ورود</h1>
-          <p class="mt-2.5 mb-7 text-[15px] text-muted">با نام کاربری، شماره موبایل یا ۸ کاراکتر اول شناسه و رمز عبور وارد شوید.</p>
+          <p class="mt-2.5 mb-7 text-[15px] text-muted"><% if (typeof expertPanelEnabled !== "undefined" && expertPanelEnabled) { %>کارشناسان و اعضای باشگاه با ایمیل، مشتریان با ایمیل یا موبایل وارد می‌شوند.<% } else { %>اعضای باشگاه با ایمیل، مشتریان با ایمیل یا موبایل وارد می‌شوند.<% } %></p>
 
           <% if (loginError) { %>
           <p class="mb-3.5 rounded-lg bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><%= loginError %></p>
@@ -25,23 +26,24 @@
           <p class="mb-3.5 rounded-lg px-3 py-2.5 text-[13px] <%= flash.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800' %>"><%= flash.message %></p>
           <% } %>
 
-          <label class="mb-2 block text-[13px] text-muted" for="username">نام کاربری، موبایل یا شناسه</label>
+          <label class="mb-2 block text-[13px] text-muted" for="email">ایمیل یا موبایل</label>
           <input
-            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans text-ink outline-none focus:border-brand"
-            id="username"
+            class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            id="email"
             type="text"
-            name="username"
+            name="email"
             required
             minlength="3"
-            maxlength="36"
-            value="<%= loginValues.username %>"
-            placeholder="نام کاربری، موبایل یا ۸ کاراکتر اول شناسه"
-            autocomplete="username"
+            maxlength="120"
+            value="<%= loginValues.email %>"
+            placeholder="name@email.com یا 0912xxxxxxx"
+            autocomplete="email"
+            dir="ltr"
           />
 
           <label class="mb-2 block text-[13px] text-muted" for="password">رمز عبور</label>
           <input
-            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans text-ink outline-none focus:border-brand"
+            class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             id="password"
             type="password"
             name="password"
@@ -53,7 +55,7 @@
           <label class="mb-2 block text-[13px] text-muted" for="captcha">کپچا</label>
           <%- include("partials/captcha") %>
           <input
-            class="mb-4 h-12 w-full rounded-lg border border-line bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand"
+            class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             id="captcha"
             type="text"
             name="captcha"

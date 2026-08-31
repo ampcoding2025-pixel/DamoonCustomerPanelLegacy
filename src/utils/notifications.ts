@@ -8,7 +8,7 @@ import {
   type NotificationKind,
 } from "../models/notification";
 import { ROLES } from "../models/member";
-import { CUSTOMER_ROLE, type Role, type SessionUser } from "../types/user";
+import { CUSTOMER_ROLE, EXPERT_ROLE, type Role, type SessionUser } from "../types/user";
 import { emitNotification } from "./notify-bus";
 
 const LIST_LIMIT = 80;
@@ -29,6 +29,7 @@ export const AUDIENCE_LABELS: Record<NotificationAudience, string> = {
   customers: "مشتریان",
   members: "اعضا",
   developers: "توسعه‌دهندگان",
+  experts: "کارشناسان",
 };
 
 export function isNotificationAudience(value: unknown): value is NotificationAudience {
@@ -52,6 +53,10 @@ export function roleCanSee(role: Role, audience: NotificationAudience): boolean 
     return role === ROLES.MEMBER;
   }
 
+  if (audience === "experts") {
+    return role === EXPERT_ROLE;
+  }
+
   return false;
 }
 
@@ -62,6 +67,10 @@ function audienceFilter(role: Role): Record<string, unknown> {
 
   if (role === CUSTOMER_ROLE) {
     return { audience: { $in: ["all", "customers"] } };
+  }
+
+  if (role === EXPERT_ROLE) {
+    return { audience: { $in: ["all", "experts"] } };
   }
 
   return { audience: { $in: ["all", "members"] } };

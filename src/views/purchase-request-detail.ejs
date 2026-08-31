@@ -9,11 +9,11 @@
 <% const displayPrice = Number(didar && didar.price) || Number(live.price) || 0; %>
 
 <section class="space-y-4">
-  <div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="page-hero flex flex-wrap items-start justify-between gap-3">
     <div>
-      <p class="m-0 text-sm font-medium text-brand">سفارش</p>
+      <p class="m-0 text-sm font-medium text-white/70">سفارش</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold"><%= (didar && didar.title) || item.title || "جزئیات معامله" %></h1>
-      <p class="mt-0 mb-0 text-sm text-muted">
+      <p class="mt-0 mb-0 text-sm text-white/75">
         <% if (didar && didar.code) { %>کد معامله <%= didar.code %><% } else if (live.code) { %>کد معامله <%= live.code %><% } %>
         <% if (item.createdAt) { %><% if ((didar && didar.code) || live.code) { %> · <% } %><%= new Date(item.createdAt).toLocaleString("fa-IR") %><% } %>
       </p>
@@ -26,7 +26,7 @@
   <% } %>
 
   <% if (!expert) { %>
-  <article class="overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_12px_32px_rgba(16,35,63,0.06)]">
+  <article class="overflow-hidden rounded-[28px] border border-brand/10 bg-white shadow-[0_12px_32px_rgba(18,50,116,0.08)]">
     <div class="h-1.5 bg-brand"></div>
     <div class="px-6 py-8 text-center">
       <p class="m-0 text-[11px] font-bold text-brand">کارشناس مربوطه</p>
@@ -35,7 +35,7 @@
   </article>
   <% } else { %>
   <% const expertFields = [
-    { label: "نام کاربری", value: expert.username, dir: "ltr" },
+    { label: "ایمیل", value: expert.email || expert.username, dir: "ltr" },
     { label: "کد کارشناس", value: expert.code, dir: "rtl" },
     { label: "موبایل", value: expert.mobile, dir: "ltr" },
     { label: "تلفن", value: expert.phone, dir: "ltr" },
@@ -44,7 +44,7 @@
     { label: "شرکت", value: expert.companyName, dir: "rtl" },
     { label: "شهر", value: expert.city, dir: "rtl" },
   ].filter((field) => field.value); %>
-  <article class="overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_12px_32px_rgba(16,35,63,0.06)]">
+  <article class="overflow-hidden rounded-[28px] border border-brand/10 bg-white shadow-[0_12px_32px_rgba(18,50,116,0.08)]">
     <div class="h-1.5 bg-brand"></div>
     <div class="bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-5 py-5 text-white sm:px-6">
       <p class="m-0 text-[11px] font-bold tracking-wide text-white/70">کارشناس مربوطه</p>
@@ -105,8 +105,8 @@
   </article>
   <% } %>
 
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-4 text-lg font-bold">اقلام</h2>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-4 text-lg font-bold text-brand">اقلام</h2>
     <% if (!didarItems.length) { %>
     <p class="m-0 text-sm text-muted">آیتمی برای این معامله ثبت نشده است.</p>
     <% } else { %>
@@ -122,23 +122,23 @@
           </p>
         </div>
         <% if (Number(line.total) || Number(line.unitPrice)) { %>
-        <p class="m-0 text-sm font-semibold"><%= faNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
+        <p class="m-0 text-sm font-semibold text-brand"><%= faNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
         <% } %>
       </div>
       <% }) %>
     </div>
     <% if (displayPrice) { %>
-    <p class="mt-4 mb-0 text-sm font-bold">مبلغ نهایی معامله: <%= faNumber(displayPrice) %> تومان</p>
+    <p class="mt-4 mb-0 text-sm font-bold text-brand">مبلغ نهایی معامله: <%= faNumber(displayPrice) %> تومان</p>
     <% } %>
     <% } %>
   </article>
 
   <% const invoices = Array.isArray(item.invoices) ? item.invoices : []; %>
   <div>
-    <h2 class="mt-0 mb-1 text-lg font-bold">فاکتور و پیش‌فاکتور</h2>
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">فاکتور و پیش‌فاکتور</h2>
     <p class="mt-0 mb-4 text-sm text-muted">اسناد مالی معامله از دیدار خوانده می‌شود.</p>
     <% if (!invoices.length) { %>
-    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+    <article class="club-card p-6">
       <p class="m-0 text-sm text-muted">فاکتور یا پیش‌فاکتوری برای این معامله در دیدار ثبت نشده است.</p>
     </article>
     <% } else { %>
@@ -151,22 +151,22 @@
   </div>
 
   <% if (didar && didar.description) { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-2 text-lg font-bold">توضیحات دیدار</h2>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-2 text-lg font-bold text-brand">توضیحات دیدار</h2>
     <p class="mt-0 mb-0 whitespace-pre-wrap text-sm leading-6 text-ink/80"><%= didar.description %></p>
   </article>
   <% } %>
 
   <% if (item.note) { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-2 text-lg font-bold">یادداشت مشتری</h2>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-2 text-lg font-bold text-brand">یادداشت مشتری</h2>
     <p class="mt-0 mb-0 text-sm leading-6 text-ink/80"><%= item.note %></p>
   </article>
   <% } %>
 
   <% if (files.length) { %>
-  <article class="rounded-[28px] bg-white p-6 shadow-sm">
-    <h2 class="mt-0 mb-4 text-lg font-bold">پیوست‌ها</h2>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-4 text-lg font-bold text-brand">پیوست‌ها</h2>
     <div class="flex flex-wrap gap-3">
       <% files.forEach((file) => { %>
       <% const href = "/purchase-requests/" + item._id + "/files/" + file.id; %>

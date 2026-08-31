@@ -9,14 +9,14 @@
 %>
 
 <section>
-  <div class="mb-6">
-    <p class="m-0 text-sm font-medium text-brand">توسعه‌دهنده</p>
+  <div class="page-hero mb-6">
+    <p class="m-0 text-sm font-medium text-white/70">توسعه‌دهنده</p>
     <h1 class="mt-2 mb-2 text-2xl font-bold">تنظیمات پنل</h1>
-    <p class="m-0 max-w-[54ch] text-sm leading-6 text-muted">هر بلوک مربوط به یک سامانه است. رمز عبور حساب را از <a class="font-semibold text-brand no-underline" href="/account">پروفایل کاربری</a> تغییر دهید.</p>
+    <p class="m-0 max-w-[54ch] text-sm leading-6 text-white/75">هر بلوک مربوط به یک سامانه است. رمز عبور حساب را از <a class="font-semibold text-white no-underline underline-offset-2 hover:underline" href="/account">پروفایل کاربری</a> تغییر دهید.</p>
   </div>
 
   <div class="space-y-4">
-    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+    <article class="club-card p-6">
       <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">باشگاه</p>
       <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
@@ -41,16 +41,16 @@
       </p>
     </article>
 
-    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+    <article class="club-card p-6">
       <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">دیدار</p>
       <h2 class="mt-2 mb-1 text-lg font-bold">اتصال و سینک CRM</h2>
-      <p class="mt-0 mb-5 text-sm leading-6 text-muted">کلید API و آخرین وضعیت سینک کاربران، شرکت‌ها، مشتریان و محصولات در همین بلوک است. مقدار کامل کلید نمایش داده نمی‌شود.</p>
+      <p class="mt-0 mb-5 text-sm leading-6 text-muted">کلید API و آخرین وضعیت سینک کاربران، شرکت‌ها، مشتریان، معاملات و محصولات در همین بلوک است. مقدار کامل کلید نمایش داده نمی‌شود.</p>
 
       <form class="flex flex-col gap-4 md:flex-row md:items-end" method="post" action="/developer/settings/didar" autocomplete="off">
         <div class="min-w-0 flex-1">
           <label class="mb-2 block text-[13px] text-muted" for="didarApiKey">کلید API دیدار</label>
           <input
-            class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand"
+            class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             id="didarApiKey"
             type="password"
             name="didarApiKey"
@@ -88,6 +88,10 @@
           <p class="m-0 text-sm font-bold">مشتریان</p>
           <p class="mt-1 mb-0 text-xs text-muted"><%= syncLine(settings.didarCustomerLastSyncAt, settings.didarCustomerLastSyncCount, "هنوز سینک نشده") %></p>
         </a>
+        <a class="block rounded-2xl bg-paper px-4 py-3 text-inherit no-underline hover:bg-brand-soft" href="/developer/deals">
+          <p class="m-0 text-sm font-bold">معاملات</p>
+          <p class="mt-1 mb-0 text-xs text-muted"><%= syncLine(settings.didarDealLastSyncAt, settings.didarDealLastSyncCount, "هنوز سینک نشده") %></p>
+        </a>
         <a class="block rounded-2xl bg-paper px-4 py-3 text-inherit no-underline hover:bg-brand-soft" href="/developer/products">
           <p class="m-0 text-sm font-bold">محصولات</p>
           <p class="mt-1 mb-0 text-xs text-muted"><%= syncLine(settings.didarProductLastSyncAt, settings.didarProductLastSyncCount, "هنوز سینک نشده") %></p>
@@ -96,7 +100,7 @@
       <p class="mt-4 mb-0 text-xs text-muted">سینک هر فهرست از صفحه همان بخش در منوی مدیریت انجام می‌شود.</p>
     </article>
 
-    <article class="rounded-[28px] bg-white p-6 shadow-sm">
+    <article class="club-card p-6">
       <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">سپیدار</p>
       <h2 class="mt-2 mb-1 text-lg font-bold">اتصال ERP سپیدار</h2>
       <p class="mt-0 mb-5 text-sm leading-6 text-muted">اتصال به API سپیدار برای یکپارچگی مالی. توکن و رمز کامل نمایش داده نمی‌شوند.</p>
@@ -104,7 +108,7 @@
         <div>
           <label class="mb-2 block text-[13px] text-muted" for="sepidarApiUrl">آدرس پایه سپیدار</label>
           <input
-            class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand"
+            class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             id="sepidarApiUrl"
             type="url"
             name="sepidarApiUrl"
@@ -118,7 +122,7 @@
           <div class="min-w-0 flex-1">
             <label class="mb-2 block text-[13px] text-muted" for="sepidarApiKey">توکن (هدر Token)</label>
             <input
-              class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand"
+              class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               id="sepidarApiKey"
               type="password"
               name="sepidarApiKey"
@@ -137,7 +141,7 @@
           <div class="min-w-0 flex-1">
             <label class="mb-2 block text-[13px] text-muted" for="sepidarApiPassword">رمز عبور (هدر password)</label>
             <input
-              class="h-12 w-full rounded-xl border border-line bg-paper px-3.5 outline-none focus:border-brand"
+              class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               id="sepidarApiPassword"
               type="password"
               name="sepidarApiPassword"

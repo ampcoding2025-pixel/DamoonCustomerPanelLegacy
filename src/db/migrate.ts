@@ -78,4 +78,32 @@ export async function migrateDidarCollections(): Promise<void> {
   );
 
   await db.collection("members").updateMany({}, { $unset: { points: 1, level: 1 } });
+
+  const customers = db.collection("customers");
+  const cursor = customers.find({
+    Email: { $exists: true, $nin: ["", null] },
+  });
+
+  for await (const doc of cursor) {
+    const email = String(doc.Email || "").trim().toLowerCase();
+    const current = String(doc.username || "").trim().toLowerCase();
+    if (!email.includes("@") || current === email) {
+      continue;
+    }
+
+    const taken = await customers.findOne({
+      username: email,
+      _id: { $ne: doc._id },
+    });
+    if (taken) {
+      continue;
+    }
+
+    await customers.updateOne({ _id: doc._id }, { $set: { username: email } });
+  }
+
+  await db.collection("members").updateMany(
+    { email: { $exists: true, $nin: ["", null] } },
+    [{ $set: { username: { $toLower: "$email" } } }]
+  );
 }
