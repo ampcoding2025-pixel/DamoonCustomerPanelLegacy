@@ -22,6 +22,11 @@ const PurchaseRequestSchema = new mongoose.Schema(
     status: { type: String, default: "Pending" },
     pipelineStageTitle: { type: String, default: "" },
     statusSyncedAt: { type: Date, default: null },
+    baleNotifiedAt: { type: Date, default: null },
+    customerRating: { type: Number, default: null, min: 1, max: 5 },
+    customerReview: { type: String, default: "" },
+    customerReviewAt: { type: Date, default: null },
+    didarReviewActivityId: { type: String, default: "" },
     items: { type: [PurchaseItemSchema], default: [] },
     attachments: {
       type: [

@@ -34,6 +34,17 @@ export function primaryLanAddress(): string {
   return listLanAddresses()[0]?.address || "";
 }
 
+export function requestPublicScheme(req: Pick<Request, "protocol" | "get">): "http" | "https" {
+  const forwarded = req.get("x-forwarded-proto");
+  if (forwarded) {
+    const proto = forwarded.split(",")[0]?.trim().toLowerCase();
+    if (proto === "https" || proto === "http") {
+      return proto;
+    }
+  }
+  return req.protocol === "https" ? "https" : "http";
+}
+
 export function resolvePublicBaseUrl(
   req: Pick<Request, "protocol" | "get"> | undefined,
   publicUrl: string,
@@ -47,7 +58,7 @@ export function resolvePublicBaseUrl(
   if (req) {
     const host = req.get("host");
     if (host) {
-      return `${req.protocol}://${host}`;
+      return `${requestPublicScheme(req)}://${host}`;
     }
   }
   const lan = listLanAddresses()[0]?.address;

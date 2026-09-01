@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import config from "./config";
 import pageRoutes from "./routes/pages";
 import apiRoutes from "./routes/api";
+import webhookRoutes from "./routes/webhooks";
 import { exposeUser } from "./middleware/auth";
 import { formatDidarValue } from "./utils/didar-view";
 import { resolvePublicBaseUrl } from "./utils/network";
@@ -24,7 +25,7 @@ export default function createApp(): Express {
 
   app.set("view engine", "ejs");
   app.set("views", path.join(__dirname, "views"));
-  app.set("trust proxy", config.isProduction);
+  app.set("trust proxy", config.trustProxy);
   app.locals.appName = config.appName;
   app.locals.appNameEn = config.appNameEn;
   app.locals.formatDidarValue = formatDidarValue;
@@ -77,6 +78,7 @@ export default function createApp(): Express {
   );
   app.use(exposeUser);
 
+  app.use(webhookRoutes);
   app.use("/", pageRoutes);
   app.use("/api", apiRoutes);
 

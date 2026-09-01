@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { PanelSettings, SETTINGS_KEY, type PanelSettingsDocument } from "../models/settings";
 
 export const DEFAULT_SEPIDAR_API_URL = "http://93.118.163.238:6985";
@@ -17,7 +18,7 @@ async function loadSettings(): Promise<PanelSettingsDocument> {
   }
 
   let doc = await PanelSettings.findOne({ key: SETTINGS_KEY }).select(
-    "+didarApiKey +sepidarApiKey +sepidarApiPassword +sepidarUserToken"
+    "+didarApiKey +sepidarApiKey +sepidarApiPassword +sepidarUserToken +baleBotToken +baleWebhookSecret"
   );
 
   if (!doc) {
@@ -59,6 +60,7 @@ export async function getDeveloperSettings() {
   const didar = maskSecret(settings.didarApiKey);
   const sepidar = maskSecret(settings.sepidarApiKey);
   const sepidarPassword = maskSecret(settings.sepidarApiPassword || settings.sepidarUserToken);
+  const bale = maskSecret(settings.baleBotToken);
 
   return {
     registrationEnabled: settings.registrationEnabled !== false,
@@ -79,6 +81,8 @@ export async function getDeveloperSettings() {
     sepidarApiKeyMasked: sepidar.masked,
     sepidarApiPasswordSet: sepidarPassword.set,
     sepidarApiPasswordMasked: sepidarPassword.masked,
+    baleBotTokenSet: bale.set,
+    baleBotTokenMasked: bale.masked,
   };
 }
 
@@ -244,4 +248,70 @@ export async function saveSepidarSettings(input: {
 export async function isRegistrationEnabled(): Promise<boolean> {
   const settings = await getPublicSettings();
   return settings.registrationEnabled;
+}
+
+export async function getBaleBotToken(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.baleBotToken || "").trim();
+}
+
+export async function setBaleBotToken(value: string) {
+  const settings = await loadSettings();
+  settings.baleBotToken = String(value || "").trim();
+  if (!settings.baleBotToken) {
+    settings.baleUpdateOffset = 0;
+    settings.baleWebhookSecret = "";
+  }
+  await settings.save();
+  clearSettingsCache();
+  return maskSecret(settings.baleBotToken);
+}
+
+export async function getBaleUpdateOffset(): Promise<number> {
+  const settings = await loadSettings();
+  return Number(settings.baleUpdateOffset) || 0;
+}
+
+export async function setBaleUpdateOffset(value: number): Promise<void> {
+  const settings = await loadSettings();
+  settings.baleUpdateOffset = Math.max(0, Number(value) || 0);
+  await settings.save();
+  clearSettingsCache();
+}
+
+export async function getBaleSupportChatId(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.baleSupportChatId || "").trim();
+}
+
+export async function setBaleSupportChatId(value: string): Promise<string> {
+  const settings = await loadSettings();
+  settings.baleSupportChatId = String(value || "").trim().slice(0, 64);
+  await settings.save();
+  clearSettingsCache();
+  return settings.baleSupportChatId;
+}
+
+export async function getBaleWebhookSecret(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.baleWebhookSecret || "").trim();
+}
+
+export async function ensureBaleWebhookSecret(): Promise<string> {
+  const settings = await loadSettings();
+  let secret = String(settings.baleWebhookSecret || "").trim();
+  if (!secret) {
+    secret = crypto.randomBytes(24).toString("hex");
+    settings.baleWebhookSecret = secret;
+    await settings.save();
+    clearSettingsCache();
+  }
+  return secret;
+}
+
+export async function clearBaleWebhookSecret(): Promise<void> {
+  const settings = await loadSettings();
+  settings.baleWebhookSecret = "";
+  await settings.save();
+  clearSettingsCache();
 }

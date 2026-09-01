@@ -21,6 +21,10 @@ const PanelSettingsSchema = new mongoose.Schema(
     sepidarApiKey: { type: String, trim: true, default: "", select: false },
     sepidarApiPassword: { type: String, trim: true, default: "", select: false },
     sepidarUserToken: { type: String, trim: true, default: "", select: false },
+    baleBotToken: { type: String, trim: true, default: "", select: false },
+    baleSupportChatId: { type: String, trim: true, default: "" },
+    baleWebhookSecret: { type: String, trim: true, default: "", select: false },
+    baleUpdateOffset: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true, collection: "panel_settings" }
 );

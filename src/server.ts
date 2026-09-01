@@ -18,10 +18,13 @@ import { DidarDeal } from "./models/didar-deal";
 import { AppCache } from "./models/app-cache";
 import { PurchaseRequest } from "./models/purchase-request";
 import { Notification, NotificationRead } from "./models/notification";
+import { BaleMessage } from "./models/bale-message";
+import { BaleUser } from "./models/bale-user";
 import { attachNotificationSocket } from "./utils/realtime";
 import { startCacheMaintenance } from "./utils/cache";
 import { listLanAddresses } from "./utils/network";
 import { createDevTlsCredentials, devUrlScheme } from "./utils/dev-tls";
+import { ensureBaleWebhookRegistered } from "./utils/bale";
 
 function logListenUrls(): void {
   const scheme = devUrlScheme(config.devHttps);
@@ -63,6 +66,8 @@ async function startServer(): Promise<void> {
     PurchaseRequest.syncIndexes(),
     Notification.syncIndexes(),
     NotificationRead.syncIndexes(),
+    BaleMessage.syncIndexes(),
+    BaleUser.syncIndexes(),
   ]);
   await seedDeveloper();
   await seedPanelSettings();
@@ -74,6 +79,20 @@ async function startServer(): Promise<void> {
     ? https.createServer(tls, app).listen(config.port, config.host, logListenUrls)
     : app.listen(config.port, config.host, logListenUrls);
   attachNotificationSocket(server);
+
+  void ensureBaleWebhookRegistered(config.publicUrl)
+    .then((url) => {
+      if (url) {
+        console.log(`Bale webhook: ${url}`);
+      } else if (config.publicUrl) {
+        console.log("Bale webhook registration skipped (bot token not configured).");
+      } else {
+        console.warn("Bale webhook: set PUBLIC_URL to receive Bale messages via webhook.");
+      }
+    })
+    .catch((err) => {
+      console.error("Bale webhook registration failed:", err);
+    });
 
   void ensureMissingCustomerCredentials()
     .then((count) => {

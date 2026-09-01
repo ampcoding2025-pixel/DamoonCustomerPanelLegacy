@@ -1,4 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
+import mongoose from "mongoose";
 import asyncHandler from "../middleware/asyncHandler";
 import config from "../config";
 import { requireAuth, requireDeveloper, requireCustomer, requireExpert, requireStaff, redirectIfAuthenticated } from "../middleware/auth";
@@ -34,7 +35,8 @@ import {
   DEAL_GRID_KEYS,
 } from "../utils/didar-view";
 import { hydrateDidarRecord } from "../utils/didar-resolve";
-import { getDeveloperSettings, setRegistrationEnabled, setDidarApiKey, saveSepidarSettings, isRegistrationEnabled } from "../utils/settings";
+import { getDeveloperSettings, setRegistrationEnabled, setDidarApiKey, setBaleBotToken, setBaleSupportChatId, getBaleSupportChatId, saveSepidarSettings, isRegistrationEnabled } from "../utils/settings";
+import { BaleSendError, isBaleConfigured, listBaleMessagesPaged, listBaleUsersPaged, parseBaleMessageQuery, parseBaleUserQuery, sendBaleMessage, syncBaleMessenger, getBaleWebhookStatus, registerBaleWebhook, deleteBaleWebhook, verifyBaleBotToken } from "../utils/bale";
 import {
   attachCaptcha,
   consumeCaptcha,
@@ -57,20 +59,24 @@ import {
 } from "../utils/customer-access";
 import {
   ensureExpertAccess,
+  expertBaleChatId,
   expertHasPanelAccess,
   expertLoginBlockedReason,
   expertMissingPassword,
   findExpertsForLogin,
+  findDidarUserByPanelId,
   markExpertLogin,
+  normalizeBaleChatId,
   resetExpertPassword,
   serializeExpert,
+  setExpertBaleChatId,
   updateExpertPassword,
   verifyExpertPassword,
 } from "../utils/expert-access";
 import { listExpertDeals, getExpertDeal } from "../utils/expert-deals";
 import { loadDealWorkspace, updateDealOrder, issueDealDocument, documentKindFrom } from "../utils/deal-workspace";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
-import { getErrorMessage, HttpError } from "../utils/http-error";
+import { getErrorMessage, getErrorStatus, HttpError } from "../utils/http-error";
 import {
   AUDIENCE_LABELS,
   createNotification,
@@ -86,9 +92,13 @@ import {
   loadPanelCustomer,
   listCatalog,
   listPurchaseRequests,
+  listPurchaseHistoryForCustomer,
+  listPurchaseHistoryPageForCustomer,
   createPurchaseRequest,
   getPurchaseRequest,
+  getPurchaseRequestByDealId,
   getDealOwnerPicturePath,
+  submitCustomerPurchaseReview,
   dealStatusLabel,
   dealStatusClass,
   faNumber,
@@ -148,7 +158,7 @@ function acceptPurchaseFiles(req: Request, res: Response, next: NextFunction): v
       code === "LIMIT_FILE_SIZE"
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
-          ? `حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`
+          ? "فقط یک فایل می‌توانید پیوست کنید."
           : getErrorMessage(err, "آپلود فایل انجام نشد.");
 
     if (wantsJson(req)) {
@@ -161,13 +171,13 @@ function acceptPurchaseFiles(req: Request, res: Response, next: NextFunction): v
   });
 }
 
-function finishPurchase(req: Request, res: Response, ok: boolean, message: string): void {
+function finishPurchase(req: Request, res: Response, ok: boolean, message: string, extra: Record<string, unknown> = {}): void {
   if (wantsJson(req)) {
     if (ok) {
       req.session.flash = { type: "ok", message };
     }
     req.session.save(() => {
-      res.status(ok ? 200 : 400).json({ ok, message, redirect: ok ? "/purchase-requests" : "" });
+      res.status(ok ? 200 : 400).json({ ok, message, redirect: ok ? "/purchase-requests" : "", ...extra });
     });
     return;
   }
@@ -970,9 +980,9 @@ router.get(
     }
 
     req.session.user = serializeCustomer(customer);
-    const [catalog, requests] = await Promise.all([
+    const [catalog, history] = await Promise.all([
       listCatalog("", 1),
-      listPurchaseRequests(sessionUser.id, String(customer.Id || "")),
+      listPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1),
     ]);
 
     res.render("purchase-requests", {
@@ -982,11 +992,37 @@ router.get(
       catalogTotal: catalog.total,
       catalogDone: catalog.done,
       customerId: sessionUser.id,
-      requests,
+      requests: history.requests,
+      historyTotal: history.total,
+      historyPage: history.page,
+      historyPageCount: history.pageCount,
+      captchaImage: attachCaptcha(req),
       dealStatusLabel,
       dealStatusClass,
       faNumber,
     });
+  })
+);
+
+router.get(
+  "/purchase-requests/history",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      return;
+    }
+
+    const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
+    const history = await listPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), page);
+    res.json({ ok: true, ...history, syncedAt: new Date().toISOString() });
   })
 );
 
@@ -1029,6 +1065,20 @@ router.post(
     }
 
     try {
+      const captcha = bodyString(req, "captcha");
+      if (!consumeCaptcha(req, captcha)) {
+        const captchaImage = attachCaptcha(req);
+        if (wantsJson(req)) {
+          req.session.save(() => {
+            res.status(400).json({ ok: false, message: "کپچا درست نیست.", captchaImage });
+          });
+          return;
+        }
+        req.session.flash = { type: "error", message: "کپچا درست نیست." };
+        res.redirect("/purchase-requests");
+        return;
+      }
+
       const uploaded = Array.isArray(req.files) ? req.files : [];
       const request = await createPurchaseRequest(
         customer,
@@ -1048,10 +1098,134 @@ router.post(
         createdById: sessionUser.id,
         createdByName: sessionUser.fullName,
       }).catch(() => undefined);
-      finishPurchase(req, res, true, "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید.");
+      const history = await listPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1);
+      finishPurchase(req, res, true, "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید.", history);
     } catch (err) {
-      finishPurchase(req, res, false, getErrorMessage(err, "ثبت درخواست خرید انجام نشد."));
+      const captchaImage = attachCaptcha(req);
+      const message = getErrorMessage(err, "ثبت درخواست خرید انجام نشد.");
+      if (wantsJson(req)) {
+        req.session.save(() => {
+          res.status(400).json({ ok: false, message, captchaImage });
+        });
+        return;
+      }
+      req.session.flash = { type: "error", message };
+      res.redirect("/purchase-requests");
     }
+  })
+);
+
+router.post(
+  "/purchase-requests/deals/:dealId/review",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.status(401).json({ ok: false, message: "لطفاً وارد شوید." });
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+      return;
+    }
+
+    const rating = Number(toEnglishDigits(String(req.body?.rating ?? "")));
+    const review = String(req.body?.review ?? "");
+    try {
+      const result = await submitCustomerPurchaseReview(
+        sessionUser.id,
+        String(customer.Id || ""),
+        String(sessionUser.fullName || customer.DisplayName || ""),
+        { dealId: String(req.params.dealId || "") },
+        rating,
+        review
+      );
+      res.json({ ok: true, message: "امتیاز شما ثبت شد و در دیدار برای تیم فروش نمایش داده می‌شود.", ...result });
+    } catch (err) {
+      res.status(getErrorStatus(err)).json({ ok: false, message: getErrorMessage(err) });
+    }
+  })
+);
+
+router.post(
+  "/purchase-requests/:id/review",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.status(401).json({ ok: false, message: "لطفاً وارد شوید." });
+      return;
+    }
+
+    const id = String(req.params.id || "");
+    if (!mongoose.isValidObjectId(id)) {
+      res.status(400).json({ ok: false, message: "درخواست نامعتبر است." });
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+      return;
+    }
+
+    const rating = Number(toEnglishDigits(String(req.body?.rating ?? "")));
+    const review = String(req.body?.review ?? "");
+    try {
+      const result = await submitCustomerPurchaseReview(
+        sessionUser.id,
+        String(customer.Id || ""),
+        String(sessionUser.fullName || customer.DisplayName || ""),
+        { requestId: id },
+        rating,
+        review
+      );
+      res.json({ ok: true, message: "امتیاز شما ثبت شد و در دیدار برای تیم فروش نمایش داده می‌شود.", ...result });
+    } catch (err) {
+      res.status(getErrorStatus(err)).json({ ok: false, message: getErrorMessage(err) });
+    }
+  })
+);
+
+router.get(
+  "/purchase-requests/deals/:dealId",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const sessionUser = req.session.user;
+    if (!sessionUser) {
+      res.redirect("/login");
+      return;
+    }
+
+    const customer = await loadPanelCustomer(sessionUser.id);
+    if (!customer) {
+      req.session.destroy(() => {
+        res.redirect("/login");
+      });
+      return;
+    }
+
+    req.session.user = serializeCustomer(customer);
+    const request = await getPurchaseRequestByDealId(
+      String(req.params.dealId || ""),
+      sessionUser.id,
+      String(customer.Id || "")
+    );
+    if (!request) {
+      throw new HttpError("معامله پیدا نشد.", 404);
+    }
+
+    res.render("purchase-request-detail", {
+      title: String(request.title || "جزئیات معامله"),
+      page: "purchase-requests",
+      request,
+      dealStatusLabel,
+      dealStatusClass,
+      invoiceKindClass,
+      faNumber,
+    });
   })
 );
 
@@ -1589,21 +1763,59 @@ router.get(
   "/developer/members/data/:id",
   requireDeveloper,
   asyncHandler(async (req, res) => {
-    const record = await DidarUser.findOne({ Id: String(req.params.id || "") }).lean();
+    const record = await findDidarUserByPanelId(String(req.params.id || ""));
 
     if (!record) {
       res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
       return;
     }
 
-    const view = await hydrateDidarRecord(toDidarView(record));
-    const access = await ensureExpertAccess(record);
+    const lean = record.toObject();
+    const view = await hydrateDidarRecord(toDidarView(lean));
+    const access = await ensureExpertAccess(lean);
     res.json({
       ok: true,
       title: String(view.DisplayName || view.UserName || "کاربر دیدار"),
-      fields: detailFields(view).filter((field) => !["password", "passwordHash", "lastPanelLogin"].includes(field.key)),
+      fields: detailFields(view).filter(
+        (field) => !["password", "passwordHash", "lastPanelLogin", "baleChatId"].includes(field.key)
+      ),
       profile: didarProfile(view),
       expertAccess: access,
+      baleChatId: expertBaleChatId(lean),
+    });
+  })
+);
+
+router.post(
+  "/developer/members/data/:id/bale",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id || "");
+    const record = await findDidarUserByPanelId(id);
+    if (!record) {
+      res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+      return;
+    }
+
+    if (!req.body || typeof req.body !== "object" || !("baleChatId" in req.body)) {
+      res.status(400).json({ ok: false, message: "مقدار آیدی بله ارسال نشد." });
+      return;
+    }
+
+    const raw = normalizeBaleChatId(bodyString(req, "baleChatId"));
+    if (raw && !/^-?\d+$/.test(raw) && !/^@[A-Za-z0-9_]{3,32}$/.test(raw)) {
+      res.status(400).json({
+        ok: false,
+        message: "آیدی بله باید عددی (chat_id) یا نام کاربری کانال با @ باشد.",
+      });
+      return;
+    }
+
+    const baleChatId = await setExpertBaleChatId(id, raw);
+    res.json({
+      ok: true,
+      baleChatId,
+      message: baleChatId ? "آیدی بله ذخیره شد." : "آیدی بله پاک شد.",
     });
   })
 );
@@ -2111,6 +2323,244 @@ router.post(
   })
 );
 
+async function requireBaleConfigured(req: Request, res: Response, next: NextFunction): Promise<void> {
+  if (!(await isBaleConfigured())) {
+    const message = "ابتدا توکن ربات بله را در تنظیمات پنل ذخیره کنید.";
+    if (wantsJson(req)) {
+      res.status(403).json({ ok: false, message });
+      return;
+    }
+    req.session.flash = { type: "error", message };
+    res.redirect("/developer/settings");
+    return;
+  }
+
+  next();
+}
+
+router.get(
+  "/developer/bale-messenger/users",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const query = parseBaleUserQuery({
+      q: req.query.q,
+      phone: req.query.phone,
+      chatId: req.query.chatId,
+      step: req.query.step,
+      page: req.query.usersPage ?? req.query.page,
+      limit: req.query.usersLimit ?? req.query.limit,
+    });
+    res.json({ ok: true, ...(await listBaleUsersPaged(query)) });
+  })
+);
+
+router.get(
+  "/developer/bale-messenger/messages",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const query = parseBaleMessageQuery({
+      direction: req.query.direction,
+      status: req.query.status,
+      chatId: req.query.chatId,
+      q: req.query.q,
+      hideCommands: req.query.hideCommands ?? "1",
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+    res.json({ ok: true, ...(await listBaleMessagesPaged(query)) });
+  })
+);
+
+router.get(
+  "/developer/bale-messenger",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const query = parseBaleMessageQuery({
+      direction: req.query.direction,
+      status: req.query.status,
+      chatId: req.query.chatId,
+      q: req.query.q,
+      hideCommands: req.query.hideCommands ?? "1",
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+    const history = await listBaleMessagesPaged(query);
+    const usersQuery = parseBaleUserQuery({
+      page: req.query.usersPage,
+      limit: req.query.usersLimit,
+    });
+    const users = await listBaleUsersPaged(usersQuery);
+    const supportChatId = await getBaleSupportChatId();
+    const publicBaseUrl = config.publicUrl || resolvePublicBaseUrl(req, config.publicUrl, config.port, devUrlScheme(config.devHttps));
+    const webhook = await getBaleWebhookStatus(publicBaseUrl);
+
+    res.render("bale-messenger", {
+      title: "پیامرسان بله",
+      page: "bale-messenger",
+      history,
+      users,
+      supportChatId,
+      webhook,
+      publicBaseUrl,
+      filters: {
+        direction: query.direction || "",
+        status: query.status || "",
+        chatId: query.chatId || "",
+        q: query.q || "",
+        hideCommands: query.hideCommands,
+      },
+      userFilters: {
+        q: usersQuery.q || "",
+        phone: usersQuery.phone || "",
+        chatId: usersQuery.chatId || "",
+        step: usersQuery.step || "",
+      },
+    });
+  })
+);
+
+router.post(
+  "/developer/bale-messenger/support-account",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const clear = bodyString(req, "clear") === "1";
+    const raw = normalizeBaleChatId(bodyString(req, "supportChatId"));
+    const supportChatId = clear ? "" : raw;
+    await setBaleSupportChatId(supportChatId);
+    const message = supportChatId
+      ? "آیدی اکانت پشتیبانی ذخیره شد. پیام‌های دریافتی مشتریان از طریق ربات به این اکانت ارسال می‌شوند."
+      : "آیدی اکانت پشتیبانی پاک شد.";
+    if (wantsJson(req)) {
+      res.json({ ok: true, message, supportChatId });
+      return;
+    }
+    req.session.flash = { type: "ok", message };
+    res.redirect("/developer/bale-messenger");
+  })
+);
+
+router.post(
+  "/developer/bale-messenger/send",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const chatId = bodyString(req, "chatId").trim();
+    const text = bodyString(req, "text").trim();
+
+    if (!chatId || !text) {
+      const message = "شناسه گفتگو و متن پیام الزامی است.";
+      if (wantsJson(req)) {
+        res.status(400).json({ ok: false, message });
+        return;
+      }
+      req.session.flash = { type: "error", message };
+      res.redirect("/developer/bale-messenger");
+      return;
+    }
+
+    try {
+      const item = await sendBaleMessage({
+        chatId,
+        text,
+        sentBy: req.session.user,
+      });
+      const message = "پیام در بله ارسال شد.";
+      if (wantsJson(req)) {
+        res.json({ ok: true, message, item });
+        return;
+      }
+      req.session.flash = { type: "ok", message };
+    } catch (err) {
+      const message = getErrorMessage(err, "ارسال پیام انجام نشد.");
+      if (wantsJson(req)) {
+        res.status(400).json({
+          ok: false,
+          message,
+          item: err instanceof BaleSendError ? err.item : null,
+        });
+        return;
+      }
+      req.session.flash = { type: "error", message };
+    }
+
+    res.redirect("/developer/bale-messenger");
+  })
+);
+
+router.post(
+  "/developer/bale-messenger/webhook",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    const publicBaseUrl = config.publicUrl || resolvePublicBaseUrl(req, config.publicUrl, config.port, devUrlScheme(config.devHttps));
+    try {
+      const registered = await registerBaleWebhook(publicBaseUrl);
+      const webhook = await getBaleWebhookStatus(publicBaseUrl);
+      const message = `Webhook بله ثبت شد: ${registered.url}`;
+      if (wantsJson(req)) {
+        res.json({ ok: true, message, webhook, url: registered.url });
+        return;
+      }
+      req.session.flash = { type: "ok", message };
+    } catch (err) {
+      const message = getErrorMessage(err, "ثبت webhook انجام نشد.");
+      if (wantsJson(req)) {
+        res.status(400).json({ ok: false, message });
+        return;
+      }
+      req.session.flash = { type: "error", message };
+    }
+    res.redirect("/developer/bale-messenger");
+  })
+);
+
+router.post(
+  "/developer/bale-messenger/sync",
+  requireDeveloper,
+  requireBaleConfigured,
+  asyncHandler(async (req, res) => {
+    try {
+      const publicBaseUrl = config.publicUrl || resolvePublicBaseUrl(req, config.publicUrl, config.port, devUrlScheme(config.devHttps));
+      const result = await syncBaleMessenger(publicBaseUrl);
+      const parts: string[] = [];
+      if (result.users.merged > 0) {
+        parts.push(`${result.users.merged.toLocaleString("fa-IR")} کاربر تکراری ادغام شد.`);
+      }
+      if (result.users.created > 0 || result.users.updated > 0) {
+        parts.push(
+          `${result.users.total.toLocaleString("fa-IR")} کاربر بله (${result.users.created.toLocaleString("fa-IR")} جدید، ${result.users.updated.toLocaleString("fa-IR")} بروزرسانی).`
+        );
+      } else {
+        parts.push("لیست کاربران بله بروزرسانی شد.");
+      }
+      if (result.webhook.active) {
+        parts.push("Webhook فعال است.");
+      } else if (result.webhook.publicUrlRequired) {
+        parts.push("PUBLIC_URL را تنظیم کنید تا webhook فعال شود.");
+      }
+      const message = parts.join(" ");
+      if (wantsJson(req)) {
+        res.json({ ok: true, message, users: result.users, webhook: result.webhook });
+        return;
+      }
+      req.session.flash = { type: "ok", message };
+    } catch (err) {
+      const message = getErrorMessage(err, "بروزرسانی پیام‌های دریافتی انجام نشد.");
+      if (wantsJson(req)) {
+        res.status(400).json({ ok: false, message });
+        return;
+      }
+      req.session.flash = { type: "error", message };
+    }
+
+    res.redirect("/developer/bale-messenger");
+  })
+);
+
 router.get(
   "/developer/settings",
   requireDeveloper,
@@ -2169,6 +2619,57 @@ router.post(
     unchanged: "کلید API دیدار بدون تغییر ماند.",
     tooLong: "کلید API دیدار بیش از حد طولانی است.",
     saved: "کلید API دیدار ذخیره شد.",
+  })
+);
+
+router.post(
+  "/developer/settings/bale",
+  requireDeveloper,
+  asyncHandler(async (req, res) => {
+    const clear = bodyString(req, "clear") === "1";
+    const value = bodyString(req, "baleBotToken").trim();
+
+    if (clear) {
+      await deleteBaleWebhook();
+      await setBaleBotToken("");
+      req.session.flash = { type: "ok", message: "توکن ربات بله پاک شد." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    if (!value) {
+      req.session.flash = { type: "ok", message: "توکن ربات بله بدون تغییر ماند." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    if (value.length > 256) {
+      req.session.flash = { type: "error", message: "توکن ربات بله بیش از حد طولانی است." };
+      res.redirect("/developer/settings");
+      return;
+    }
+
+    try {
+      const bot = await verifyBaleBotToken(value);
+      await setBaleBotToken(value);
+      const label = bot.username ? `@${bot.username}` : bot.firstName || "ربات";
+      let webhookNote = "";
+      if (config.publicUrl) {
+        try {
+          const registered = await registerBaleWebhook(config.publicUrl);
+          webhookNote = ` Webhook: ${registered.url}`;
+        } catch (err) {
+          webhookNote = ` (${getErrorMessage(err, "ثبت webhook ناموفق")})`;
+        }
+      } else {
+        webhookNote = " (PUBLIC_URL را برای webhook تنظیم کنید.)";
+      }
+      req.session.flash = { type: "ok", message: `توکن ربات بله ذخیره شد (${label}).${webhookNote}` };
+    } catch (err) {
+      req.session.flash = { type: "error", message: getErrorMessage(err, "توکن ربات بله نامعتبر است.") };
+    }
+
+    res.redirect("/developer/settings");
   })
 );
 

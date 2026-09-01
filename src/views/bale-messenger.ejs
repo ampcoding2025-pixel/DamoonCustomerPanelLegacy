@@ -1,0 +1,416 @@
+<%- include("partials/panel-start") %>
+<%
+  const historyData = typeof history === "undefined"
+    ? { messages: [], total: 0, page: 1, limit: 10, pageCount: 1 }
+    : history;
+  const usersData = typeof users === "undefined"
+    ? { users: [], total: 0, page: 1, limit: 10, pageCount: 1 }
+    : users;
+  const filterData = typeof filters === "undefined"
+    ? { direction: "", status: "", chatId: "", q: "", hideCommands: true }
+    : filters;
+  const userFilterData = typeof userFilters === "undefined"
+    ? { q: "", phone: "", chatId: "", step: "" }
+    : userFilters;
+  const fromItem = historyData.total === 0 ? 0 : (historyData.page - 1) * historyData.limit + 1;
+  const toItem = Math.min(historyData.page * historyData.limit, historyData.total);
+  const usersFromItem = usersData.total === 0 ? 0 : (usersData.page - 1) * usersData.limit + 1;
+  const usersToItem = Math.min(usersData.page * usersData.limit, usersData.total);
+  const supportAccountId = typeof supportChatId === "undefined" ? "" : String(supportChatId || "");
+  const webhookData = typeof webhook === "undefined"
+    ? { active: false, url: "", localUrl: "", pendingUpdates: 0, lastError: "", publicUrlRequired: true }
+    : webhook;
+  const publicUrl = typeof publicBaseUrl === "undefined" ? "" : String(publicBaseUrl || "");
+%>
+
+<section class="space-y-4" data-bale-page>
+  <div class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">توسعه‌دهنده</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">پیامرسان بله</h1>
+    <p class="mt-0 mb-0 max-w-[54ch] text-sm leading-6 text-white/75">پیام‌های دریافتی از طریق webhook بله به‌صورت آنی پردازش می‌شوند.</p>
+  </div>
+
+  <p class="hidden rounded-2xl px-4 py-3 text-sm" data-bale-feedback></p>
+
+  <article class="club-card p-6">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">Webhook بله</h2>
+        <p class="mt-0 mb-0 text-sm leading-6 text-muted">به‌جای polling، بله پیام‌ها را مستقیماً به سرور شما ارسال می‌کند. آدرس باید HTTPS و در دسترس از اینترنت باشد (پورت‌های 443 یا 88).</p>
+      </div>
+      <form method="post" action="/developer/bale-messenger/webhook" data-bale-webhook-form>
+        <button class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-bale-webhook-button>ثبت مجدد Webhook</button>
+      </form>
+    </div>
+
+    <div class="grid gap-3 rounded-2xl bg-paper p-4 text-sm sm:grid-cols-2">
+      <div>
+        <p class="m-0 text-[11px] font-bold text-muted">وضعیت</p>
+        <p class="mt-1 mb-0 font-semibold <%= webhookData.active ? 'text-emerald-700' : 'text-amber-700' %>" data-bale-webhook-status>
+          <%= webhookData.active ? "فعال" : "غیرفعال" %>
+        </p>
+      </div>
+      <div>
+        <p class="m-0 text-[11px] font-bold text-muted">پیام‌های در صف</p>
+        <p class="mt-1 mb-0 font-semibold" data-bale-webhook-pending><%= Number(webhookData.pendingUpdates || 0).toLocaleString("fa-IR") %></p>
+      </div>
+      <div class="sm:col-span-2">
+        <p class="m-0 text-[11px] font-bold text-muted">آدرس ثبت‌شده در بله</p>
+        <p class="mt-1 mb-0 break-all font-mono text-xs" dir="ltr" data-bale-webhook-url><%= webhookData.url || "—" %></p>
+      </div>
+      <% if (webhookData.localUrl) { %>
+      <div class="sm:col-span-2">
+        <p class="m-0 text-[11px] font-bold text-muted">آدرس محلی webhook</p>
+        <p class="mt-1 mb-0 break-all font-mono text-xs" dir="ltr"><%= webhookData.localUrl %></p>
+      </div>
+      <% } %>
+      <% if (publicUrl) { %>
+      <div class="sm:col-span-2">
+        <p class="m-0 text-[11px] font-bold text-muted">PUBLIC_URL</p>
+        <p class="mt-1 mb-0 break-all font-mono text-xs" dir="ltr"><%= publicUrl %></p>
+      </div>
+      <% } else { %>
+      <div class="sm:col-span-2">
+        <p class="m-0 text-sm text-amber-800">متغیر <span dir="ltr">PUBLIC_URL</span> در <span dir="ltr">.env</span> تنظیم نشده است. بدون آن webhook ثبت نمی‌شود.</p>
+      </div>
+      <% } %>
+      <% if (webhookData.lastError) { %>
+      <div class="sm:col-span-2">
+        <p class="m-0 text-[11px] font-bold text-muted">آخرین خطا</p>
+        <p class="mt-1 mb-0 text-sm text-red-700" data-bale-webhook-error><%= webhookData.lastError %></p>
+      </div>
+      <% } %>
+    </div>
+  </article>
+
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">آیدی اکانت پشتیبانی</h2>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted">با وارد کردن <span dir="ltr">chat_id</span> اکانت پشتیبانی در بله، هر پیامی که مشتری به ربات بفرستد از طرف ربات به این اکانت ارسال می‌شود تا تیم پشتیبانی سریع‌تر پاسخ دهد.</p>
+    <form class="flex flex-wrap items-end gap-3" method="post" action="/developer/bale-messenger/support-account" data-bale-support-form>
+      <div class="min-w-[240px] flex-1">
+        <label class="mb-2 block text-[13px] text-muted" for="bale-support-chat-id">chat_id اکانت پشتیبانی</label>
+        <input
+          class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-support-chat-id"
+          name="supportChatId"
+          dir="ltr"
+          maxlength="64"
+          placeholder="123456789"
+          value="<%= supportAccountId %>"
+          autocomplete="off"
+        />
+      </div>
+      <button class="inline-flex h-12 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-bale-support-save>ذخیره</button>
+      <% if (supportAccountId) { %>
+      <button class="inline-flex h-12 items-center rounded-full border border-brand/20 bg-paper px-5 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60" type="submit" name="clear" value="1" data-bale-support-clear>پاک کردن</button>
+      <% } %>
+    </form>
+    <% if (supportAccountId) { %>
+    <p class="mt-4 mb-0 text-sm text-emerald-700">فعال — پیام‌های مشتریان به <span dir="ltr"><%= supportAccountId %></span> ارسال می‌شوند.</p>
+    <% } %>
+  </article>
+
+  <section class="club-card p-6" data-bale-users-section>
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">کاربران بله</h2>
+        <p class="mt-0 mb-0 text-sm text-muted">وقتی کاربر در بله پیام می‌فرستد، شماره تماس و نام او ذخیره می‌شود تا در پیام‌های بعدی مشخص باشد چه کسی نوشته است.</p>
+      </div>
+    </div>
+
+    <form class="mb-5 grid gap-3 rounded-2xl bg-paper p-4 md:grid-cols-2 xl:grid-cols-5" data-bale-users-filter-form>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-users-filter-q">جستجو</label>
+        <input
+          class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-users-filter-q"
+          name="q"
+          value="<%= userFilterData.q %>"
+          maxlength="120"
+          placeholder="نام، آیدی، chat_id"
+        />
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-users-filter-phone">شماره تماس</label>
+        <input
+          class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-users-filter-phone"
+          name="phone"
+          dir="ltr"
+          value="<%= userFilterData.phone %>"
+          maxlength="24"
+          placeholder="09..."
+        />
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-users-filter-chat-id">chat_id</label>
+        <input
+          class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-users-filter-chat-id"
+          name="chatId"
+          dir="ltr"
+          value="<%= userFilterData.chatId %>"
+          maxlength="64"
+          placeholder="123456789"
+        />
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-users-filter-step">وضعیت ثبت‌نام</label>
+        <select class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="bale-users-filter-step" name="step">
+          <option value="" <%= userFilterData.step === "" ? "selected" : "" %>>همه</option>
+          <option value="phone" <%= userFilterData.step === "phone" ? "selected" : "" %>>در انتظار شماره</option>
+          <option value="firstName" <%= userFilterData.step === "firstName" ? "selected" : "" %>>در انتظار نام</option>
+          <option value="lastName" <%= userFilterData.step === "lastName" ? "selected" : "" %>>در انتظار نام خانوادگی</option>
+          <option value="done" <%= userFilterData.step === "done" ? "selected" : "" %>>تکمیل‌شده</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2">
+        <button class="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60" type="submit" data-bale-users-filter-button>اعمال فیلتر</button>
+        <button class="inline-flex h-11 items-center rounded-full border border-brand/20 bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft" type="button" data-bale-users-filter-reset>پاک کردن</button>
+      </div>
+    </form>
+
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted" data-bale-users-summary>
+      <span>
+        <% if (usersData.total > 0) { %>
+        نمایش <%= usersFromItem.toLocaleString("fa-IR") %> تا <%= usersToItem.toLocaleString("fa-IR") %> از <%= usersData.total.toLocaleString("fa-IR") %> کاربر
+        <% } else { %>
+        کاربری ثبت نشده است
+        <% } %>
+      </span>
+      <span>صفحه <%= usersData.page.toLocaleString("fa-IR") %> از <%= usersData.pageCount.toLocaleString("fa-IR") %></span>
+    </div>
+
+    <div class="space-y-3" data-bale-users-list>
+      <% usersData.users.forEach((user) => { %>
+      <article class="rounded-2xl bg-paper px-4 py-4" data-bale-user-item data-id="<%= user.id %>">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="m-0 text-sm font-bold" data-bale-user-name><%= user.displayName %></p>
+            <p class="mt-1 mb-0 text-sm leading-6 text-ink/80" data-bale-user-meta>
+              <% if (user.phoneNumber) { %><span dir="ltr"><%= user.phoneNumber %></span><% } else { %>شماره ثبت نشده<% } %>
+              <% if (user.username) { %> · <span dir="ltr"><%= user.username.startsWith("@") ? user.username : "@" + user.username %></span><% } %>
+            </p>
+          </div>
+          <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold <%= user.onboardingStep === 'done' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' %>" data-bale-user-step>
+            <%= user.onboardingLabel %>
+          </span>
+        </div>
+        <p class="mt-2 mb-0 text-[11px] text-muted" data-bale-user-foot>
+          <span dir="ltr">user_id: <%= user.baleUserId %></span>
+          · <span dir="ltr">chat_id: <%= user.chatId %></span>
+          · <%= user.messageCount.toLocaleString("fa-IR") %> پیام
+          <% if (user.lastMessageAt) { %>
+          · آخرین پیام <%= new Date(user.lastMessageAt).toLocaleString("fa-IR") %>
+          <% } %>
+        </p>
+      </article>
+      <% }) %>
+    </div>
+
+    <div class="<%= usersData.total ? 'hidden' : '' %> mt-4 rounded-[28px] bg-paper px-6 py-12 text-center" data-bale-users-empty>
+      <p class="m-0 text-lg font-bold">هنوز کاربری ثبت نشده است</p>
+      <p class="mt-2 mb-0 text-sm text-muted">بعد از اولین پیام کاربران در بله و بروزرسانی پیام‌های دریافتی، اطلاعات آن‌ها اینجا نمایش داده می‌شود.</p>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 <%= usersData.pageCount <= 1 ? 'hidden' : '' %>" data-bale-users-pagination>
+      <button
+        class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        data-bale-users-page-prev
+        <%= usersData.page <= 1 ? "disabled" : "" %>
+      >
+        قبلی
+      </button>
+      <p class="m-0 text-sm text-muted" data-bale-users-page-label>صفحه <%= usersData.page.toLocaleString("fa-IR") %> از <%= usersData.pageCount.toLocaleString("fa-IR") %></p>
+      <button
+        class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        data-bale-users-page-next
+        <%= usersData.page >= usersData.pageCount ? "disabled" : "" %>
+      >
+        بعدی
+      </button>
+    </div>
+  </section>
+
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">ارسال پیام</h2>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted">شناسه گفتگو (<span dir="ltr">chat_id</span>) یا نام کاربری کانال (مثل <span dir="ltr">@channel</span>) را وارد کنید. متن پیام در بله با <a class="font-semibold text-brand no-underline hover:underline" href="https://docs.bale.ai/" target="_blank" rel="noopener noreferrer">قالب Markdown</a> نمایش داده می‌شود.</p>
+    <form class="grid gap-4" method="post" action="/developer/bale-messenger/send" data-bale-send-form>
+      <div class="grid gap-4 md:grid-cols-[240px_1fr]">
+        <div>
+          <label class="mb-2 block text-[13px] text-muted" for="bale-chat-id">شناسه گفتگو</label>
+          <input
+            class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            id="bale-chat-id"
+            name="chatId"
+            dir="ltr"
+            required
+            maxlength="64"
+            placeholder="123456789"
+            autocomplete="off"
+          />
+        </div>
+        <div>
+          <label class="mb-2 block text-[13px] text-muted" for="bale-text">متن پیام</label>
+          <textarea
+            class="min-h-28 w-full rounded-xl border border-brand/15 bg-paper px-3.5 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            id="bale-text"
+            name="text"
+            required
+            maxlength="4096"
+            placeholder="متن پیام را بنویسید..."
+          ></textarea>
+        </div>
+      </div>
+      <div>
+        <button class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-bale-send-button>ارسال در بله</button>
+      </div>
+    </form>
+  </article>
+
+  <section class="club-card p-6">
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="mt-0 mb-1 text-lg font-bold">سوابق پیام بله</h2>
+        <p class="mt-0 mb-0 text-sm text-muted">پیام‌های دریافتی از webhook و پیام‌های ارسالی از پنل در دیتابیس ذخیره می‌شوند.</p>
+      </div>
+      <form method="post" action="/developer/bale-messenger/sync" data-bale-sync-form>
+        <button class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-bale-sync-button>همگام‌سازی کاربران</button>
+      </form>
+    </div>
+
+    <form class="mb-5 grid gap-3 rounded-2xl bg-paper p-4 md:grid-cols-2 xl:grid-cols-5" data-bale-filter-form>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-filter-q">جستجو</label>
+        <input
+          class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-filter-q"
+          name="q"
+          value="<%= filterData.q %>"
+          maxlength="120"
+          placeholder="متن، فرستنده، chat_id"
+        />
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-filter-chat-id">chat_id</label>
+        <input
+          class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          id="bale-filter-chat-id"
+          name="chatId"
+          dir="ltr"
+          value="<%= filterData.chatId %>"
+          maxlength="64"
+          placeholder="123456789"
+        />
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-filter-direction">نوع پیام</label>
+        <select class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="bale-filter-direction" name="direction">
+          <option value="" <%= filterData.direction === "" ? "selected" : "" %>>همه</option>
+          <option value="out" <%= filterData.direction === "out" ? "selected" : "" %>>ارسالی</option>
+          <option value="in" <%= filterData.direction === "in" ? "selected" : "" %>>دریافتی</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-2 block text-[11px] font-bold text-muted" for="bale-filter-status">وضعیت</label>
+        <select class="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="bale-filter-status" name="status">
+          <option value="" <%= filterData.status === "" ? "selected" : "" %>>همه</option>
+          <option value="sent" <%= filterData.status === "sent" ? "selected" : "" %>>ارسال موفق</option>
+          <option value="failed" <%= filterData.status === "failed" ? "selected" : "" %>>ارسال ناموفق</option>
+          <option value="received" <%= filterData.status === "received" ? "selected" : "" %>>دریافت‌شده</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2">
+        <button class="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60" type="submit" data-bale-filter-button>اعمال فیلتر</button>
+        <button class="inline-flex h-11 items-center rounded-full border border-brand/20 bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft" type="button" data-bale-filter-reset>پاک کردن</button>
+      </div>
+    </form>
+
+    <label class="mb-5 inline-flex cursor-pointer items-center gap-2.5 rounded-2xl bg-paper px-4 py-3 text-sm font-semibold text-brand">
+      <input
+        class="size-4 accent-brand"
+        type="checkbox"
+        name="hideCommands"
+        value="1"
+        data-bale-hide-commands
+        <%= filterData.hideCommands !== false ? "checked" : "" %>
+      />
+      کامندها را مخفی کن
+    </label>
+
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted" data-bale-summary>
+      <span>
+        <% if (historyData.total > 0) { %>
+        نمایش <%= fromItem.toLocaleString("fa-IR") %> تا <%= toItem.toLocaleString("fa-IR") %> از <%= historyData.total.toLocaleString("fa-IR") %> پیام
+        <% } else { %>
+        پیامی با این فیلتر یافت نشد
+        <% } %>
+      </span>
+      <span>صفحه <%= historyData.page.toLocaleString("fa-IR") %> از <%= historyData.pageCount.toLocaleString("fa-IR") %></span>
+    </div>
+
+    <div class="space-y-3" data-bale-list>
+      <% historyData.messages.forEach((item) => { %>
+      <article
+        class="<%= item.direction === 'out' ? 'bg-brand-soft ring-1 ring-brand/25' : 'bg-emerald-50 ring-1 ring-emerald-200/80' %> rounded-2xl px-4 py-4"
+        data-bale-item
+        data-id="<%= item.id %>"
+        data-direction="<%= item.direction %>"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="m-0 text-sm font-bold" data-bale-title>
+              <% if (item.direction === "out") { %>
+              ارسال به <%= item.chatTitle %>
+              <% } else { %>
+              دریافت از <%= item.senderLabel || item.senderName || item.chatTitle %>
+              <% } %>
+            </p>
+            <p class="mt-1 mb-0 text-sm leading-6 text-ink/80" data-bale-text><%= item.text %></p>
+          </div>
+          <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold <%= item.direction === 'out' ? 'bg-brand text-white' : 'bg-emerald-600 text-white' %>" data-bale-badge>
+            <%= item.direction === "out" ? "ارسالی" : "دریافتی" %>
+          </span>
+        </div>
+        <p class="mt-2 mb-0 text-[11px] text-muted" data-bale-meta>
+          <% if (item.direction === "out" && item.status === "failed") { %>
+          <span class="font-semibold text-red-600" data-bale-error><%= item.error || "ارسال ناموفق" %></span>
+          ·
+          <% } %>
+          <span dir="ltr">chat_id: <%= item.chatId %></span>
+          · <time datetime="<%= item.createdAt %>"><%= new Date(item.createdAt).toLocaleString("fa-IR") %></time>
+        </p>
+      </article>
+      <% }) %>
+    </div>
+
+    <div class="<%= historyData.total ? 'hidden' : '' %> mt-4 rounded-[28px] bg-paper px-6 py-12 text-center" data-bale-empty>
+      <p class="m-0 text-lg font-bold">هنوز پیامی ثبت نشده است</p>
+      <p class="mt-2 mb-0 text-sm text-muted">اولین پیام را ارسال کنید یا منتظر پیام مشتری از طریق webhook باشید.</p>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 <%= historyData.pageCount <= 1 ? 'hidden' : '' %>" data-bale-pagination>
+      <button
+        class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        data-bale-page-prev
+        <%= historyData.page <= 1 ? "disabled" : "" %>
+      >
+        قبلی
+      </button>
+      <p class="m-0 text-sm text-muted" data-bale-page-label>صفحه <%= historyData.page.toLocaleString("fa-IR") %> از <%= historyData.pageCount.toLocaleString("fa-IR") %></p>
+      <button
+        class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        data-bale-page-next
+        <%= historyData.page >= historyData.pageCount ? "disabled" : "" %>
+      >
+        بعدی
+      </button>
+    </div>
+  </section>
+</section>
+
+<%- include("partials/panel-end") %>

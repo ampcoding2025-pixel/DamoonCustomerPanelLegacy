@@ -85292,6 +85292,7 @@ ${inheritanceCss}}
       owner: null,
       access: null,
       expertAccess: null,
+      baleChatId: "",
       ...extra
     };
   }
@@ -85532,6 +85533,64 @@ ${inheritanceCss}}
       ] })
     ] });
   }
+  function BaleChatIdCard({
+    value,
+    busy,
+    error,
+    success,
+    onSave
+  }) {
+    const [draft, setDraft] = (0, import_react29.useState)(value);
+    (0, import_react29.useEffect)(() => {
+      setDraft(value);
+    }, [value]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-3 text-xs font-black tracking-wide text-brand", children: "\u067E\u06CC\u0627\u0645\u200C\u0631\u0633\u0627\u0646 \u0628\u0644\u0647" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative overflow-hidden rounded-[24px] border border-[#d3dce8] bg-gradient-to-l from-[#eef3fb] via-white to-white p-4 shadow-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute -top-12 -left-8 h-32 w-32 rounded-full bg-brand/8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[11px] font-bold text-muted", children: "\u0622\u06CC\u062F\u06CC \u062F\u0631 \u0628\u0644\u0647" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-0.5 mb-2 text-base font-black text-ink", children: "\u0627\u0639\u0644\u0627\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062E\u0631\u06CC\u062F" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-0 mb-3 text-xs leading-6 text-muted", children: "\u0634\u0646\u0627\u0633\u0647 \u06AF\u0641\u062A\u06AF\u0648\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u062F\u0631 \u0628\u0644\u0647 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F. \u0628\u0627 \u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062E\u0631\u06CC\u062F \u062A\u0648\u0633\u0637 \u0645\u0634\u062A\u0631\u06CC\u060C \u067E\u06CC\u0627\u0645 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0622\u06CC\u062F\u06CC \u0627\u0631\u0633\u0627\u0644 \u0645\u06CC\u200C\u0634\u0648\u062F." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: "mb-2 block text-[11px] font-bold text-muted", htmlFor: "expert-bale-chat-id", children: "chat_id \u06CC\u0627 @channel" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "input",
+            {
+              className: "h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15",
+              id: "expert-bale-chat-id",
+              dir: "ltr",
+              maxLength: 64,
+              placeholder: "123456789",
+              value: draft,
+              onChange: (event) => setDraft(event.target.value),
+              autoComplete: "off"
+            }
+          ),
+          error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-2 mb-0 text-xs text-red-600", children: error }) : null,
+          success ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-2 mb-0 text-xs font-semibold text-emerald-700", children: success }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-3 flex flex-wrap items-center justify-between gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "span",
+              {
+                className: `inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ${value ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`,
+                children: value ? "\u0622\u06CC\u062F\u06CC \u0628\u0644\u0647 \u062B\u0628\u062A \u0634\u062F\u0647" : "\u0622\u06CC\u062F\u06CC \u0628\u0644\u0647 \u062B\u0628\u062A \u0646\u0634\u062F\u0647"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "button",
+              {
+                className: "inline-flex h-9 items-center rounded-full bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60",
+                type: "button",
+                disabled: busy,
+                onClick: () => onSave(draft.trim()),
+                children: busy ? "\u062F\u0631 \u062D\u0627\u0644 \u0630\u062E\u06CC\u0631\u0647..." : "\u0630\u062E\u06CC\u0631\u0647 \u0622\u06CC\u062F\u06CC \u0628\u0644\u0647"
+              }
+            )
+          ] })
+        ] })
+      ] })
+    ] });
+  }
   function OwnerCard({ owner }) {
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-3 text-xs font-black tracking-wide text-brand", children: "\u0645\u0627\u0644\u06A9 \u067E\u0631\u0648\u0646\u062F\u0647" }),
@@ -85611,13 +85670,17 @@ ${inheritanceCss}}
     detailUrl,
     onClose,
     onAccessChange,
-    onExpertAccessChange
+    onExpertAccessChange,
+    onBaleChatIdChange
   }) {
     const profile = detail.profile;
     const isCustomer = entityLabel === "\u0645\u0634\u062A\u0631\u06CC";
     const isUser = entityLabel === "\u06A9\u0627\u0631\u0628\u0631";
     const [accessBusy, setAccessBusy] = (0, import_react29.useState)(false);
     const [accessError, setAccessError] = (0, import_react29.useState)("");
+    const [baleBusy, setBaleBusy] = (0, import_react29.useState)(false);
+    const [baleError, setBaleError] = (0, import_react29.useState)("");
+    const [baleSuccess, setBaleSuccess] = (0, import_react29.useState)("");
     const groups = (0, import_react29.useMemo)(() => {
       const source = isCustomer ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : isUser ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : detail.fields;
       return groupFields(source);
@@ -85658,6 +85721,32 @@ ${inheritanceCss}}
         setAccessError(err instanceof Error ? err.message : "\u0630\u062E\u06CC\u0631\u0647 \u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
       } finally {
         setAccessBusy(false);
+      }
+    }
+    async function saveBaleChatId(value) {
+      if (!detail.id || baleBusy) {
+        return;
+      }
+      setBaleBusy(true);
+      setBaleError("");
+      setBaleSuccess("");
+      try {
+        const normalized = value.trim().replace(/\s+/g, "");
+        const res = await fetch(`${detailUrl}${encodeURIComponent(detail.id)}/bale`, {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify({ baleChatId: normalized })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload?.ok) {
+          throw new Error(payload?.message || "\u0630\u062E\u06CC\u0631\u0647 \u0622\u06CC\u062F\u06CC \u0628\u0644\u0647 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        }
+        onBaleChatIdChange(String(payload.baleChatId || ""));
+        setBaleSuccess(payload.message || "\u0622\u06CC\u062F\u06CC \u0628\u0644\u0647 \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F.");
+      } catch (err) {
+        setBaleError(err instanceof Error ? err.message : "\u0630\u062E\u06CC\u0631\u0647 \u0622\u06CC\u062F\u06CC \u0628\u0644\u0647 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+      } finally {
+        setBaleBusy(false);
       }
     }
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6", role: "dialog", "aria-modal": "true", children: [
@@ -85765,6 +85854,16 @@ ${inheritanceCss}}
                         void updateAccess({ resetPassword: true });
                       }
                     }
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  BaleChatIdCard,
+                  {
+                    value: detail.baleChatId,
+                    busy: baleBusy,
+                    error: baleError,
+                    success: baleSuccess,
+                    onSave: (value) => void saveBaleChatId(value)
                   }
                 ),
                 accessError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mb-4 text-sm text-red-600", children: accessError }) : null
@@ -85914,7 +86013,8 @@ ${inheritanceCss}}
               profile: payload.profile || null,
               owner: payload.owner || null,
               access: payload.access || null,
-              expertAccess: payload.expertAccess || null
+              expertAccess: payload.expertAccess || null,
+              baleChatId: payload.baleChatId || ""
             })
           );
           if (payload.access) {
@@ -86139,6 +86239,9 @@ ${inheritanceCss}}
           },
           onExpertAccessChange: (access) => {
             setDetail((current) => current ? { ...current, expertAccess: access } : current);
+          },
+          onBaleChatIdChange: (baleChatId) => {
+            setDetail((current) => current ? { ...current, baleChatId } : current);
           },
           onClose: () => {
             setDetail(null);

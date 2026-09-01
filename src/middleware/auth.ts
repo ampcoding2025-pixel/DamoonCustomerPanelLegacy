@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { isDeveloper } from "../models/member";
 import { initials, navGroupsFor, railItemsFor, homePathFor } from "../config/nav";
 import config from "../config";
-import { getPublicSettings } from "../utils/settings";
+import { getPublicSettings, getBaleBotToken } from "../utils/settings";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { customerHasPanelAccess } from "../utils/customer-access";
 import { expertHasPanelAccess } from "../utils/expert-access";
@@ -118,8 +118,6 @@ export async function exposeUser(req: Request, res: Response, next: NextFunction
   res.locals.currentUser = req.session.user || null;
   res.locals.isDeveloper = isDeveloper(req.session.user);
   res.locals.flash = flash;
-  res.locals.navGroups = req.session.user ? navGroupsFor(req.session.user) : [];
-  res.locals.railItems = req.session.user ? railItemsFor(req.session.user) : [];
   res.locals.homePath = homePathFor(req.session.user);
   res.locals.userInitials = req.session.user ? initials(req.session.user.fullName) : "";
   res.locals.page = res.locals.page || "";
@@ -127,8 +125,14 @@ export async function exposeUser(req: Request, res: Response, next: NextFunction
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
 
   try {
-    const settings = await getPublicSettings();
+    const [settings, baleToken] = await Promise.all([getPublicSettings(), getBaleBotToken()]);
+    const baleMessengerEnabled = Boolean(baleToken);
+    const navOptions = { baleMessengerEnabled };
+
     res.locals.registrationEnabled = settings.registrationEnabled;
+    res.locals.baleMessengerEnabled = baleMessengerEnabled;
+    res.locals.navGroups = req.session.user ? navGroupsFor(req.session.user, navOptions) : [];
+    res.locals.railItems = req.session.user ? railItemsFor(req.session.user, navOptions) : [];
     next();
   } catch (err) {
     next(err);

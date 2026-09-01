@@ -447,6 +447,16 @@ export function isUsableDidarId(value: unknown): string {
   return id;
 }
 
+export const DIDAR_APP_ORIGIN = "https://app.didar.me";
+
+export function buildDidarDealUrl(dealId: string): string {
+  const id = isUsableDidarId(dealId);
+  if (!id) {
+    return "";
+  }
+  return `${DIDAR_APP_ORIGIN}/deal/${id}`;
+}
+
 export type DidarPipeline = {
   id: string;
   title: string;
@@ -1116,32 +1126,57 @@ export async function searchDidarDealsByContact(contactId: string): Promise<Reco
     return [];
   }
 
-  return cacheRemember(`didar:deals:contact:v2:${id.toLowerCase()}`, async () => {
-    const apiKey = await requireDidarApiKey();
-    const body = {
-      Criteria: {
-        ContactIds: [id],
-        Status: -1,
-        SearchFromTime: "1930-01-01T00:00:00.000Z",
-        SearchToTime: "9999-12-01T00:00:00.000Z",
-      },
-      From: 0,
-      Limit: 50,
-    };
-    const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
+  return cacheRemember(`didar:deals:contact:v2:${id.toLowerCase()}`, () => fetchDidarDealsByContactFromApi(id));
+}
 
-    for (const path of paths) {
-      try {
-        return unpackList(await requestDidar(apiKey, path, "POST", body)).list
-            .map(asDealRow)
-            .filter((item): item is Record<string, unknown> => item !== null);
-      } catch {
-        /* try the next known Didar search path */
-      }
-    }
-
+async function fetchDidarDealsByContactFromApi(contactId: string): Promise<Record<string, unknown>[]> {
+  const id = isUsableDidarId(contactId);
+  if (!id) {
     return [];
-  });
+  }
+
+  const apiKey = await requireDidarApiKey();
+  const bodyBase = {
+    Criteria: {
+      ContactIds: [id],
+      Status: -1,
+      SearchFromTime: "1930-01-01T00:00:00.000Z",
+      SearchToTime: "9999-12-01T00:00:00.000Z",
+    },
+    Limit: 50,
+  };
+  const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
+  const pageSize = 50;
+  const maxRows = 500;
+
+  for (const path of paths) {
+    try {
+      const rows: Record<string, unknown>[] = [];
+      let from = 0;
+      while (from < maxRows) {
+        const page = unpackList(await requestDidar(apiKey, path, "POST", { ...bodyBase, From: from }));
+        const batch = page.list
+          .map(asDealRow)
+          .filter((item): item is Record<string, unknown> => item !== null);
+        rows.push(...batch);
+        if (!page.list.length || page.list.length < pageSize) {
+          break;
+        }
+        from += page.list.length;
+      }
+      if (rows.length) {
+        return rows;
+      }
+    } catch {
+      /* try the next known Didar search path */
+    }
+  }
+
+  return [];
+}
+
+export async function searchDidarDealsByContactLive(contactId: string): Promise<Record<string, unknown>[]> {
+  return fetchDidarDealsByContactFromApi(contactId);
 }
 
 async function fetchDidarDealsByOwnerFromApi(ownerId: string): Promise<Record<string, unknown>[]> {

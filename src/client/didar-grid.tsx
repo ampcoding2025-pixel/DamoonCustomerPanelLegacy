@@ -43,6 +43,7 @@ interface DetailState {
   owner: DidarOwnerCard | null;
   access: CustomerPanelAccess | null;
   expertAccess: ExpertPanelAccess | null;
+  baleChatId: string;
 }
 
 interface GridContext {
@@ -193,6 +194,7 @@ function emptyDetail(id: string, title: string, extra: Partial<DetailState> = {}
     owner: null,
     access: null,
     expertAccess: null,
+    baleChatId: "",
     ...extra,
   };
 }
@@ -538,6 +540,74 @@ function ExpertAccessCard({
   );
 }
 
+function BaleChatIdCard({
+  value,
+  busy,
+  error,
+  success,
+  onSave,
+}: {
+  value: string;
+  busy: boolean;
+  error: string;
+  success: string;
+  onSave: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  return (
+    <section className="mb-5">
+      <h3 className="mt-0 mb-3 text-xs font-black tracking-wide text-brand">پیام‌رسان بله</h3>
+      <div className="relative overflow-hidden rounded-[24px] border border-[#d3dce8] bg-gradient-to-l from-[#eef3fb] via-white to-white p-4 shadow-sm">
+        <div className="pointer-events-none absolute -top-12 -left-8 h-32 w-32 rounded-full bg-brand/8" />
+        <div className="relative">
+          <p className="m-0 text-[11px] font-bold text-muted">آیدی در بله</p>
+          <p className="mt-0.5 mb-2 text-base font-black text-ink">اعلان درخواست خرید</p>
+          <p className="mt-0 mb-3 text-xs leading-6 text-muted">
+            شناسه گفتگوی کارشناس در بله را وارد کنید. با ثبت درخواست خرید توسط مشتری، پیام برای این آیدی ارسال می‌شود.
+          </p>
+          <label className="mb-2 block text-[11px] font-bold text-muted" htmlFor="expert-bale-chat-id">
+            chat_id یا @channel
+          </label>
+          <input
+            className="h-11 w-full rounded-xl border border-brand/15 bg-white px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            id="expert-bale-chat-id"
+            dir="ltr"
+            maxLength={64}
+            placeholder="123456789"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            autoComplete="off"
+          />
+          {error ? <p className="mt-2 mb-0 text-xs text-red-600">{error}</p> : null}
+          {success ? <p className="mt-2 mb-0 text-xs font-semibold text-emerald-700">{success}</p> : null}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold ${
+                value ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {value ? "آیدی بله ثبت شده" : "آیدی بله ثبت نشده"}
+            </span>
+            <button
+              className="inline-flex h-9 items-center rounded-full bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+              type="button"
+              disabled={busy}
+              onClick={() => onSave(draft.trim())}
+            >
+              {busy ? "در حال ذخیره..." : "ذخیره آیدی بله"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function OwnerCard({ owner }: { owner: DidarOwnerCard }) {
   return (
     <section className="mb-5">
@@ -643,6 +713,7 @@ function DetailsModal({
   onClose,
   onAccessChange,
   onExpertAccessChange,
+  onBaleChatIdChange,
 }: {
   detail: DetailState;
   entityLabel: string;
@@ -650,12 +721,16 @@ function DetailsModal({
   onClose: () => void;
   onAccessChange: (access: CustomerPanelAccess) => void;
   onExpertAccessChange: (access: ExpertPanelAccess) => void;
+  onBaleChatIdChange: (value: string) => void;
 }) {
   const profile = detail.profile;
   const isCustomer = entityLabel === "مشتری";
   const isUser = entityLabel === "کاربر";
   const [accessBusy, setAccessBusy] = useState(false);
   const [accessError, setAccessError] = useState("");
+  const [baleBusy, setBaleBusy] = useState(false);
+  const [baleError, setBaleError] = useState("");
+  const [baleSuccess, setBaleSuccess] = useState("");
   const groups = useMemo(() => {
     const source = isCustomer
       ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "—")
@@ -710,6 +785,34 @@ function DetailsModal({
       setAccessError(err instanceof Error ? err.message : "ذخیره دسترسی پنل انجام نشد.");
     } finally {
       setAccessBusy(false);
+    }
+  }
+
+  async function saveBaleChatId(value: string) {
+    if (!detail.id || baleBusy) {
+      return;
+    }
+
+    setBaleBusy(true);
+    setBaleError("");
+    setBaleSuccess("");
+    try {
+      const normalized = value.trim().replace(/\s+/g, "");
+      const res = await fetch(`${detailUrl}${encodeURIComponent(detail.id)}/bale`, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ baleChatId: normalized }),
+      });
+      const payload = (await res.json()) as { ok?: boolean; message?: string; baleChatId?: string };
+      if (!res.ok || !payload?.ok) {
+        throw new Error(payload?.message || "ذخیره آیدی بله انجام نشد.");
+      }
+      onBaleChatIdChange(String(payload.baleChatId || ""));
+      setBaleSuccess(payload.message || "آیدی بله ذخیره شد.");
+    } catch (err) {
+      setBaleError(err instanceof Error ? err.message : "ذخیره آیدی بله انجام نشد.");
+    } finally {
+      setBaleBusy(false);
     }
   }
 
@@ -837,6 +940,13 @@ function DetailsModal({
                     void updateAccess({ resetPassword: true });
                   }
                 }}
+              />
+              <BaleChatIdCard
+                value={detail.baleChatId}
+                busy={baleBusy}
+                error={baleError}
+                success={baleSuccess}
+                onSave={(value) => void saveBaleChatId(value)}
               />
               {accessError ? <p className="mb-4 text-sm text-red-600">{accessError}</p> : null}
             </>
@@ -1002,6 +1112,7 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
           owner?: DidarOwnerCard | null;
           access?: CustomerPanelAccess | null;
           expertAccess?: ExpertPanelAccess | null;
+          baleChatId?: string;
         };
         if (!res.ok || !payload?.ok) {
           throw new Error(payload?.message || "جزئیات این رکورد دریافت نشد.");
@@ -1013,6 +1124,7 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
             owner: payload.owner || null,
             access: payload.access || null,
             expertAccess: payload.expertAccess || null,
+            baleChatId: payload.baleChatId || "",
           })
         );
         if (payload.access) {
@@ -1261,6 +1373,9 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
           }}
           onExpertAccessChange={(access) => {
             setDetail((current) => (current ? { ...current, expertAccess: access } : current));
+          }}
+          onBaleChatIdChange={(baleChatId) => {
+            setDetail((current) => (current ? { ...current, baleChatId } : current));
           }}
           onClose={() => {
             setDetail(null);

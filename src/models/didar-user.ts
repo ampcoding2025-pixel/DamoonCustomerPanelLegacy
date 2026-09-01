@@ -10,6 +10,7 @@ const DidarUserSchema = new mongoose.Schema(
   {
     Id: { type: String, required: true, unique: true, sparse: true, index: true },
     syncedAt: { type: Date, default: Date.now },
+    baleChatId: { type: String, trim: true, default: "" },
   },
   { timestamps: true, collection: "users", strict: false, strictQuery: false, minimize: false }
 );

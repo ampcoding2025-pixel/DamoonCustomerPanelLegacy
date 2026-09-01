@@ -6,7 +6,7 @@ import { EXPERT_ROLE } from "../types/user";
 import { hashPassword, comparePassword, normalizeMobile, toEnglishDigits } from "./password";
 import { isDidarActive } from "./didar-view";
 
-export const EXPERT_LOCAL_KEYS = ["password", "passwordHash", "lastPanelLogin"] as const;
+export const EXPERT_LOCAL_KEYS = ["password", "passwordHash", "lastPanelLogin", "baleChatId"] as const;
 
 export type ExpertPanelAccess = {
   email: string;
@@ -65,6 +65,62 @@ export function expertLoginIdentifier(doc: unknown): string {
 
 export function expertIsActive(doc: unknown): boolean {
   return isDidarActive(asRecord(doc));
+}
+
+export function normalizeBaleChatId(value: unknown): string {
+  return toEnglishDigits(String(value ?? ""))
+    .trim()
+    .replace(/\s+/g, "")
+    .slice(0, 64);
+}
+
+export async function findDidarUserByPanelId(id: string) {
+  const key = String(id || "").trim();
+  if (!key) {
+    return null;
+  }
+
+  const exact =
+    (await DidarUser.findOne({ Id: key })) ||
+    (await DidarUser.findOne({ UserId: key }));
+  if (exact) {
+    return exact;
+  }
+
+  const rx = new RegExp(`^${escapeRegex(key)}$`, "i");
+  return (await DidarUser.findOne({ Id: rx })) || (await DidarUser.findOne({ UserId: rx }));
+}
+
+export function expertBaleChatId(doc: unknown): string {
+  return normalizeBaleChatId(stringField(asRecord(doc), "baleChatId"));
+}
+
+export async function setExpertBaleChatId(didarId: string, value: string): Promise<string> {
+  const record = await findDidarUserByPanelId(didarId);
+  if (!record) {
+    throw new Error("کاربر پیدا نشد.");
+  }
+
+  const baleChatId = normalizeBaleChatId(value);
+  const id = stringField(asRecord(record), "Id") || stringField(asRecord(record), "UserId");
+  if (!id) {
+    throw new Error("شناسه کاربر در دیتابیس پیدا نشد.");
+  }
+
+  await DidarUser.updateOne({ _id: record._id }, { $set: { baleChatId } });
+  return baleChatId;
+}
+
+export async function findExpertBaleChatIdByOwnerId(ownerId: string): Promise<string> {
+  const id = String(ownerId || "").trim();
+  if (!id) {
+    return "";
+  }
+
+  const user =
+    (await DidarUser.findOne({ Id: id }).lean()) ||
+    (await DidarUser.findOne({ UserId: id }).lean());
+  return expertBaleChatId(user);
 }
 
 export function serializeExpert(doc: unknown): SessionUser {

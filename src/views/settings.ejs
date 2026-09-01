@@ -177,6 +177,43 @@
       </div>
       <% } %>
     </article>
+
+    <article class="club-card p-6">
+      <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">بله</p>
+      <h2 class="mt-2 mb-1 text-lg font-bold">ربات پیام‌رسان</h2>
+      <p class="mt-0 mb-5 text-sm leading-6 text-muted">توکن ربات را از <a class="font-semibold text-brand no-underline hover:underline" href="https://docs.bale.ai/" target="_blank" rel="noopener noreferrer">پنل توسعه‌دهندگان بله</a> بگیرید. با ذخیره توکن، بخش «پیامرسان بله» در منو نمایش داده می‌شود.</p>
+
+      <form class="flex flex-col gap-4 md:flex-row md:items-end" method="post" action="/developer/settings/bale" autocomplete="off">
+        <div class="min-w-0 flex-1">
+          <label class="mb-2 block text-[13px] text-muted" for="baleBotToken">توکن ربات بله</label>
+          <input
+            class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            id="baleBotToken"
+            type="password"
+            name="baleBotToken"
+            maxlength="256"
+            placeholder="<%= settings.baleBotTokenSet ? settings.baleBotTokenMasked : 'توکن ربات را اینجا وارد کنید' %>"
+            autocomplete="off"
+          />
+          <p class="mt-2 mb-0 text-xs text-muted">
+            <% if (settings.baleBotTokenSet) { %>
+            توکن ذخیره شده: <%= settings.baleBotTokenMasked %> — برای حفظ مقدار فعلی خالی بگذارید.
+            <% } else { %>
+            هنوز توکنی ذخیره نشده است.
+            <% } %>
+          </p>
+        </div>
+        <div>
+          <button class="inline-flex h-12 shrink-0 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">ذخیره توکن</button>
+        </div>
+      </form>
+      <% if (settings.baleBotTokenSet) { %>
+      <form class="mt-3" method="post" action="/developer/settings/bale">
+        <input type="hidden" name="clear" value="1" />
+        <button class="text-sm font-semibold text-red-600 hover:text-red-700" type="submit">پاک کردن توکن</button>
+      </form>
+      <% } %>
+    </article>
   </div>
 </section>
 

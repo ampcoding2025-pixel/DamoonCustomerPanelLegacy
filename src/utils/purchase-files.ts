@@ -4,7 +4,7 @@ import path from "path";
 import multer from "multer";
 import { HttpError } from "./http-error";
 
-export const PURCHASE_FILE_LIMIT = 5;
+export const PURCHASE_FILE_LIMIT = 1;
 export const PURCHASE_FILE_MAX_BYTES = 5 * 1024 * 1024;
 
 export const PURCHASE_FILE_MIME = new Set([
@@ -12,7 +12,6 @@ export const PURCHASE_FILE_MIME = new Set([
   "image/jpg",
   "image/png",
   "image/webp",
-  "image/gif",
   "application/pdf",
 ]);
 
@@ -29,7 +28,7 @@ const STORAGE_ROOT = path.join(process.cwd(), "storage", "purchase-requests");
 
 function extensionFor(mime: string, originalName: string): string {
   const fromName = path.extname(originalName).toLowerCase();
-  if (fromName === ".jpg" || fromName === ".jpeg" || fromName === ".png" || fromName === ".webp" || fromName === ".gif" || fromName === ".pdf") {
+  if (fromName === ".jpg" || fromName === ".jpeg" || fromName === ".png" || fromName === ".webp" || fromName === ".pdf") {
     return fromName;
   }
   if (mime === "image/jpeg") {
@@ -40,9 +39,6 @@ function extensionFor(mime: string, originalName: string): string {
   }
   if (mime === "image/webp") {
     return ".webp";
-  }
-  if (mime === "image/gif") {
-    return ".gif";
   }
   if (mime === "application/pdf") {
     return ".pdf";
@@ -55,10 +51,35 @@ function safeOriginalName(value: string): string {
   return base.slice(0, 120);
 }
 
-export function assertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string }): void {
+function mimeFromName(originalName: string): string {
+  const ext = path.extname(originalName).toLowerCase();
+  if (ext === ".jpg" || ext === ".jpeg") {
+    return "image/jpeg";
+  }
+  if (ext === ".png") {
+    return "image/png";
+  }
+  if (ext === ".webp") {
+    return "image/webp";
+  }
+  if (ext === ".pdf") {
+    return "application/pdf";
+  }
+  return "";
+}
+
+function resolvePurchaseMime(file: { mimetype?: string; originalname?: string }): string {
   const mime = String(file.mimetype || "").toLowerCase();
+  if (PURCHASE_FILE_MIME.has(mime)) {
+    return mime;
+  }
+  return mimeFromName(String(file.originalname || ""));
+}
+
+export function assertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string }): void {
+  const mime = resolvePurchaseMime(file);
   if (!PURCHASE_FILE_MIME.has(mime)) {
-    throw new HttpError("فقط تصویر (JPG, PNG, WEBP, GIF) یا PDF مجاز است.", 400);
+    throw new HttpError("فقط یک تصویر (JPEG, JPG, PNG, WEBP) یا PDF مجاز است.", 400);
   }
   if (Number(file.size) > PURCHASE_FILE_MAX_BYTES) {
     throw new HttpError("حجم هر فایل حداکثر ۵ مگابایت است.", 400);
@@ -73,8 +94,8 @@ export const purchaseFileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: PURCHASE_FILE_MAX_BYTES, files: PURCHASE_FILE_LIMIT },
   fileFilter: (_req, file, cb) => {
-    if (!PURCHASE_FILE_MIME.has(String(file.mimetype || "").toLowerCase())) {
-      cb(new Error("فقط تصویر (JPG, PNG, WEBP, GIF) یا PDF مجاز است."));
+    if (!PURCHASE_FILE_MIME.has(resolvePurchaseMime(file))) {
+      cb(new Error("فقط یک تصویر (JPEG, JPG, PNG, WEBP) یا PDF مجاز است."));
       return;
     }
     cb(null, true);
@@ -87,7 +108,7 @@ export async function savePurchaseFiles(requestId: string, files: Array<{ buffer
     throw new HttpError("شناسه درخواست برای ذخیره فایل پیدا نشد.", 500);
   }
   if (files.length > PURCHASE_FILE_LIMIT) {
-    throw new HttpError("حداکثر ۵ فایل می‌توانید پیوست کنید.", 400);
+    throw new HttpError("فقط یک فایل می‌توانید پیوست کنید.", 400);
   }
 
   const dir = requestStorageDir(id);

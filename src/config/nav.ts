@@ -109,6 +109,15 @@ const NAV_ITEMS: NavItem[] = [
     roles: [ROLES.DEVELOPER],
   },
   {
+    id: "bale-messenger",
+    path: "/developer/bale-messenger",
+    title: "پیامرسان بله",
+    group: "developer",
+    icon: "message",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
     id: "notifications",
     path: "/notifications",
     title: "اعلان‌ها",
@@ -135,7 +144,11 @@ const NAV_GROUPS: NavGroup[] = [
   { id: "account", label: "حساب" },
 ];
 
-export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "deals", "products", "settings"];
+export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "deals", "products", "settings", "bale-messenger"];
+
+export interface NavOptions {
+  baleMessengerEnabled?: boolean;
+}
 
 export function initials(fullName?: string | null): string {
   const parts = String(fullName || "")
@@ -164,7 +177,7 @@ export function homePathFor(user?: Pick<SessionUser, "role"> | null): string {
   return "/";
 }
 
-export function itemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
+export function itemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
   const role = user?.role;
   if (!role) {
     return [];
@@ -174,12 +187,15 @@ export function itemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
     if (item.id === "expert" && !config.expertPanelEnabled) {
       return false;
     }
+    if (item.id === "bale-messenger" && !options?.baleMessengerEnabled) {
+      return false;
+    }
     return item.roles.includes(role);
   });
 }
 
-export function navGroupsFor(user?: Pick<SessionUser, "role"> | null) {
-  const items = itemsFor(user);
+export function navGroupsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
+  const items = itemsFor(user, options);
 
   return NAV_GROUPS.map((group) => ({
     ...group,
@@ -187,12 +203,12 @@ export function navGroupsFor(user?: Pick<SessionUser, "role"> | null) {
   })).filter((group) => group.items.length);
 }
 
-export function railItemsFor(user?: Pick<SessionUser, "role"> | null): NavItem[] {
-  return itemsFor(user).filter((item) => item.rail);
+export function railItemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
+  return itemsFor(user, options).filter((item) => item.rail);
 }
 
-export function sectionsFor(user?: Pick<SessionUser, "role"> | null) {
-  return itemsFor(user).map((item) => ({
+export function sectionsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
+  return itemsFor(user, options).map((item) => ({
     path: item.path,
     title: item.title,
     desc: item.title,

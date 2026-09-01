@@ -12,7 +12,7 @@
   <div class="page-hero flex flex-wrap items-start justify-between gap-3">
     <div>
       <p class="m-0 text-sm font-medium text-white/70">سفارش</p>
-      <h1 class="mt-2 mb-1 text-2xl font-bold"><%= (didar && didar.title) || item.title || "جزئیات معامله" %></h1>
+      <h1 class="mt-2 mb-1 text-2xl font-bold"><%= item.title || ((didar && didar.title) || "جزئیات معامله") %></h1>
       <p class="mt-0 mb-0 text-sm text-white/75">
         <% if (didar && didar.code) { %>کد معامله <%= didar.code %><% } else if (live.code) { %>کد معامله <%= live.code %><% } %>
         <% if (item.createdAt) { %><% if ((didar && didar.code) || live.code) { %> · <% } %><%= new Date(item.createdAt).toLocaleString("fa-IR") %><% } %>
@@ -179,6 +179,72 @@
       <% } %>
       <% }) %>
     </div>
+  </article>
+  <% } %>
+
+  <% const reviewMongoId = item._id && /^[a-f0-9]{24}$/i.test(String(item._id)); %>
+  <% const reviewDealId = String(item.didarDealId || (!reviewMongoId ? item._id : "") || "").trim(); %>
+  <% const reviewEndpoint = reviewMongoId ? `/purchase-requests/${item._id}/review` : (reviewDealId ? `/purchase-requests/deals/${reviewDealId}/review` : ""); %>
+  <% const reviewRating = Number(item.customerRating) || 0; %>
+  <% const reviewText = String(item.customerReview || "").trim(); %>
+  <% const reviewSubmitted = reviewRating >= 1 && reviewRating <= 5; %>
+  <% if (reviewEndpoint) { %>
+  <article class="club-card p-6" data-purchase-review data-review-endpoint="<%= reviewEndpoint %>">
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">امتیاز و نظر شما</h2>
+    <p class="mt-0 mb-4 text-sm text-muted">امتیاز شما به‌صورت یادداشت در دیدار ثبت می‌شود تا کارشناسان و همکاران بتوانند آن را ببینند.</p>
+
+    <div class="<%= reviewSubmitted ? '' : 'hidden' %>" data-review-done>
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="m-0 text-2xl tracking-wide text-amber-500" aria-label="امتیاز <%= reviewRating %> از ۵">
+          <% for (let star = 1; star <= 5; star += 1) { %><%= star <= reviewRating ? "★" : "☆" %><% } %>
+        </p>
+        <p class="m-0 text-sm font-semibold text-brand"><%= reviewRating.toLocaleString("fa-IR") %> از ۵</p>
+        <% if (item.customerReviewAt) { %>
+        <p class="m-0 text-xs text-muted"><%= new Date(item.customerReviewAt).toLocaleString("fa-IR") %></p>
+        <% } %>
+      </div>
+      <% if (reviewText) { %>
+      <p class="mt-3 mb-0 whitespace-pre-wrap text-sm leading-6 text-ink/80"><%= reviewText %></p>
+      <% } %>
+      <p class="mt-3 mb-0 text-xs text-muted">این امتیاز در دیدار ثبت شده است.</p>
+    </div>
+
+    <form class="<%= reviewSubmitted ? 'hidden' : '' %> space-y-4" data-review-form novalidate>
+      <div>
+        <p class="m-0 mb-2 text-sm font-semibold text-brand">امتیاز</p>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="امتیاز از ۱ تا ۵">
+          <% for (let star = 1; star <= 5; star += 1) { %>
+          <button
+            type="button"
+            class="inline-flex size-11 items-center justify-center rounded-2xl border border-brand/15 bg-paper text-xl text-brand/35 transition hover:border-brand/30 hover:text-amber-500 data-[active=true]:border-amber-400 data-[active=true]:bg-amber-50 data-[active=true]:text-amber-500"
+            data-review-star="<%= star %>"
+            aria-label="<%= star.toLocaleString('fa-IR') %> از ۵"
+          >★</button>
+          <% } %>
+        </div>
+        <input type="hidden" name="rating" value="" data-review-rating />
+      </div>
+
+      <div>
+        <label class="mb-2 block text-sm font-semibold text-brand" for="purchase-review-comment">نظر (اختیاری)</label>
+        <textarea
+          id="purchase-review-comment"
+          class="min-h-28 w-full rounded-3xl border border-brand/10 bg-paper px-4 py-3 text-sm outline-none focus:border-brand/30"
+          maxlength="500"
+          placeholder="تجربه خود از این سفارش را بنویسید..."
+          data-review-comment
+        ></textarea>
+      </div>
+
+      <p class="m-0 hidden rounded-2xl px-4 py-3 text-sm data-[kind=error]:bg-red-50 data-[kind=error]:text-red-700 data-[kind=success]:bg-emerald-50 data-[kind=success]:text-emerald-800" data-review-status></p>
+
+      <button
+        type="submit"
+        class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        data-review-submit
+        disabled
+      >ثبت امتیاز</button>
+    </form>
   </article>
   <% } %>
 </section>

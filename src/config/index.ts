@@ -14,6 +14,7 @@ const port = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === "production";
 const devHttps = envFlag("DEV_HTTPS", false);
 const expertPanelEnabled = envFlag("EXPERT_PANEL_ENABLED", false);
+const trustProxy = envFlag("TRUST_PROXY", true);
 
 const config = {
   port,
@@ -21,6 +22,7 @@ const config = {
   lanAccess,
   devHttps,
   expertPanelEnabled,
+  trustProxy,
   publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/$/, "") || "",
   didarDealAttachmentsField: process.env.DIDAR_DEAL_ATTACHMENTS_FIELD?.trim() || "",
   nodeEnv: process.env.NODE_ENV || "development",
