@@ -242,11 +242,7 @@ async function attachPurchaseImagesAsDidarNote(input: {
   );
 
   const lines = images.map((file) => `- ${file.originalName}`);
-  const resultNote = [
-    "تصاویر پیوست‌شده مشتری از پنل باشگاه:",
-    ...lines,
-    input.trimmedNote ? `\nیادداشت مشتری:\n${input.trimmedNote}` : "",
-  ]
+  const resultNote = ["تصاویر پیوست‌شده مشتری:", ...lines]
     .filter(Boolean)
     .join("\n");
 
@@ -255,7 +251,7 @@ async function attachPurchaseImagesAsDidarNote(input: {
       dealId: input.dealId,
       ownerId: input.ownerId,
       contactId: input.contactId,
-      title: "پیوست درخواست خرید",
+      title: "پیوست‌های مشتری",
       resultNote,
     },
     files
@@ -342,20 +338,8 @@ export async function createPurchaseRequest(
     await PurchaseRequest.updateOne({ _id: request._id }, { $set: { attachments } });
   }
 
-  const imageCount = attachments.filter((file) => String(file.mime || "").toLowerCase().startsWith("image/")).length;
   const nonImageAttachments = attachments.filter((file) => !String(file.mime || "").toLowerCase().startsWith("image/"));
-  const attachmentText = formatPurchaseAttachmentsForDidar(nonImageAttachments, baseUrl, requestId);
-  const description = [
-    "درخواست خرید از پنل باشگاه مشتریان دامون",
-    "",
-    "محصولات:",
-    ...(lines.length ? lines : ["- از فهرست محصولات چیزی انتخاب نشده است."]),
-    trimmedNote ? `\nیادداشت مشتری:\n${trimmedNote}` : "",
-    imageCount ? `\nتصاویر (${imageCount.toLocaleString("fa-IR")} مورد) در یادداشت معامله پیوست می‌شوند.` : "",
-    attachmentText,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const description = lines.length ? lines.join("\n") : "- از فهرست محصولات چیزی انتخاب نشده است.";
 
   const deal: Record<string, unknown> = {
     OwnerId: ownerId,
@@ -396,6 +380,24 @@ export async function createPurchaseRequest(
   );
   await invalidateDidarCustomerCache(contactId, saved.id);
   await PurchaseRequest.updateOne({ _id: request._id }, { $set: { didarDealId: saved.id } });
+
+  const portalNote = [
+    "این سفارش از طریق پورتال مشتریان اضافه شد.",
+    trimmedNote ? `\nیادداشت مشتری:\n${trimmedNote}` : "",
+    nonImageAttachments.length
+      ? `\n${formatPurchaseAttachmentsForDidar(nonImageAttachments, baseUrl, requestId)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await saveDidarDealNote({
+    dealId: saved.id,
+    ownerId,
+    contactId,
+    title: "سفارش از پورتال مشتریان",
+    resultNote: portalNote,
+  }).catch(() => undefined);
 
   await attachPurchaseImagesAsDidarNote({
     requestId,

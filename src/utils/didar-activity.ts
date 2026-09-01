@@ -1,5 +1,5 @@
 import { getDidarApiKey } from "./settings";
-import { DIDAR_EMPTY_GUID, isUsableDidarId } from "./didar";
+import { DIDAR_EMPTY_GUID, didarList, isUsableDidarId } from "./didar";
 import { HttpError } from "./http-error";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
@@ -144,6 +144,39 @@ export type SaveDidarDealNoteInput = {
   resultNote: string;
 };
 
+const BLOCKED_ACTIVITY_TYPE = /اتوماسیون|automation|تست/i;
+const PREFERRED_NOTE_ACTIVITY_TYPE = /یادداشت|note|memo/i;
+
+let noteActivityTypeCache: string | undefined;
+
+async function resolveNoteActivityTypeId(): Promise<string> {
+  if (noteActivityTypeCache !== undefined) {
+    return noteActivityTypeCache || DIDAR_EMPTY_GUID;
+  }
+
+  try {
+    const types = await didarList("activity/GetActivityType");
+    const candidates = types
+      .map((row) => ({
+        id: isUsableDidarId(row.Id ?? row.id),
+        title: String(row.Title ?? row.Name ?? "").trim(),
+      }))
+      .filter((item): item is { id: string; title: string } => Boolean(item.id));
+
+    const usable = candidates.filter((item) => !BLOCKED_ACTIVITY_TYPE.test(item.title));
+    const picked =
+      usable.find((item) => PREFERRED_NOTE_ACTIVITY_TYPE.test(item.title)) ||
+      usable[0] ||
+      candidates[0];
+
+    noteActivityTypeCache = picked?.id || "";
+  } catch {
+    noteActivityTypeCache = "";
+  }
+
+  return noteActivityTypeCache || DIDAR_EMPTY_GUID;
+}
+
 export async function saveDidarDealNote(input: SaveDidarDealNoteInput): Promise<{ id: string }> {
   const dealId = isUsableDidarId(input.dealId);
   const ownerId = isUsableDidarId(input.ownerId);
@@ -153,11 +186,12 @@ export async function saveDidarDealNote(input: SaveDidarDealNoteInput): Promise<
   }
 
   const apiKey = await requireDidarApiKey();
+  const activityTypeId = await resolveNoteActivityTypeId();
   const now = new Date().toISOString();
   const body = {
     Activity: {
-      ActivityTypeId: DIDAR_EMPTY_GUID,
-      Title: String(input.title || "پیوست درخواست خرید").trim() || "پیوست درخواست خرید",
+      ActivityTypeId: activityTypeId,
+      Title: String(input.title || "یادداشت").trim() || "یادداشت",
       Duration: 0,
       OwnerId: ownerId,
       ResultNote: String(input.resultNote || "").trim() || "پیوست‌های ارسالی مشتری",
