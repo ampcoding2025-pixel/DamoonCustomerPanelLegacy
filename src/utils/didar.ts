@@ -13,6 +13,7 @@ import { HttpError } from "./http-error";
 import { CUSTOMER_LOCAL_KEYS, EnsureCustomerCredentialsForIds } from "./customer-access";
 import { EXPERT_LOCAL_KEYS, EnsureExpertCredentialsForIds } from "./expert-access";
 import { CacheRemember } from "./cache";
+import { SyncPurchaseRequestsAfterDealSync } from "./purchase-sync";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
 const PAGE_SIZE = 100;
@@ -1598,13 +1599,23 @@ export async function SyncDidarDeals(): Promise<{ count: number }> {
     SearchToTime: "9999-12-01T00:00:00.000Z",
   };
 
-  return runPagedDidarSync({
+  const syncedDealIds = new Set<string>();
+
+  const result = await runPagedDidarSync({
     kind: "deals",
     noun: "معامله",
     pageSize: DEAL_PAGE_SIZE,
     delayMs: PAGE_DELAY_MS,
     model: DidarDeal,
-    afterPage: enrichDidarDealNames,
+    afterPage: async (ids) => {
+      for (const id of ids) {
+        const key = IsUsableDidarId(id).toLowerCase();
+        if (key) {
+          syncedDealIds.add(key);
+        }
+      }
+      await enrichDidarDealNames(ids);
+    },
     record: RecordDidarDealSync,
     fetchPage: async (apiKey, from) => {
       const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
@@ -1635,6 +1646,10 @@ export async function SyncDidarDeals(): Promise<{ count: number }> {
       throw lastError instanceof Error ? lastError : new HttpError("فهرست معاملات دیدار دریافت نشد.", 502);
     },
   });
+
+  await SyncPurchaseRequestsAfterDealSync(syncedDealIds);
+
+  return result;
 }
 
 export function GetCustomerSyncProgress(): DidarSyncProgress {

@@ -7,10 +7,16 @@ import { CreateExpertRoutes } from "./modules/expert.routes";
 import { CreateDeveloperRoutes } from "./modules/developer.routes";
 import { CreateSettingsRoutes } from "./modules/settings.routes";
 import { CreateBaleRoutes } from "./modules/bale.routes";
+import { CreateWebhookLogRoutes } from "./modules/webhook-logs.routes";
+import { CreateSmsRoutes } from "./modules/sms.routes";
+import { CreateDocsRoutes } from "./modules/docs.routes";
 
 const router = Router();
 
 router.use(CreateBaleRoutes());
+router.use(CreateWebhookLogRoutes());
+router.use(CreateSmsRoutes());
+router.use(CreateDocsRoutes());
 router.use(CreateAuthRoutes());
 router.use(CreatePanelRoutes());
 router.use(CreatePurchaseRoutes());

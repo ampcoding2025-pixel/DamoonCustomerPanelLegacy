@@ -29,6 +29,9 @@ import { ToEnglishDigits } from "./password";
 import { SavePurchaseFiles, FormatPurchaseAttachmentsForDidar, PurchaseAttachmentSummaryUrls, ReadPurchaseFile, type PurchaseAttachment } from "./purchase-files";
 import { InvalidateDidarCustomerCache, IsSameCacheDay } from "./cache";
 import config from "../config";
+import { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
+
+export { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
 
 export type CatalogProduct = {
   id: string;
@@ -74,6 +77,9 @@ export function FaNumber(value: unknown): string {
 
 export function DealStatusLabel(status: unknown, stageTitle = ""): string {
   const value = String(status || "Pending").trim();
+  if (value === PURCHASE_STATUS_DELETED) {
+    return "حذف شده";
+  }
   if (/won|success|closedwon/i.test(value)) {
     return "تایید شده";
   }
@@ -92,6 +98,9 @@ export function DealStatusLabel(status: unknown, stageTitle = ""): string {
 
 export function DealStatusClass(status: unknown): string {
   const value = String(status || "Pending").trim();
+  if (value === PURCHASE_STATUS_DELETED) {
+    return "bg-line text-muted";
+  }
   if (/won|success|closedwon/i.test(value)) {
     return "bg-emerald-50 text-emerald-700";
   }
@@ -526,7 +535,18 @@ export async function RefreshPurchaseStatuses(customerMongoId: string, customerD
       }
       const deal = byId.get(String(row.didarDealId || "").toLowerCase());
       if (!deal) {
-        await PurchaseRequest.updateOne({ _id: row._id }, { $set: { statusSyncedAt: new Date() } });
+        if (row.status !== PURCHASE_STATUS_DELETED) {
+          await PurchaseRequest.updateOne(
+            { _id: row._id },
+            {
+              $set: {
+                status: PURCHASE_STATUS_DELETED,
+                pipelineStageTitle: "حذف شده",
+                statusSyncedAt: new Date(),
+              },
+            }
+          );
+        }
         return;
       }
       await applyDidarDealStatus(row._id, deal, row);
@@ -588,8 +608,19 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
   const contactId = IsUsableDidarId(customerDidarId);
   const localRows = await PurchaseRequest.find({ customerMongoId }).sort({ createdAt: -1 }).limit(100).lean();
 
+  const localByDealId = new Map<string, (typeof localRows)[number]>();
+  const pendingLocal: typeof localRows = [];
+  for (const row of localRows) {
+    const dealId = IsUsableDidarId(row.didarDealId);
+    if (dealId) {
+      localByDealId.set(dealId.toLowerCase(), row);
+    } else if (IsVisiblePurchaseStatus(row.status)) {
+      pendingLocal.push(row);
+    }
+  }
+
   if (!contactId) {
-    return localRows.map((row) => ({
+    return pendingLocal.map((row) => ({
       ...row,
       title: CustomerDealTitle(""),
       displayCode: "",
@@ -613,30 +644,6 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
     }
   }
 
-  const localByDealId = new Map<string, (typeof localRows)[number]>();
-  const pendingLocal: typeof localRows = [];
-  for (const row of localRows) {
-    const dealId = IsUsableDidarId(row.didarDealId);
-    if (dealId) {
-      localByDealId.set(dealId.toLowerCase(), row);
-      if (!dealById.has(dealId.toLowerCase())) {
-        try {
-          const deal = await GetDidarDealLive(dealId);
-          if (deal) {
-            const fields = DealFields(deal);
-            if (dealBelongsToContact(fields, contactId)) {
-              dealById.set(dealId.toLowerCase(), { ...fields, Id: dealId });
-            }
-          }
-        } catch {
-          /* deal removed from Didar — omit from history */
-        }
-      }
-    } else {
-      pendingLocal.push(row);
-    }
-  }
-
   const rows: PurchaseHistoryRow[] = [];
 
   for (const [key, fields] of dealById) {
@@ -646,18 +653,13 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
     }
     const local = localByDealId.get(dealId.toLowerCase());
     const code = String(fields.Code ?? "").trim();
-    let status = NormalizeDidarDealStatus(fields.Status ?? fields.DealStatus ?? fields.status) || String(local?.status || "Pending");
-    let pipelineStageTitle =
-      String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim() || String(local?.pipelineStageTitle || "");
-
-    if (local) {
-      try {
-        const next = await applyDidarDealStatus(local._id, fields, local);
-        status = next.status;
-        pipelineStageTitle = next.pipelineStageTitle;
-      } catch {
-        /* keep live values from Didar */
-      }
+    const status =
+      NormalizeDidarDealStatus(fields.Status ?? fields.DealStatus ?? fields.status) || String(local?.status || "Pending");
+    let pipelineStageTitle = String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim();
+    if (!pipelineStageTitle) {
+      pipelineStageTitle =
+        (await DidarStageTitle(String(fields.PipelineStageId ?? fields.pipelineStageId ?? ""))) ||
+        String(local?.pipelineStageTitle || "");
     }
 
     rows.push({
@@ -695,7 +697,7 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
     return tb - ta;
   });
 
-  return rows;
+  return rows.filter((row) => IsVisiblePurchaseStatus(row.status));
 }
 
 export type PurchaseHistoryItem = {
@@ -840,7 +842,7 @@ export async function GetPurchaseRequest(id: string, customerMongoId: string) {
   }
 
   const row = await PurchaseRequest.findOne({ _id: id, customerMongoId }).lean();
-  if (!row) {
+  if (!row || !IsVisiblePurchaseStatus(row.status)) {
     return null;
   }
 

@@ -30,6 +30,12 @@ export {
 } from "../../utils/purchase-request";
 
 export {
+  PURCHASE_STATUS_DELETED,
+  IsVisiblePurchaseStatus,
+  SyncPurchaseRequestsAfterDealSync,
+} from "../../utils/purchase-sync";
+
+export {
   PURCHASE_FILE_LIMIT,
   PURCHASE_FILE_MAX_BYTES,
   PURCHASE_FILE_MIME,

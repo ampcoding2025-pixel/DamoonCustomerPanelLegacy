@@ -1232,6 +1232,147 @@ import { WireDealWorkspace } from "./deal-workspace";
   WireDidarSync();
   WireBaleMessenger();
 
+  function WireWebhookLogs(): void {
+    const pageRoot = document.querySelector("[data-webhook-logs-page]");
+    if (!pageRoot) {
+      return;
+    }
+
+    const feedback = pageRoot.querySelector<HTMLElement>("[data-webhook-copy-feedback]");
+    let feedbackTimer = 0;
+
+    function showFeedback(message: string, ok = true): void {
+      if (!feedback) {
+        return;
+      }
+      feedback.textContent = message;
+      feedback.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-red-50", "text-red-700");
+      feedback.classList.add(ok ? "bg-emerald-50" : "bg-red-50", ok ? "text-emerald-800" : "text-red-700");
+      if (feedbackTimer) {
+        window.clearTimeout(feedbackTimer);
+      }
+      feedbackTimer = window.setTimeout(() => {
+        feedback.classList.add("hidden");
+      }, 2600);
+    }
+
+    async function copyText(text: string): Promise<boolean> {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "true");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      return copied;
+    }
+
+    pageRoot.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-webhook-log-copy]");
+      if (!button || button.disabled) {
+        return;
+      }
+
+      const id = String(button.getAttribute("data-webhook-log-copy") || "").trim();
+      if (!id) {
+        return;
+      }
+
+      const idleLabel = button.textContent || "کپی لاگ";
+      button.disabled = true;
+      button.textContent = "در حال کپی...";
+
+      void (async () => {
+        try {
+          const res = await fetch(`/developer/webhook-logs/${encodeURIComponent(id)}`, {
+            headers: { Accept: "application/json" },
+          });
+          const payload = (await res.json()) as { ok?: boolean; copyText?: string; message?: string };
+          if (!res.ok || !payload.ok || !payload.copyText) {
+            throw new Error(payload.message || "دریافت لاگ انجام نشد.");
+          }
+          const copied = await copyText(payload.copyText);
+          if (!copied) {
+            throw new Error("کپی در کلیپ‌بورد انجام نشد.");
+          }
+          showFeedback("لاگ کپی شد — می‌توانید در چت بچسبانید.", true);
+        } catch (err) {
+          showFeedback(err instanceof Error ? err.message : "کپی لاگ انجام نشد.", false);
+        } finally {
+          button.disabled = false;
+          button.textContent = idleLabel;
+        }
+      })();
+    });
+  }
+
+  WireWebhookLogs();
+
+  function WireDeveloperDocs(): void {
+    const pageRoot = document.querySelector("[data-developer-docs]");
+    if (!pageRoot) {
+      return;
+    }
+
+    const feedback = pageRoot.querySelector<HTMLElement>("[data-docs-copy-feedback]");
+    let feedbackTimer = 0;
+
+    pageRoot.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-docs-copy]");
+      if (!button) {
+        return;
+      }
+
+      const text = String(button.getAttribute("data-docs-copy") || "").trim();
+      if (!text) {
+        return;
+      }
+
+      void (async () => {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "true");
+            area.style.position = "fixed";
+            area.style.left = "-9999px";
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand("copy");
+            area.remove();
+          }
+          if (feedback) {
+            feedback.textContent = "کپی شد.";
+            feedback.classList.remove("hidden", "bg-red-50", "text-red-700");
+            feedback.classList.add("bg-emerald-50", "text-emerald-800");
+            if (feedbackTimer) {
+              window.clearTimeout(feedbackTimer);
+            }
+            feedbackTimer = window.setTimeout(() => {
+              feedback.classList.add("hidden");
+            }, 2200);
+          }
+        } catch {
+          if (feedback) {
+            feedback.textContent = "کپی انجام نشد.";
+            feedback.classList.remove("hidden", "bg-emerald-50", "text-emerald-800");
+            feedback.classList.add("bg-red-50", "text-red-700");
+          }
+        }
+      })();
+    });
+  }
+
+  WireDeveloperDocs();
+
   document.querySelector("[data-panel-search-form]")?.addEventListener("submit", (event) => {
     event.preventDefault();
   });

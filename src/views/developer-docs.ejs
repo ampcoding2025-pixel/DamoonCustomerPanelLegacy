@@ -1,0 +1,107 @@
+<%- include("partials/panel-start") %>
+<%
+  const docsData = typeof docs === "undefined" ? { sections: [], panelPages: [], webhookPreInvoiceUrl: "" } : docs;
+  const sections = docsData.sections || [];
+  const panelPages = docsData.panelPages || [];
+%>
+
+<section class="space-y-4" data-developer-docs>
+  <div class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">توسعه‌دهنده</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">مستندات</h1>
+    <p class="mt-0 mb-0 max-w-[60ch] text-sm leading-6 text-white/75">راهنمای یکپارچه اتصال‌ها، webhookها، پیامک و صفحات پنل — همه‌چیز دسته‌بندی‌شده در یک جا.</p>
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
+    <nav class="club-card h-fit p-4 xl:sticky xl:top-4" aria-label="فهرست مستندات">
+      <p class="m-0 mb-3 text-xs font-bold tracking-[0.14em] text-muted">فهرست</p>
+      <ul class="m-0 list-none space-y-1 p-0 text-sm">
+        <% sections.forEach((section) => { %>
+        <li>
+          <a class="block rounded-xl px-3 py-2 font-semibold text-ink/80 no-underline hover:bg-brand-soft hover:text-brand" href="#docs-<%= section.id %>"><%= section.title %></a>
+        </li>
+        <% }) %>
+      </ul>
+    </nav>
+
+    <div class="space-y-4">
+      <% sections.forEach((section) => { %>
+      <article class="club-card p-6" id="docs-<%= section.id %>">
+        <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted"><%= section.title %></p>
+        <h2 class="mt-2 mb-2 text-xl font-bold text-brand"><%= section.title %></h2>
+        <p class="mt-0 mb-5 text-sm leading-6 text-muted"><%= section.summary %></p>
+
+        <% if (section.items && section.items.length) { %>
+        <div class="mb-5 space-y-2">
+          <% section.items.forEach((item) => { %>
+          <div class="rounded-2xl bg-paper px-4 py-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <p class="m-0 text-xs font-bold text-muted"><%= item.label %></p>
+              <% if (item.copy) { %>
+              <button class="inline-flex h-8 shrink-0 items-center rounded-full border border-brand/20 bg-white px-3 text-[11px] font-semibold text-brand hover:bg-brand-soft" type="button" data-docs-copy="<%= item.value %>">کپی</button>
+              <% } %>
+            </div>
+            <p class="mt-1 mb-0 break-all text-sm <%= item.mono ? "font-mono text-xs" : "" %>" dir="<%= item.mono ? "ltr" : "auto" %>"><%= item.value %></p>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+
+        <% if (section.steps && section.steps.length) { %>
+        <div class="mb-5">
+          <p class="m-0 mb-2 text-sm font-bold">مراحل</p>
+          <ol class="m-0 space-y-2 ps-5 text-sm leading-6 text-ink/85">
+            <% section.steps.forEach((step) => { %>
+            <li><%= step %></li>
+            <% }) %>
+          </ol>
+        </div>
+        <% } %>
+
+        <% if (section.notes && section.notes.length) { %>
+        <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p class="m-0 mb-2 text-sm font-bold text-amber-900">نکات</p>
+          <ul class="m-0 space-y-1 ps-4 text-sm leading-6 text-amber-950">
+            <% section.notes.forEach((note) => { %>
+            <li><%= note %></li>
+            <% }) %>
+          </ul>
+        </div>
+        <% } %>
+
+        <% if (section.external && section.external.length) { %>
+        <div class="mb-5">
+          <p class="m-0 mb-2 text-sm font-bold">لینک‌های خارجی</p>
+          <div class="flex flex-wrap gap-2">
+            <% section.external.forEach((link) => { %>
+            <a class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand no-underline hover:bg-brand-soft" href="<%= link.href %>" target="_blank" rel="noopener noreferrer"><%= link.title %></a>
+            <% }) %>
+          </div>
+        </div>
+        <% } %>
+
+        <% if (section.id === "panel-map") { %>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <% panelPages.forEach((page) => { %>
+          <a class="block rounded-2xl bg-paper px-4 py-3 text-inherit no-underline hover:bg-brand-soft" href="<%= page.path %>">
+            <p class="m-0 text-sm font-bold text-brand"><%= page.title %></p>
+            <p class="mt-1 mb-0 text-xs leading-5 text-muted"><%= page.description %></p>
+          </a>
+          <% }) %>
+        </div>
+        <% } else if (section.links && section.links.length) { %>
+        <div class="flex flex-wrap gap-2">
+          <% section.links.forEach((link) => { %>
+          <a class="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="<%= link.path %>" title="<%= link.description %>"><%= link.title %></a>
+          <% }) %>
+        </div>
+        <% } %>
+      </article>
+      <% }) %>
+    </div>
+  </div>
+
+  <p class="hidden rounded-2xl px-4 py-3 text-sm" data-docs-copy-feedback></p>
+</section>
+
+<%- include("partials/panel-end") %>

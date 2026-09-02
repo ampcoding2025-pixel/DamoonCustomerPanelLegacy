@@ -25,6 +25,11 @@ const PanelSettingsSchema = new mongoose.Schema(
     baleSupportChatId: { type: String, trim: true, default: "" },
     baleWebhookSecret: { type: String, trim: true, default: "", select: false },
     baleUpdateOffset: { type: Number, default: 0, min: 0 },
+    smsEnabled: { type: Boolean, default: false },
+    smsProvider: { type: String, trim: true, default: "ghasedak" },
+    smsApiKey: { type: String, trim: true, default: "", select: false },
+    smsApiSecret: { type: String, trim: true, default: "", select: false },
+    smsSenderLine: { type: String, trim: true, default: "" },
   },
   { timestamps: true, collection: "panel_settings" }
 );

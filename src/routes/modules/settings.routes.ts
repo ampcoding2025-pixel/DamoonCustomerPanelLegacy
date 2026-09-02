@@ -10,7 +10,7 @@ import {
   SetBaleBotToken,
   SaveSepidarSettings,
 } from "../../utils/settings";
-import { DeleteBaleWebhook, RegisterBaleWebhook, VerifyBaleBotToken } from "../../utils/bale";
+import { VerifyBaleBotToken } from "../../utils/bale";
 import { GetErrorMessage } from "../../utils/http-error";
 import { BodyString } from "@/helpers/http";
 import { ParseHttpUrl } from "../helpers/request";
@@ -89,7 +89,6 @@ export function CreateSettingsRoutes(): Router {
       const value = BodyString(req, "baleBotToken").trim();
 
       if (clear) {
-        await DeleteBaleWebhook();
         await SetBaleBotToken("");
         req.session.flash = { type: "ok", message: "توکن ربات بله پاک شد." };
         res.redirect("/developer/settings");
@@ -112,18 +111,7 @@ export function CreateSettingsRoutes(): Router {
         const bot = await VerifyBaleBotToken(value);
         await SetBaleBotToken(value);
         const label = bot.username ? `@${bot.username}` : bot.firstName || "ربات";
-        let webhookNote = "";
-        if (config.publicUrl) {
-          try {
-            const registered = await RegisterBaleWebhook(config.publicUrl);
-            webhookNote = ` Webhook: ${registered.url}`;
-          } catch (err) {
-            webhookNote = ` (${GetErrorMessage(err, "ثبت webhook ناموفق")})`;
-          }
-        } else {
-          webhookNote = " (PUBLIC_URL را برای webhook تنظیم کنید.)";
-        }
-        req.session.flash = { type: "ok", message: `توکن ربات بله ذخیره شد (${label}).${webhookNote}` };
+        req.session.flash = { type: "ok", message: `توکن ربات بله ذخیره شد (${label}).` };
       } catch (err) {
         req.session.flash = { type: "error", message: GetErrorMessage(err, "توکن ربات بله نامعتبر است.") };
       }

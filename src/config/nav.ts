@@ -109,11 +109,38 @@ const NAV_ITEMS: NavItem[] = [
     roles: [ROLES.DEVELOPER],
   },
   {
+    id: "developer-docs",
+    path: "/developer/docs",
+    title: "مستندات",
+    group: "developer",
+    icon: "book",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
     id: "bale-messenger",
     path: "/developer/bale-messenger",
     title: "پیامرسان بله",
     group: "developer",
     icon: "message",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "webhook-logs",
+    path: "/developer/webhook-logs",
+    title: "وب‌هوک‌ها",
+    group: "developer",
+    icon: "webhook",
+    rail: false,
+    roles: [ROLES.DEVELOPER],
+  },
+  {
+    id: "sms",
+    path: "/developer/sms",
+    title: "پیامک",
+    group: "developer",
+    icon: "phone",
     rail: false,
     roles: [ROLES.DEVELOPER],
   },
@@ -144,7 +171,7 @@ const NAV_GROUPS: NavGroup[] = [
   { id: "account", label: "حساب" },
 ];
 
-export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "deals", "products", "settings", "bale-messenger"];
+export const DEVELOPER_PAGES = ["developer", "members", "companies", "customers", "deals", "products", "settings", "developer-docs", "bale-messenger", "webhook-logs", "sms"];
 
 export interface NavOptions {
   baleMessengerEnabled?: boolean;

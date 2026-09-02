@@ -134,7 +134,6 @@ export function WirePurchaseForm(): void {
   const historyList = document.querySelector<HTMLElement>("[data-purchase-history-list]");
   const historyEmpty = document.querySelector<HTMLElement>("[data-purchase-history-empty]");
   const historyStatus = document.querySelector<HTMLElement>("[data-purchase-history-status]");
-  const historyRefresh = document.querySelector<HTMLButtonElement>("[data-purchase-history-refresh]");
   const historyPager = document.querySelector<HTMLElement>("[data-purchase-history-pager]");
   const historyPageLabel = document.querySelector<HTMLElement>("[data-purchase-history-page-label]");
   const historyPrev = document.querySelector<HTMLButtonElement>("[data-purchase-history-prev]");
@@ -161,7 +160,6 @@ export function WirePurchaseForm(): void {
   let loading = false;
   let loadSeq = 0;
   let timer = 0;
-  let historyTimer = 0;
   let historyPage = 1;
   let historyPageCount = 1;
   let historyTotal = 0;
@@ -695,9 +693,11 @@ export function WirePurchaseForm(): void {
   }
 
   function setHistoryStatus(message: string): void {
-    if (historyStatus) {
-      historyStatus.textContent = message;
+    if (!historyStatus) {
+      return;
     }
+    historyStatus.textContent = message;
+    historyStatus.classList.toggle("hidden", !message);
   }
 
   function buildHistoryItem(item: PurchaseHistoryItem): HTMLElement {
@@ -792,16 +792,12 @@ export function WirePurchaseForm(): void {
     renderHistoryPager(page, pageCount, total);
   }
 
-  async function loadHistory(manual = false, page = historyPage): Promise<void> {
+  async function loadHistory(page = historyPage): Promise<void> {
     if (!historyList) {
       return;
     }
 
-    const idleLabel = historyRefresh?.textContent || "بروزرسانی سوابق";
-    if (manual && historyRefresh) {
-      historyRefresh.disabled = true;
-      historyRefresh.textContent = "در حال بروزرسانی...";
-    }
+    setHistoryStatus("در حال بارگذاری سوابق...");
 
     try {
       const params = new URLSearchParams({ page: String(page) });
@@ -813,7 +809,6 @@ export function WirePurchaseForm(): void {
         total?: number;
         page?: number;
         pageCount?: number;
-        syncedAt?: string;
       };
       if (!res.ok || !payload.ok || !Array.isArray(payload.requests)) {
         throw new Error(payload.message || "دریافت سوابق انجام نشد.");
@@ -824,17 +819,9 @@ export function WirePurchaseForm(): void {
         Number(payload.pageCount) || 1,
         Number(payload.total) || payload.requests.length
       );
-      const syncedAt = payload.syncedAt ? new Date(payload.syncedAt) : new Date();
-      setHistoryStatus(`آخرین بروزرسانی: ${syncedAt.toLocaleTimeString("fa-IR")}`);
+      setHistoryStatus("");
     } catch (err) {
-      if (manual) {
-        setHistoryStatus(err instanceof Error ? err.message : "دریافت سوابق انجام نشد.");
-      }
-    } finally {
-      if (manual && historyRefresh) {
-        historyRefresh.disabled = false;
-        historyRefresh.textContent = idleLabel;
-      }
+      setHistoryStatus(err instanceof Error ? err.message : "دریافت سوابق انجام نشد.");
     }
   }
 
@@ -844,33 +831,17 @@ export function WirePurchaseForm(): void {
     historyTotal = Math.max(0, Number(historySection?.getAttribute("data-history-total") || 0) || 0);
     renderHistoryPager(historyPage, historyPageCount, historyTotal);
 
-    historyRefresh?.addEventListener("click", () => {
-      void loadHistory(true, historyPage);
-    });
     historyPrev?.addEventListener("click", () => {
       if (historyPage > 1) {
-        void loadHistory(true, historyPage - 1);
+        void loadHistory(historyPage - 1);
       }
     });
     historyNext?.addEventListener("click", () => {
       if (historyPage < historyPageCount) {
-        void loadHistory(true, historyPage + 1);
+        void loadHistory(historyPage + 1);
       }
     });
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        void loadHistory(false, historyPage);
-      }
-    });
-    historyTimer = window.setInterval(() => {
-      void loadHistory(false, historyPage);
-    }, 30_000);
-    window.addEventListener("beforeunload", () => {
-      if (historyTimer) {
-        window.clearInterval(historyTimer);
-      }
-    });
-    setHistoryStatus("سوابق به‌صورت زنده از دیدار خوانده می‌شود.");
+    void loadHistory();
   }
 
   formEl.addEventListener("submit", (event) => {

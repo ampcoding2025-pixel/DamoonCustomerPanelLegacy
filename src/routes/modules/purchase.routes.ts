@@ -55,10 +55,7 @@ export function CreatePurchaseRoutes(): Router {
       }
 
       req.session.user = SerializeCustomer(customer);
-      const [catalog, history] = await Promise.all([
-        ListCatalog("", 1),
-        ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1),
-      ]);
+      const catalog = await ListCatalog("", 1);
 
       res.render("purchase-requests", {
         title: "درخواست خرید",
@@ -67,10 +64,10 @@ export function CreatePurchaseRoutes(): Router {
         catalogTotal: catalog.total,
         catalogDone: catalog.done,
         customerId: sessionUser.id,
-        requests: history.requests,
-        historyTotal: history.total,
-        historyPage: history.page,
-        historyPageCount: history.pageCount,
+        requests: [],
+        historyTotal: 0,
+        historyPage: 1,
+        historyPageCount: 1,
         captchaImage: AttachCaptcha(req),
         DealStatusLabel,
         DealStatusClass,

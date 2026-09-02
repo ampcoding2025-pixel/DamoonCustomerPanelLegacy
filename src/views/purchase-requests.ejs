@@ -1,9 +1,5 @@
 <%- include("partials/panel-start") %>
 <% const catalog = typeof products === "undefined" || !products ? [] : products; %>
-<% const rows = typeof requests === "undefined" || !requests ? [] : requests; %>
-<% const historyTotalCount = Number(typeof historyTotal === "undefined" ? rows.length : historyTotal) || 0; %>
-<% const historyCurrentPage = Math.max(1, Number(typeof historyPage === "undefined" ? 1 : historyPage) || 1); %>
-<% const historyPages = Math.max(1, Number(typeof historyPageCount === "undefined" ? 1 : historyPageCount) || 1); %>
 <% const totalCount = Number(typeof catalogTotal === "undefined" ? catalog.length : catalogTotal) || 0; %>
 <% const hasMore = typeof catalogDone === "undefined" ? false : !catalogDone; %>
 <% const resetCart = typeof flash !== "undefined" && flash && flash.type === "ok"; %>
@@ -15,58 +11,6 @@
     <h1 class="mt-2 mb-1 text-2xl font-bold">درخواست خرید</h1>
     <p class="mt-0 mb-0 text-sm text-white/75">محصول را جستجو کنید و با یک ضربه به سبد اضافه کنید. در صورت نیاز یک تصویر یا PDF توضیح پیوست کنید.</p>
   </div>
-
-  <article class="club-card p-6" data-purchase-history data-history-page="<%= historyCurrentPage %>" data-history-page-count="<%= historyPages %>" data-history-total="<%= historyTotalCount %>">
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">سوابق درخواست</h2>
-        <p class="mt-0 mb-0 text-sm text-muted">۵ درخواست آخر در هر صفحه — به‌صورت زنده از دیدار خوانده می‌شود.</p>
-        <p class="mt-2 mb-0 text-xs text-muted" data-purchase-history-status></p>
-      </div>
-      <button class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-60" type="button" data-purchase-history-refresh>بروزرسانی سوابق</button>
-    </div>
-    <div class="space-y-3" data-purchase-history-list>
-      <% rows.forEach((item) => { %>
-      <a class="block rounded-3xl border border-transparent bg-paper px-4 py-4 text-inherit no-underline hover:border-brand/20 hover:bg-brand-soft" href="<%= item.detailPath %>">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p class="m-0 font-semibold"><%= item.title %></p>
-            <p class="mt-1 mb-0 text-xs text-muted">
-              <%= item.createdAt ? new Date(item.createdAt).toLocaleString("fa-IR") : "" %>
-              <% if (item.didarDealId) { %> · دیدار<% } %>
-            </p>
-          </div>
-          <span class="inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold <%= item.statusClass %>"><%= item.statusLabel %></span>
-        </div>
-        <ul class="mt-3 mb-0 list-none space-y-1 p-0 text-sm">
-          <% (item.items || []).forEach((line) => { %>
-          <li class="text-ink/80"><%= line.title %> × <%= Number(line.quantity).toLocaleString("fa-IR") %><% if (line.unit) { %> <%= line.unit %><% } %></li>
-          <% }) %>
-        </ul>
-        <% if (item.note) { %>
-        <p class="mt-3 mb-0 text-sm text-muted"><%= item.note %></p>
-        <% } %>
-        <% if (item.attachmentCount) { %>
-        <p class="mt-3 mb-0 text-xs font-semibold text-brand"><%= Number(item.attachmentCount).toLocaleString("fa-IR") %> پیوست — مشاهده در جزئیات</p>
-        <% } %>
-      </a>
-      <% }) %>
-    </div>
-    <div class="<%= rows.length ? 'hidden' : '' %> rounded-[24px] bg-brand-soft px-5 py-10 text-center" data-purchase-history-empty>
-      <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نشده</p>
-      <p class="mt-2 mb-0 text-sm text-muted">اولین سفارش را از فهرست محصولات بفرستید.</p>
-    </div>
-    <div class="<%= historyPages > 1 ? '' : 'hidden ' %>mt-4 flex flex-wrap items-center justify-between gap-3" data-purchase-history-pager>
-      <p class="m-0 text-xs text-muted" data-purchase-history-page-label>
-        صفحه <%= Number(historyCurrentPage).toLocaleString("fa-IR") %> از <%= Number(historyPages).toLocaleString("fa-IR") %>
-        <% if (historyTotalCount) { %> · <%= Number(historyTotalCount).toLocaleString("fa-IR") %> درخواست<% } %>
-      </p>
-      <div class="flex items-center gap-2">
-        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-prev<%= historyCurrentPage <= 1 ? " disabled" : "" %>>قبلی</button>
-        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-next<%= historyCurrentPage >= historyPages ? " disabled" : "" %>>بعدی</button>
-      </div>
-    </div>
-  </article>
 
   <div class="grid gap-4 xl:grid-cols-12">
     <article class="club-card p-5 sm:p-6 xl:col-span-7">
@@ -188,6 +132,26 @@
       <button class="inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line" type="submit" data-purchase-submit disabled>ارسال درخواست خرید</button>
     </form>
   </div>
+
+  <article class="club-card p-6" data-purchase-history data-history-page="1" data-history-page-count="1" data-history-total="0">
+    <div class="mb-5">
+      <h2 class="mt-0 mb-1 text-lg font-bold text-brand">سوابق درخواست</h2>
+      <p class="mt-0 mb-0 text-sm text-muted">۵ درخواست در هر صفحه — با هر بار بارگذاری صفحه مستقیماً از دیدار خوانده می‌شود. معاملات حذف‌شده نمایش داده نمی‌شوند.</p>
+      <p class="mt-2 mb-0 hidden text-xs text-muted" data-purchase-history-status></p>
+    </div>
+    <div class="space-y-3" data-purchase-history-list></div>
+    <div class="hidden rounded-[24px] bg-brand-soft px-5 py-10 text-center" data-purchase-history-empty>
+      <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نشده</p>
+      <p class="mt-2 mb-0 text-sm text-muted">اولین سفارش را از فهرست محصولات بفرستید.</p>
+    </div>
+    <div class="hidden mt-4 flex flex-wrap items-center justify-between gap-3" data-purchase-history-pager>
+      <p class="m-0 text-xs text-muted" data-purchase-history-page-label></p>
+      <div class="flex items-center gap-2">
+        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-prev disabled>قبلی</button>
+        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-next disabled>بعدی</button>
+      </div>
+    </div>
+  </article>
 
   <div class="fixed inset-x-0 bottom-0 z-20 hidden border-t-2 border-brand bg-white/95 p-3 shadow-[0_-8px_30px_rgba(18,50,116,0.16)] backdrop-blur xl:hidden" data-purchase-dock>
     <div class="mx-auto flex max-w-3xl items-center gap-3">

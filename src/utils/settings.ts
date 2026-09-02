@@ -1,7 +1,21 @@
 import crypto from "crypto";
 import { PanelSettings, SETTINGS_KEY, type PanelSettingsDocument } from "../models/settings";
+import { ToEnglishDigits } from "./password";
 
 export const DEFAULT_SEPIDAR_API_URL = "http://93.118.163.238:6985";
+
+export function NormalizeGhasedakApiKey(raw: unknown): string {
+  let value = ToEnglishDigits(String(raw || ""))
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
 
 let cache: PanelSettingsDocument | null = null;
 let cacheAt = 0;
@@ -18,7 +32,7 @@ async function loadSettings(): Promise<PanelSettingsDocument> {
   }
 
   let doc = await PanelSettings.findOne({ key: SETTINGS_KEY }).select(
-    "+didarApiKey +sepidarApiKey +sepidarApiPassword +sepidarUserToken +baleBotToken +baleWebhookSecret"
+    "+didarApiKey +sepidarApiKey +sepidarApiPassword +sepidarUserToken +baleBotToken +baleWebhookSecret +smsApiKey +smsApiSecret"
   );
 
   if (!doc) {
@@ -61,6 +75,8 @@ export async function GetDeveloperSettings() {
   const sepidar = maskSecret(settings.sepidarApiKey);
   const sepidarPassword = maskSecret(settings.sepidarApiPassword || settings.sepidarUserToken);
   const bale = maskSecret(settings.baleBotToken);
+  const sms = maskSecret(settings.smsApiKey);
+  const smsSecret = maskSecret(settings.smsApiSecret);
 
   return {
     registrationEnabled: settings.registrationEnabled !== false,
@@ -83,6 +99,13 @@ export async function GetDeveloperSettings() {
     sepidarApiPasswordMasked: sepidarPassword.masked,
     baleBotTokenSet: bale.set,
     baleBotTokenMasked: bale.masked,
+    smsEnabled: settings.smsEnabled === true,
+    smsProvider: "ghasedak",
+    smsApiKeySet: sms.set,
+    smsApiKeyMasked: sms.masked,
+    smsApiSecretSet: smsSecret.set,
+    smsApiSecretMasked: smsSecret.masked,
+    smsSenderLine: String(settings.smsSenderLine || ""),
   };
 }
 
@@ -314,4 +337,72 @@ export async function ClearBaleWebhookSecret(): Promise<void> {
   settings.baleWebhookSecret = "";
   await settings.save();
   ClearSettingsCache();
+}
+
+export async function IsSmsEnabled(): Promise<boolean> {
+  const settings = await loadSettings();
+  return settings.smsEnabled === true;
+}
+
+export async function GetSmsProvider(): Promise<string> {
+  return "ghasedak";
+}
+
+export async function GetSmsApiKey(): Promise<string> {
+  const fromEnv = NormalizeGhasedakApiKey(process.env.GHASEDAK_API_KEY);
+  if (fromEnv) {
+    return fromEnv;
+  }
+  const settings = await loadSettings();
+  return NormalizeGhasedakApiKey(settings.smsApiKey);
+}
+
+export async function GetSmsApiSecret(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.smsApiSecret || "").trim();
+}
+
+export async function GetSmsSenderLine(): Promise<string> {
+  const settings = await loadSettings();
+  return String(settings.smsSenderLine || "").trim();
+}
+
+export async function SaveSmsSettings(input: {
+  enabled?: boolean;
+  provider?: string;
+  apiKey?: string;
+  apiSecret?: string;
+  senderLine?: string;
+  clearKey?: boolean;
+  clearSecret?: boolean;
+}) {
+  const settings = await loadSettings();
+
+  if (input.enabled != null) {
+    settings.smsEnabled = Boolean(input.enabled);
+  }
+
+  if (input.provider != null) {
+    settings.smsProvider = "ghasedak";
+  }
+
+  if (input.clearKey) {
+    settings.smsApiKey = "";
+  } else if (input.apiKey != null && input.apiKey.trim()) {
+    settings.smsApiKey = NormalizeGhasedakApiKey(input.apiKey);
+  }
+
+  if (input.clearSecret) {
+    settings.smsApiSecret = "";
+  } else if (input.apiSecret != null && input.apiSecret.trim()) {
+    settings.smsApiSecret = input.apiSecret.trim();
+  }
+
+  if (input.senderLine != null) {
+    settings.smsSenderLine = String(input.senderLine || "").trim().slice(0, 32);
+  }
+
+  await settings.save();
+  ClearSettingsCache();
+  return GetDeveloperSettings();
 }
