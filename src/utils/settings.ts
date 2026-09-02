@@ -1,6 +1,13 @@
 import crypto from "crypto";
 import { PanelSettings, SETTINGS_KEY, type PanelSettingsDocument } from "../models/settings";
 import { ToEnglishDigits } from "./password";
+import {
+  DEBUG_SECTIONS,
+  EmptyDebugSectionFlags,
+  type DebugSectionFlags,
+  type DebugSectionId,
+} from "../types/debug";
+import { ApplyDebugRuntime } from "./debug";
 
 export const DEFAULT_SEPIDAR_API_URL = "http://93.118.163.238:6985";
 
@@ -45,6 +52,7 @@ async function loadSettings(): Promise<PanelSettingsDocument> {
 
   cache = doc;
   cacheAt = Date.now();
+  ApplyDebugRuntime(doc.debugModeEnabled === true, readDebugSectionFlags(doc));
   return doc;
 }
 
@@ -64,9 +72,68 @@ function maskSecret(value: unknown): { set: boolean; masked: string } {
 
 export async function GetPublicSettings() {
   const settings = await loadSettings();
+  const debugModeEnabled = settings.debugModeEnabled === true;
   return {
     registrationEnabled: settings.registrationEnabled !== false,
+    debugModeEnabled,
+    debugSections: debugModeEnabled ? readDebugSectionFlags(settings) : EmptyDebugSectionFlags(),
   };
+}
+
+function readDebugSectionFlags(settings: PanelSettingsDocument): DebugSectionFlags {
+  const raw = settings.debugSections as Record<string, unknown> | undefined;
+  const empty = EmptyDebugSectionFlags();
+  if (!raw) {
+    return empty;
+  }
+
+  return {
+    purchase: raw.purchase === true,
+    expert: raw.expert === true,
+    sync: raw.sync === true,
+    news: raw.news === true,
+    developer: raw.developer === true,
+  };
+}
+
+export async function GetDebugSettings(): Promise<DebugSectionFlags> {
+  const settings = await loadSettings();
+  if (settings.debugModeEnabled !== true) {
+    return EmptyDebugSectionFlags();
+  }
+  return readDebugSectionFlags(settings);
+}
+
+export async function SetDebugModeEnabled(enabled: boolean): Promise<{ debugModeEnabled: boolean; debugSections: DebugSectionFlags }> {
+  const settings = await loadSettings();
+  settings.set("debugModeEnabled", Boolean(enabled));
+  await settings.save();
+  ClearSettingsCache();
+  const next = await loadSettings();
+  const sections = readDebugSectionFlags(next);
+  return {
+    debugModeEnabled: next.debugModeEnabled === true,
+    debugSections: next.debugModeEnabled === true ? sections : EmptyDebugSectionFlags(),
+  };
+}
+
+export async function SetDebugSection(section: DebugSectionId, enabled: boolean): Promise<DebugSectionFlags> {
+  if (!(section in DEBUG_SECTIONS)) {
+    throw new Error("Invalid debug section.");
+  }
+
+  const settings = await loadSettings();
+  if (settings.debugModeEnabled !== true) {
+    throw new Error("Debug mode is disabled.");
+  }
+
+  const next = readDebugSectionFlags(settings);
+  next[section] = Boolean(enabled);
+  settings.set("debugSections", next);
+  await settings.save();
+  ClearSettingsCache();
+  ApplyDebugRuntime(true, next);
+  return next;
 }
 
 export async function GetDeveloperSettings() {
@@ -106,6 +173,8 @@ export async function GetDeveloperSettings() {
     smsApiSecretSet: smsSecret.set,
     smsApiSecretMasked: smsSecret.masked,
     smsSenderLine: String(settings.smsSenderLine || ""),
+    debugModeEnabled: settings.debugModeEnabled === true,
+    debugSections: settings.debugModeEnabled === true ? readDebugSectionFlags(settings) : EmptyDebugSectionFlags(),
   };
 }
 

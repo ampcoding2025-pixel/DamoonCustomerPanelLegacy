@@ -11,6 +11,13 @@ import { WireDealWorkspace } from "./deal-workspace";
   const tabButtons = Array.from(document.querySelectorAll<HTMLElement>("[data-panel-tab]"));
   const welcome = document.querySelector("[data-welcome]");
 
+  function debugEnabled(section: string): boolean {
+    if (document.body.getAttribute("data-debug-master") !== "1") {
+      return false;
+    }
+    return document.body.getAttribute(`data-debug-${section}`) === "1";
+  }
+
   function setDrawer(open: boolean): void {
     document.body.classList.toggle("panel-nav-open", open);
   }
@@ -85,6 +92,10 @@ import { WireDealWorkspace } from "./deal-workspace";
   }
 
   function WireNewsFeed(): void {
+    if (!debugEnabled("news")) {
+      return;
+    }
+
     const pane = document.querySelector<HTMLElement>("[data-news-pane]");
     const list = document.querySelector<HTMLElement>("[data-news-list]");
     const status = document.querySelector<HTMLElement>("[data-news-status]");
@@ -203,180 +214,6 @@ import { WireDealWorkspace } from "./deal-workspace";
     });
   }
 
-  function WireNotifications(): void {
-    const badges = Array.from(document.querySelectorAll<HTMLElement>("[data-unread-badge]"));
-    const list = document.querySelector<HTMLElement>("[data-notify-list]");
-    const empty = document.querySelector<HTMLElement>("[data-notify-empty]");
-    const audienceLabels: Record<string, string> = {
-      all: "همه کاربران",
-      customers: "مشتریان",
-      members: "اعضا",
-      developers: "توسعه‌دهندگان",
-      experts: "کارشناسان",
-    };
-
-    interface LiveNotification {
-      id: string;
-      title: string;
-      body: string;
-      audience: string;
-      kind: string;
-      createdByName: string;
-      createdAt: string;
-      read: boolean;
-    }
-
-    function faCount(value: number): string {
-      if (value > 99) {
-        return "۹۹+";
-      }
-      return value.toLocaleString("fa-IR");
-    }
-
-    function setUnread(count: number): void {
-      const label = faCount(count);
-      badges.forEach((badge) => {
-        badge.textContent = label;
-        badge.classList.toggle("hidden", count <= 0);
-      });
-    }
-
-    function formatTime(iso: string): string {
-      const date = new Date(iso);
-      if (Number.isNaN(date.getTime())) {
-        return "";
-      }
-      return date.toLocaleString("fa-IR");
-    }
-
-    function upsertItem(item: LiveNotification, prepend: boolean): void {
-      if (!list) {
-        return;
-      }
-
-      let row = list.querySelector<HTMLElement>(`[data-notify-item][data-id="${CSS.escape(item.id)}"]`);
-      if (!row) {
-        row = document.createElement("article");
-        row.className = "cursor-pointer rounded-2xl px-4 py-4";
-        row.dataset.notifyItem = "";
-        row.dataset.id = item.id;
-        if (prepend) {
-          list.prepend(row);
-        } else {
-          list.appendChild(row);
-        }
-      }
-
-      row.dataset.read = item.read ? "1" : "0";
-      row.dataset.kind = item.kind;
-      row.dataset.audience = item.audience;
-      row.dataset.createdBy = item.createdByName;
-      row.classList.toggle("bg-paper", item.read);
-      row.classList.toggle("bg-brand-soft", !item.read);
-      row.classList.toggle("ring-1", !item.read);
-      row.classList.toggle("ring-brand/15", !item.read);
-
-      const meta = [item.createdByName, audienceLabels[item.audience] || item.audience, formatTime(item.createdAt)]
-        .filter(Boolean)
-        .join(" · ");
-
-      row.replaceChildren();
-      const top = document.createElement("div");
-      top.className = "flex items-start justify-between gap-3";
-      const copy = document.createElement("div");
-      copy.className = "min-w-0";
-      const title = document.createElement("p");
-      title.className = "m-0 text-sm font-bold";
-      title.textContent = item.title;
-      const body = document.createElement("p");
-      body.className = "mt-1 mb-0 text-sm leading-6 text-ink/80";
-      body.textContent = item.body;
-      copy.append(title, body);
-      top.appendChild(copy);
-      if (!item.read) {
-        const fresh = document.createElement("span");
-        fresh.className = "mt-1 shrink-0 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white";
-        fresh.dataset.notifyNew = "";
-        fresh.textContent = "جدید";
-        top.appendChild(fresh);
-      }
-      const footer = document.createElement("p");
-      footer.className = "mt-2 mb-0 text-[11px] text-muted";
-      footer.textContent = meta;
-      row.append(top, footer);
-      empty?.classList.toggle("hidden", list.children.length > 0);
-    }
-
-    async function markRead(id: string): Promise<void> {
-      const row = list?.querySelector<HTMLElement>(`[data-notify-item][data-id="${CSS.escape(id)}"]`);
-      if (row?.dataset.read === "1") {
-        return;
-      }
-
-      try {
-        const res = await fetch(`/notifications/${encodeURIComponent(id)}/read`, {
-          method: "POST",
-          headers: { Accept: "application/json" },
-        });
-        const payload = (await res.json()) as { ok?: boolean; notification?: LiveNotification; unreadCount?: number };
-        if (res.ok && payload.notification) {
-          upsertItem({ ...payload.notification, read: true }, false);
-          if (typeof payload.unreadCount === "number") {
-            setUnread(payload.unreadCount);
-          }
-        }
-      } catch {
-        return;
-      }
-    }
-
-    list?.addEventListener("click", (event) => {
-      const row = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-notify-item]");
-      const id = row?.dataset.id;
-      if (!id) {
-        return;
-      }
-      void markRead(id);
-    });
-
-    document.querySelector("[data-notify-read-all]")?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      void (async () => {
-        try {
-          const res = await fetch("/notifications/read-all", {
-            method: "POST",
-            headers: { Accept: "application/json" },
-          });
-          if (!res.ok) {
-            return;
-          }
-          setUnread(0);
-          list?.querySelectorAll<HTMLElement>("[data-notify-item]").forEach((row) => {
-            const id = row.dataset.id;
-            if (!id) {
-              return;
-            }
-            upsertItem(
-              {
-                id,
-                title: row.querySelector("p.font-bold")?.textContent || "",
-                body: row.querySelector("p.leading-6")?.textContent || "",
-                audience: row.dataset.audience || "all",
-                kind: row.dataset.kind || "announcement",
-                createdByName: row.dataset.createdBy || "",
-                createdAt: "",
-                read: true,
-              },
-              false
-            );
-          });
-        } catch {
-          return;
-        }
-      })();
-    });
-  }
-
   function WireDidarSync(): void {
     const form = document.querySelector<HTMLFormElement>("[data-didar-sync]");
     const button = document.querySelector<HTMLButtonElement>("[data-didar-sync-button]");
@@ -385,6 +222,10 @@ import { WireDealWorkspace } from "./deal-workspace";
     const status = document.querySelector<HTMLElement>("[data-didar-sync-status]");
 
     if (!form || !button) {
+      return;
+    }
+
+    if (!debugEnabled("sync")) {
       return;
     }
 
@@ -448,7 +289,7 @@ import { WireDealWorkspace } from "./deal-workspace";
             render({ done: true, error: "وضعیت سینک دریافت نشد.", message: "وضعیت سینک دریافت نشد." });
           }
         })();
-      }, 400);
+      }, 2000);
     }
 
     form.addEventListener("submit", (event) => {
@@ -485,15 +326,94 @@ import { WireDealWorkspace } from "./deal-workspace";
         }
       })();
     });
+  }
 
-    void readStatus()
-      .then((payload) => {
-        if (payload.running) {
-          render(payload);
-          startPoll();
+  function WireDeveloperLive(): void {
+    if (!debugEnabled("developer")) {
+      return;
+    }
+
+    const stats = Array.from(document.querySelectorAll<HTMLElement>("[data-live-stat]"));
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-live-metrics-canvas]");
+    if (!stats.length && !canvas) {
+      return;
+    }
+
+    const history: number[] = [];
+    const maxPoints = 24;
+
+    function drawChart(total: number): void {
+      if (!canvas) {
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        return;
+      }
+      const width = canvas.clientWidth || 320;
+      const height = canvas.clientHeight || 120;
+      if (canvas.width !== width) {
+        canvas.width = width;
+      }
+      if (canvas.height !== height) {
+        canvas.height = height;
+      }
+
+      history.push(total);
+      if (history.length > maxPoints) {
+        history.shift();
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#f4f7fb";
+      ctx.fillRect(0, 0, width, height);
+
+      const max = Math.max(...history, 1);
+      const step = width / Math.max(history.length - 1, 1);
+
+      ctx.strokeStyle = "#0f4c81";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      history.forEach((value, index) => {
+        const x = index * step;
+        const y = height - (value / max) * (height - 12) - 6;
+        if (index === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
         }
-      })
-      .catch(() => undefined);
+      });
+      ctx.stroke();
+    }
+
+    async function refresh(): Promise<void> {
+      try {
+        const res = await fetch("/developer/live-stats", { headers: { Accept: "application/json" } });
+        const payload = (await res.json()) as {
+          ok?: boolean;
+          stats?: Record<string, number>;
+        };
+        if (!res.ok || !payload.ok || !payload.stats) {
+          return;
+        }
+
+        for (const [key, value] of Object.entries(payload.stats)) {
+          const node = document.querySelector<HTMLElement>(`[data-live-stat="${key}"]`);
+          if (node) {
+            node.textContent = Number(value || 0).toLocaleString("fa-IR");
+          }
+        }
+
+        drawChart(Number(payload.stats.members) || 0);
+      } catch {
+        /* ignore polling errors */
+      }
+    }
+
+    void refresh();
+    window.setInterval(() => {
+      void refresh();
+    }, 10000);
   }
 
   function WireBaleMessenger(): void {
@@ -1139,6 +1059,7 @@ import { WireDealWorkspace } from "./deal-workspace";
   });
 
   WireDidarSync();
+  WireDeveloperLive();
   WireBaleMessenger();
 
   function WireWebhookLogs(): void {
@@ -1340,5 +1261,4 @@ import { WireDealWorkspace } from "./deal-workspace";
   WirePurchaseReview();
   WireDealWorkspace();
   WireNewsFeed();
-  WireNotifications();
 })();

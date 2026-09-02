@@ -145,15 +145,6 @@ const NAV_ITEMS: NavItem[] = [
     roles: [ROLES.DEVELOPER],
   },
   {
-    id: "notifications",
-    path: "/notifications",
-    title: "اعلان‌ها",
-    group: "account",
-    icon: "bell",
-    rail: false,
-    roles: [ROLES.MEMBER, ROLES.DEVELOPER, CUSTOMER_ROLE, EXPERT_ROLE],
-  },
-  {
     id: "account",
     path: "/account",
     title: "تنظیمات حساب",

@@ -11,8 +11,10 @@ import {
   IsUsableDidarId,
   GetDidarDeal,
   GetDidarDealLive,
+  GetDidarDealSynced,
   SearchDidarDealsByContact,
   SearchDidarDealsByContactLive,
+  SearchDidarDealsByContactSynced,
   NormalizeDidarDealStatus,
   DidarStageTitle,
   DidarPipelineTitle,
@@ -20,7 +22,8 @@ import {
 import { HttpError } from "./http-error";
 import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ToDidarView, DidarUserPicPath } from "./didar-view";
 import { HydrateDidarRecord } from "./didar-resolve";
-import { ListDidarDealDocuments, type DidarInvoiceView } from "./didar-invoice";
+import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
+import { IsDebugSectionEnabledSync } from "./debug";
 import { ResolvedCustomerAccount } from "./customer-access";
 import { NotifyExpertPurchaseRequest } from "./bale";
 import { AddDidarDealNoteWithFiles, SaveDidarDealNote } from "./didar-activity";
@@ -629,8 +632,11 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
   }
 
   let liveDeals: Record<string, unknown>[] = [];
+  const purchaseDebug = IsDebugSectionEnabledSync("purchase");
   try {
-    liveDeals = await SearchDidarDealsByContactLive(contactId);
+    liveDeals = purchaseDebug
+      ? await SearchDidarDealsByContactLive(contactId)
+      : await SearchDidarDealsByContactSynced(contactId);
   } catch {
     liveDeals = [];
   }
@@ -790,7 +796,8 @@ export type PurchaseRequestLive = {
 
 async function hydratePurchaseFromDidarDeal(
   row: Record<string, unknown>,
-  deal: Record<string, unknown>
+  deal: Record<string, unknown>,
+  purchaseLive = false
 ): Promise<Record<string, unknown>> {
   const fields = DealFields(deal);
   const dealId = IsUsableDidarId(fields.Id ?? row.didarDealId);
@@ -804,7 +811,11 @@ async function hydratePurchaseFromDidarDeal(
             String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim() || String(row.pipelineStageTitle || ""),
         }),
     DidarPipelineTitle(String(fields.PipelineId ?? "")),
-    dealId ? ListDidarDealDocuments(dealId, fields) : Promise.resolve([] as DidarInvoiceView[]),
+    dealId
+      ? purchaseLive
+        ? ListDidarDealDocuments(dealId, fields)
+        : ListDidarDealDocumentsSynced(dealId)
+      : Promise.resolve([] as DidarInvoiceView[]),
   ]);
   live.code = String(fields.Code ?? "").trim();
   live.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;
@@ -853,11 +864,12 @@ export async function GetPurchaseRequest(id: string, customerMongoId: string) {
   }
 
   try {
-    const deal = await GetDidarDealLive(dealId);
+    const purchaseLive = IsDebugSectionEnabledSync("purchase");
+    const deal = purchaseLive ? await GetDidarDealLive(dealId) : await GetDidarDealSynced(dealId);
     if (!deal) {
       return null;
     }
-    return hydratePurchaseFromDidarDeal(row as Record<string, unknown>, deal);
+    return hydratePurchaseFromDidarDeal(row as Record<string, unknown>, deal, purchaseLive);
   } catch {
     live.error = true;
     return { ...row, title: CustomerDealTitle(""), live, invoices: [] as DidarInvoiceView[] };
@@ -877,7 +889,8 @@ export async function GetPurchaseRequestByDealId(dealId: string, customerMongoId
   }
 
   try {
-    const deal = await GetDidarDealLive(id);
+    const purchaseLive = IsDebugSectionEnabledSync("purchase");
+    const deal = purchaseLive ? await GetDidarDealLive(id) : await GetDidarDealSynced(id);
     if (!deal) {
       return null;
     }
@@ -897,7 +910,8 @@ export async function GetPurchaseRequestByDealId(dealId: string, customerMongoId
         status: "Pending",
         pipelineStageTitle: "",
       },
-      deal
+      deal,
+      purchaseLive
     );
   } catch {
     return null;
@@ -1005,7 +1019,8 @@ export async function SubmitCustomerPurchaseReview(
     throw new HttpError("حساب مشتری در دیدار مشخص نیست.", 400);
   }
 
-  const deal = await GetDidarDealLive(dealId);
+  const purchaseLive = IsDebugSectionEnabledSync("purchase");
+  const deal = purchaseLive ? await GetDidarDealLive(dealId) : await GetDidarDealSynced(dealId);
   if (!deal) {
     throw new HttpError("معامله در دیدار پیدا نشد.", 404);
   }

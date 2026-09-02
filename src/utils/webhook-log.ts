@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { WebhookLog, WEBHOOK_SOURCES, WEBHOOK_STATUSES, type WebhookSource, type WebhookStatus } from "../models/webhook-log";
+import { IsDebugModeEnabledSync } from "./debug";
 import { ToEnglishDigits } from "./password";
 
 const MAX_PAYLOAD_BYTES = 32_768;
@@ -261,6 +262,10 @@ function buildWebhookLogFilter(parsed: ReturnType<typeof ParseWebhookLogQuery>):
 }
 
 export async function RecordWebhookLog(input: WebhookLogInput): Promise<void> {
+  if (!IsDebugModeEnabledSync()) {
+    return;
+  }
+
   const payloadResult = sanitizePayload(input.payload);
   await WebhookLog.create({
     source: input.source,

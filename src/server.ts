@@ -17,12 +17,12 @@ import { DidarInvoice } from "./models/didar-invoice";
 import { DidarDeal } from "./models/didar-deal";
 import { AppCache } from "./models/app-cache";
 import { PurchaseRequest } from "./models/purchase-request";
-import { Notification, NotificationRead } from "./models/notification";
 import { BaleMessage } from "./models/bale-message";
 import { BaleUser } from "./models/bale-user";
 import { WebhookLog } from "./models/webhook-log";
 import { SmsLog } from "./models/sms-log";
 import { StartCacheMaintenance } from "./utils/cache";
+import { GetPublicSettings } from "./utils/settings";
 import { ListLanAddresses } from "./utils/network";
 import { CreateDevTlsCredentials, DevUrlScheme } from "./utils/dev-tls";
 
@@ -64,8 +64,6 @@ async function startServer(): Promise<void> {
     DidarDeal.syncIndexes(),
     AppCache.syncIndexes(),
     PurchaseRequest.syncIndexes(),
-    Notification.syncIndexes(),
-    NotificationRead.syncIndexes(),
     BaleMessage.syncIndexes(),
     BaleUser.syncIndexes(),
     WebhookLog.syncIndexes(),
@@ -73,6 +71,7 @@ async function startServer(): Promise<void> {
   ]);
   await SeedDeveloper();
   await SeedPanelSettings();
+  await GetPublicSettings();
   StartCacheMaintenance();
 
   const app = createApp();

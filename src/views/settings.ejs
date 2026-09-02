@@ -42,6 +42,69 @@
     </article>
 
     <article class="club-card p-6">
+      <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">Debug</p>
+      <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h2 class="mt-0 mb-1 text-lg font-bold">حالت Debug</h2>
+          <p class="mt-0 mb-0 max-w-[54ch] text-sm leading-6 text-muted">پیش‌فرض خاموش است. تا وقتی روشن نشود، لاگ webhook، polling مرورگر و درخواست Live به API دیدار انجام نمی‌شود.</p>
+        </div>
+        <form method="post" action="/developer/settings/debug-mode">
+          <input type="hidden" name="enabled" value="<%= settings.debugModeEnabled ? '0' : '1' %>" />
+          <button
+            class="<%= settings.debugModeEnabled ? 'justify-start bg-brand' : 'justify-end bg-line' %> inline-flex h-8 w-14 items-center rounded-full px-1"
+            type="submit"
+            aria-pressed="<%= settings.debugModeEnabled ? 'true' : 'false' %>"
+            title="<%= settings.debugModeEnabled ? 'خاموش کردن Debug' : 'روشن کردن Debug' %>"
+          >
+            <span class="size-6 rounded-full bg-white shadow-sm"></span>
+            <span class="sr-only"><%= settings.debugModeEnabled ? "فعال" : "غیرفعال" %></span>
+          </button>
+        </form>
+      </div>
+      <p class="mt-4 mb-0 text-sm font-semibold <%= settings.debugModeEnabled ? 'text-emerald-700' : 'text-muted' %>">
+        وضعیت: <%= settings.debugModeEnabled ? "فعال — می‌توانید بخش‌های زیر را جداگانه تنظیم کنید" : "غیرفعال — بدون overhead و بدون ذخیره لاگ Debug" %>
+      </p>
+
+      <div class="mt-6 space-y-4 <%= settings.debugModeEnabled ? '' : 'pointer-events-none opacity-45' %>">
+        <p class="m-0 text-sm font-semibold text-brand">بخش‌های Live (فقط وقتی Debug روشن است)</p>
+        <% const debugItems = [
+          { id: "purchase", label: "درخواست خرید", hint: "دریافت لحظه‌ای معاملات و فاکتورها از API دیدار برای مشتریان." },
+          { id: "expert", label: "پنل کارشناس", hint: "دریافت لحظه‌ای لیست و جزئیات معاملات کارشناس از API دیدار." },
+          { id: "sync", label: "پیشرفت سینک", hint: "Polling وضعیت سینک دیدار در مرورگر هنگام سینک." },
+          { id: "news", label: "اخبار زنده", hint: "بارگذاری تدریجی اخبار دامون در منوی کناری." },
+          { id: "developer", label: "داشبورد توسعه‌دهنده", hint: "به‌روزرسانی زنده آمار و نمودار در صفحه توسعه‌دهنده." },
+        ]; %>
+        <% debugItems.forEach((item) => { %>
+          <% const enabled = settings.debugSections[item.id]; %>
+          <div class="rounded-2xl border border-line/80 px-4 py-4">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h3 class="mt-0 mb-1 text-base font-bold"><%= item.label %></h3>
+                <p class="mt-0 mb-0 max-w-[48ch] text-sm leading-6 text-muted"><%= item.hint %></p>
+              </div>
+              <form method="post" action="/developer/settings/debug">
+                <input type="hidden" name="section" value="<%= item.id %>" />
+                <input type="hidden" name="enabled" value="<%= enabled ? '0' : '1' %>" />
+                <button
+                  class="<%= enabled ? 'justify-start bg-brand' : 'justify-end bg-line' %> inline-flex h-8 w-14 items-center rounded-full px-1"
+                  type="submit"
+                  aria-pressed="<%= enabled ? 'true' : 'false' %>"
+                  title="<%= enabled ? 'غیرفعال کردن Live' : 'فعال کردن Live' %>"
+                >
+                  <span class="size-6 rounded-full bg-white shadow-sm"></span>
+                  <span class="sr-only"><%= enabled ? "فعال" : "غیرفعال" %></span>
+                </button>
+              </form>
+            </div>
+            <p class="mt-3 mb-0 text-xs font-semibold <%= enabled ? 'text-emerald-700' : 'text-muted' %>">
+              <%= enabled ? "Live فعال" : "Live خاموش — فقط MongoDB / سینک" %>
+            </p>
+          </div>
+        <% }); %>
+      </div>
+    </article>
+
+    <article class="club-card p-6">
       <p class="m-0 text-xs font-bold tracking-[0.16em] text-muted">دیدار</p>
       <h2 class="mt-2 mb-1 text-lg font-bold">اتصال و سینک CRM</h2>
       <p class="mt-0 mb-5 text-sm leading-6 text-muted">کلید API و آخرین وضعیت سینک کاربران، شرکت‌ها، مشتریان، معاملات و محصولات در همین بلوک است. مقدار کامل کلید نمایش داده نمی‌شود.</p>

@@ -1,5 +1,6 @@
 import type { FlashMessage, SessionUser } from "./user";
 import type { NavItem } from "../config/nav";
+import type { DebugSectionFlags } from "./debug";
 
 export type {};
 
@@ -14,6 +15,8 @@ declare global {
       userInitials: string;
       page: string;
       registrationEnabled: boolean;
+      debugModeEnabled: boolean;
+      debugSections: DebugSectionFlags;
     }
   }
 }

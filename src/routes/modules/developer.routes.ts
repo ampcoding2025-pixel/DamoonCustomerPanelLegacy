@@ -8,6 +8,7 @@ import { DidarCustomer } from "../../models/didar-customer";
 import { DidarProduct } from "../../models/didar-product";
 import { DidarDeal } from "../../models/didar-deal";
 import { GetDidarSyncProgress } from "../../utils/didar";
+import { IsDebugSectionEnabledSync, IsDebugModeEnabledSync } from "../../utils/debug";
 import {
   ToDidarView,
   PickDidarRow,
@@ -58,6 +59,38 @@ export function CreateDeveloperRoutes(): Router {
   const router = Router();
 
   router.get(
+    "/developer/live-stats",
+    RequireDeveloper,
+    asyncHandler(async (_req, res) => {
+      if (!IsDebugModeEnabledSync() || !IsDebugSectionEnabledSync("developer")) {
+        res.status(403).json({ ok: false, message: "حالت Live داشبورد غیرفعال است." });
+        return;
+      }
+
+      const [memberCount, activeCount, developerCount, customerCount, productCount, dealCount] = await Promise.all([
+        Member.countDocuments(),
+        Member.countDocuments({ isActive: true }),
+        Member.countDocuments({ role: ROLES.DEVELOPER }),
+        DidarCustomer.countDocuments(),
+        DidarProduct.countDocuments({ source: "didar" }),
+        DidarDeal.countDocuments(),
+      ]);
+
+      res.json({
+        ok: true,
+        stats: {
+          members: memberCount,
+          active: activeCount,
+          developers: developerCount,
+          customers: customerCount,
+          products: productCount,
+          deals: dealCount,
+        },
+      });
+    })
+  );
+
+  router.get(
     "/developer",
     RequireDeveloper,
     asyncHandler(async (_req, res) => {
@@ -73,6 +106,7 @@ export function CreateDeveloperRoutes(): Router {
       res.render("developer", {
         title: "توسعه‌دهنده",
         page: "developer",
+        developerLiveEnabled: Boolean(res.locals.debugModeEnabled && res.locals.debugSections.developer),
         stats: {
           memberCount,
           activeCount,

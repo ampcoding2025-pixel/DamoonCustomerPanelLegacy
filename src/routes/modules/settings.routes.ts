@@ -9,7 +9,10 @@ import {
   SetDidarApiKey,
   SetBaleBotToken,
   SaveSepidarSettings,
+  SetDebugSection,
+  SetDebugModeEnabled,
 } from "../../utils/settings";
+import { IsDebugSectionId, DEBUG_SECTIONS } from "../../types/debug";
 import { VerifyBaleBotToken } from "../../utils/bale";
 import { GetErrorMessage } from "../../utils/http-error";
 import { BodyString } from "@/helpers/http";
@@ -198,6 +201,56 @@ export function CreateSettingsRoutes(): Router {
         message: enabled
           ? "ثبت‌نام فعال شد و در صفحه ورود نمایش داده می‌شود."
           : "ثبت‌نام غیرفعال شد و از ساختار ورود حذف شده است.",
+      };
+      res.redirect("/developer/settings");
+    })
+  );
+
+  router.post(
+    "/developer/settings/debug-mode",
+    RequireDeveloper,
+    asyncHandler(async (req, res) => {
+      const enabled = BodyString(req, "enabled") === "1";
+      await SetDebugModeEnabled(enabled);
+      req.session.flash = {
+        type: "ok",
+        message: enabled
+          ? "حالت Debug فعال شد — می‌توانید بخش‌های Live را جداگانه روشن کنید."
+          : "حالت Debug غیرفعال شد — لاگ، polling و Live کاملاً خاموش است.",
+      };
+      res.redirect("/developer/settings");
+    })
+  );
+
+  router.post(
+    "/developer/settings/debug",
+    RequireDeveloper,
+    asyncHandler(async (req, res) => {
+      const section = BodyString(req, "section");
+      if (!IsDebugSectionId(section)) {
+        req.session.flash = { type: "error", message: "بخش Debug نامعتبر است." };
+        res.redirect("/developer/settings");
+        return;
+      }
+
+      const enabled = BodyString(req, "enabled") === "1";
+      try {
+        await SetDebugSection(section, enabled);
+      } catch {
+        req.session.flash = {
+          type: "error",
+          message: "ابتدا حالت Debug اصلی را از همین صفحه فعال کنید.",
+        };
+        res.redirect("/developer/settings");
+        return;
+      }
+
+      const label = DEBUG_SECTIONS[section].label;
+      req.session.flash = {
+        type: "ok",
+        message: enabled
+          ? `حالت Live «${label}» فعال شد.`
+          : `حالت Live «${label}» غیرفعال شد — فقط داده سینک‌شده.`,
       };
       res.redirect("/developer/settings");
     })

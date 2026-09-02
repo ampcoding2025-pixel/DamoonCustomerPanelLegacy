@@ -282,3 +282,13 @@ export async function ListDidarDealDocuments(
 
   return rows.map((row) => PresentDidarInvoice(row));
 }
+
+export async function ListDidarDealDocumentsSynced(dealId: string): Promise<DidarInvoiceView[]> {
+  const id = IsUsableDidarId(dealId);
+  if (!id) {
+    return [];
+  }
+
+  const rows = await DidarInvoice.find({ DealId: id }).sort({ updatedAt: -1 }).limit(30).lean();
+  return rows.map((row) => PresentDidarInvoice(row as Record<string, unknown>));
+}

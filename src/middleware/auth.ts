@@ -3,10 +3,10 @@ import { IsDeveloper } from "../models/member";
 import { Initials, NavGroupsFor, RailItemsFor, HomePathFor } from "../config/nav";
 import config from "../config";
 import { GetPublicSettings, GetBaleBotToken } from "../utils/settings";
+import { EmptyDebugSectionFlags } from "../types/debug";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { CustomerHasPanelAccess } from "../utils/customer-access";
 import { ExpertHasPanelAccess } from "../utils/expert-access";
-import { UnreadNotificationCount } from "../utils/notifications";
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/captcha", "/logout"]);
 
@@ -126,21 +126,21 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
-  res.locals.unreadNotificationCount = 0;
+  res.locals.debugModeEnabled = false;
+  res.locals.debugSections = EmptyDebugSectionFlags();
 
   try {
-    const sessionUser = req.session.user;
-    const [settings, baleToken, unreadNotificationCount] = await Promise.all([
+    const [settings, baleToken] = await Promise.all([
       GetPublicSettings(),
       GetBaleBotToken(),
-      sessionUser ? UnreadNotificationCount(sessionUser) : Promise.resolve(0),
     ]);
     const baleMessengerEnabled = Boolean(baleToken);
     const navOptions = { baleMessengerEnabled };
 
     res.locals.registrationEnabled = settings.registrationEnabled;
+    res.locals.debugModeEnabled = settings.debugModeEnabled;
+    res.locals.debugSections = settings.debugSections;
     res.locals.baleMessengerEnabled = baleMessengerEnabled;
-    res.locals.unreadNotificationCount = unreadNotificationCount;
     res.locals.navGroups = req.session.user ? NavGroupsFor(req.session.user, navOptions) : [];
     res.locals.railItems = req.session.user ? RailItemsFor(req.session.user, navOptions) : [];
     next();

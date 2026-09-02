@@ -6,13 +6,14 @@ import { PurchaseRequest } from "../models/purchase-request";
 import {
   GetDidarDeal,
   GetDidarDealLive,
+  GetDidarDealSynced,
   GetDidarPipelines,
   IsUsableDidarId,
   UpdateDidarDeal,
   SaveDidarAccountingInvoice,
   DidarEmptyGuid,
 } from "./didar";
-import { ListDidarDealDocuments, type DidarDocumentKind, type DidarInvoiceView } from "./didar-invoice";
+import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarDocumentKind, type DidarInvoiceView } from "./didar-invoice";
 import { HydrateDidarRecord } from "./didar-resolve";
 import {
   OwnerIdFromRecord,
@@ -80,14 +81,14 @@ export async function LoadDealWorkspace(dealId: string, options: { live?: boolea
     .lean();
 
   try {
-    const deal = live ? await GetDidarDealLive(id) : await GetDidarDeal(id);
+    const deal = live ? await GetDidarDealLive(id) : await GetDidarDealSynced(id);
     if (!deal) {
       return null;
     }
     const fields = DealFields(deal);
     const [pipelineTitleText, invoices] = await Promise.all([
       pipelineTitle(String(fields.PipelineId ?? "")),
-      ListDidarDealDocuments(id, fields),
+      live ? ListDidarDealDocuments(id, fields) : ListDidarDealDocumentsSynced(id),
     ]);
     liveMeta.code = String(fields.Code ?? "").trim();
     liveMeta.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;

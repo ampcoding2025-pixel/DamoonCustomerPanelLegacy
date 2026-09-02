@@ -599,6 +599,9 @@
   .h-64 {
     height: calc(var(--spacing) * 64);
   }
+  .h-\[120px\] {
+    height: 120px;
+  }
   .h-\[min\(640px\,calc\(100vh-360px\)\)\] {
     height: min(640px, calc(100vh - 360px));
   }
@@ -721,6 +724,9 @@
   }
   .max-w-\[46ch\] {
     max-width: 46ch;
+  }
+  .max-w-\[48ch\] {
+    max-width: 48ch;
   }
   .max-w-\[52ch\] {
     max-width: 52ch;
@@ -1073,6 +1079,12 @@
     background-color: color-mix(in srgb, #e8eef8 50%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-brand-soft) 50%, transparent);
+    }
+  }
+  .bg-brand-soft\/60 {
+    background-color: color-mix(in srgb, #e8eef8 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-brand-soft) 60%, transparent);
     }
   }
   .bg-brand\/8 {
@@ -1660,6 +1672,9 @@
   }
   .accent-brand {
     accent-color: var(--color-brand);
+  }
+  .opacity-45 {
+    opacity: 45%;
   }
   .opacity-50 {
     opacity: 50%;

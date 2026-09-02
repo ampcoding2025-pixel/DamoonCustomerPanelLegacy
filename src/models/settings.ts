@@ -30,6 +30,14 @@ const PanelSettingsSchema = new mongoose.Schema(
     smsApiKey: { type: String, trim: true, default: "", select: false },
     smsApiSecret: { type: String, trim: true, default: "", select: false },
     smsSenderLine: { type: String, trim: true, default: "" },
+    debugModeEnabled: { type: Boolean, default: false },
+    debugSections: {
+      purchase: { type: Boolean, default: false },
+      expert: { type: Boolean, default: false },
+      sync: { type: Boolean, default: false },
+      news: { type: Boolean, default: false },
+      developer: { type: Boolean, default: false },
+    },
   },
   { timestamps: true, collection: "panel_settings" }
 );

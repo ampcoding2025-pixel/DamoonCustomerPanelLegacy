@@ -7,10 +7,16 @@
     <%- include("head-icons") %>
     <link rel="stylesheet" href="/css/app.css" />
   </head>
-  <body class="m-0 h-screen overflow-hidden bg-brand-soft font-sans text-ink">
+  <body
+    class="m-0 h-screen overflow-hidden bg-brand-soft font-sans text-ink"
+    data-debug-master="<%= debugModeEnabled ? '1' : '0' %>"
+    data-debug-purchase="<%= debugSections.purchase ? '1' : '0' %>"
+    data-debug-expert="<%= debugSections.expert ? '1' : '0' %>"
+    data-debug-sync="<%= debugSections.sync ? '1' : '0' %>"
+    data-debug-news="<%= debugSections.news ? '1' : '0' %>"
+    data-debug-developer="<%= debugSections.developer ? '1' : '0' %>"
+  >
     <% const currentPage = typeof page === "undefined" ? "" : page; %>
-    <% const notifyUnread = typeof unreadNotificationCount === "number" ? unreadNotificationCount : 0; %>
-    <% const notifyUnreadLabel = notifyUnread > 99 ? "۹۹+" : notifyUnread.toLocaleString("fa-IR"); %>
     <div class="flex h-full">
       <div
         class="panel-backdrop fixed inset-0 z-30 bg-brand/40 lg:hidden"
@@ -41,11 +47,6 @@
           </div>
 
           <div class="flex flex-col items-center gap-2">
-            <a class="<%= currentPage === 'notifications' ? 'bg-white text-brand shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white' %> relative grid size-11 place-items-center rounded-2xl no-underline" href="/notifications" title="اعلان‌ها">
-              <%- include("icon", { name: "bell", className: "size-5" }) %>
-              <span class="sr-only">اعلان‌ها</span>
-              <span class="absolute top-1 left-1 <%= notifyUnread <= 0 ? 'hidden' : '' %> min-w-4 rounded-full bg-white px-1 text-center text-[10px] font-bold leading-4 text-brand" data-unread-badge><%= notifyUnreadLabel %></span>
-            </a>
             <a class="<%= currentPage === 'account' ? 'bg-white text-brand shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white' %> grid size-11 place-items-center rounded-2xl no-underline" href="/account" title="تنظیمات">
               <%- include("icon", { name: "gear", className: "size-5" }) %>
               <span class="sr-only">تنظیمات</span>
@@ -66,9 +67,11 @@
             </span>
           </div>
 
-          <div class="mt-5 grid grid-cols-2 rounded-full bg-brand-soft p-1 text-sm">
+          <div class="<%= debugSections.news ? 'grid-cols-2' : 'grid-cols-1' %> mt-5 grid rounded-full bg-brand-soft p-1 text-sm">
             <button class="h-9 rounded-full bg-brand px-2 text-[13px] font-semibold text-white shadow-sm" type="button" data-panel-tab="general">عمومی</button>
+            <% if (debugSections.news) { %>
             <button class="h-9 rounded-full px-2 text-[13px] font-medium text-brand/70" type="button" data-panel-tab="news">آخرین اخبار</button>
+            <% } %>
           </div>
 
           <div class="mt-6 min-h-0 flex-1 overflow-y-auto" data-panel-pane="general">
@@ -93,12 +96,14 @@
             <% }) %>
           </div>
 
+          <% if (debugSections.news) { %>
           <div class="mt-6 hidden min-h-0 flex-1 overflow-y-auto" data-panel-pane="news" data-news-pane>
             <p class="mb-3 px-1 text-[11px] font-bold tracking-[0.18em] text-brand/55">آخرین اخبار</p>
             <div class="space-y-2" data-news-list></div>
             <p class="mt-3 hidden px-1 text-sm text-muted" data-news-status></p>
             <div class="h-8" data-news-sentinel></div>
           </div>
+          <% } %>
         </section>
       </aside>
 
@@ -123,10 +128,6 @@
             />
           </form>
 
-          <a class="relative grid size-11 place-items-center rounded-full bg-white text-brand no-underline shadow-sm ring-1 ring-brand/10 hover:bg-brand hover:text-white" href="/notifications" title="اعلان‌ها">
-            <%- include("icon", { name: "bell", className: "size-5" }) %>
-            <span class="absolute top-0.5 left-0.5 <%= notifyUnread <= 0 ? 'hidden' : '' %> min-w-4 rounded-full bg-brand px-1 text-center text-[10px] font-bold leading-4 text-white" data-unread-badge><%= notifyUnreadLabel %></span>
-          </a>
           <a class="grid size-11 place-items-center rounded-full bg-brand text-xs font-bold text-white no-underline shadow-sm" href="/account" title="حساب">
             <%= userInitials %>
           </a>

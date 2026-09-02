@@ -5,7 +5,6 @@ import { RequireCustomer } from "../../middleware/auth";
 import { WantsJson, BodyString, BodyValue } from "@/helpers/http";
 import { ToEnglishDigits } from "../../utils/password";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
-import { CreateNotification } from "../../utils/notifications";
 import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import {
   LoadPanelCustomer,
@@ -158,16 +157,6 @@ export function CreatePurchaseRoutes(): Router {
           uploaded,
           PanelBaseUrl(req)
         );
-        const productCount = Array.isArray(request.items) ? request.items.length : 0;
-        const fileCount = uploaded.length;
-        await CreateNotification({
-          title: "درخواست خرید جدید",
-          body: `${sessionUser.fullName} یک درخواست خرید ثبت کرد${productCount ? ` (${productCount} محصول)` : ""}${fileCount ? ` و ${fileCount} پیوست` : ""}.`,
-          audience: "developers",
-          kind: "purchase",
-          createdById: sessionUser.id,
-          createdByName: sessionUser.fullName,
-        }).catch(() => undefined);
         const history = await ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1);
         FinishPurchase(req, res, true, "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید.", history);
       } catch (err) {

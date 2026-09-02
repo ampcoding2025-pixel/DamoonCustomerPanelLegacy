@@ -7,7 +7,7 @@
     <p class="mt-3 mb-0 max-w-[46ch] text-sm leading-7 text-white/75">از داشبورد باشگاه، وضعیت حساب خود را ببینید و تنظیمات را مدیریت کنید.</p>
     <div class="mt-5 hidden space-y-2 text-sm text-white/80" data-welcome-steps>
       <p class="m-0">۱. از کارت‌های بالا وضعیت حساب را بررسی کنید.</p>
-      <p class="m-0">۲. اعلان‌ها و تنظیمات حساب از منوی کناری در دسترس است.</p>
+      <p class="m-0">۲. تنظیمات حساب از منوی کناری در دسترس است.</p>
       <p class="m-0">۳. برای خروج از حساب، آیکون خروج را در نوار کناری بزنید.</p>
     </div>
     <div class="mt-6 flex flex-wrap gap-3">
@@ -38,7 +38,7 @@
       <% if (typeof currentUser !== "undefined" && currentUser && currentUser.role === "customer") { %>
       <a class="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="/purchase-requests">درخواست خرید</a>
       <% } %>
-      <a class="inline-flex h-11 items-center rounded-full <%= typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'customer' ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-white text-brand hover:bg-brand-soft' %> px-5 text-sm font-semibold no-underline" href="/notifications">تماس با ما</a>
+      <a class="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="https://www.damoon-co.com" target="_blank" rel="noopener noreferrer">تماس با ما</a>
     </div>
   </article>
 </div>

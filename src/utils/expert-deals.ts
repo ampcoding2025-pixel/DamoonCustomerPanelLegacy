@@ -1,9 +1,10 @@
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarCompany } from "../models/didar-company";
 import { PurchaseRequest } from "../models/purchase-request";
-import { IsUsableDidarId, SearchDidarDealsByOwnerLive } from "./didar";
+import { IsUsableDidarId, SearchDidarDealsByOwnerLive, SearchDidarDealsByOwnerSynced } from "./didar";
 import { LoadDealWorkspace, type DealWorkspace } from "./deal-workspace";
 import { ExpertDidarIds } from "./expert-access";
+import { IsDebugSectionEnabledSync } from "./debug";
 
 export const EXPERT_DEALS_PER_PAGE = 10;
 
@@ -84,16 +85,20 @@ export async function ListExpertDeals(
   }
 
   const found = new Map<string, Record<string, unknown>>();
-  for (const ownerId of ownerIds) {
-    const rows = await SearchDidarDealsByOwnerLive(ownerId).catch(() => []);
-    for (const row of rows) {
-      const fields = DealFields(row);
-      const id = IsUsableDidarId(fields.Id ?? fields.id ?? row.Id ?? row.id);
-      if (!id) {
-        continue;
-      }
-      found.set(id.toLowerCase(), { ...fields, Id: id });
+  const expertDebug = IsDebugSectionEnabledSync("expert");
+  const dealRows = expertDebug
+    ? (
+        await Promise.all(ownerIds.map((ownerId) => SearchDidarDealsByOwnerLive(ownerId).catch(() => [])))
+      ).flat()
+    : await SearchDidarDealsByOwnerSynced(ownerIds);
+
+  for (const row of dealRows) {
+    const fields = DealFields(row);
+    const id = IsUsableDidarId(fields.Id ?? fields.id ?? row.Id ?? row.id);
+    if (!id) {
+      continue;
     }
+    found.set(id.toLowerCase(), { ...fields, Id: id });
   }
 
   const dealIds = [...found.values()].map((fields) => String(fields.Id || ""));
@@ -172,7 +177,7 @@ export async function GetExpertDeal(dealId: string, expertDoc: unknown): Promise
     return null;
   }
 
-  const detail = await LoadDealWorkspace(dealId, { live: true });
+  const detail = await LoadDealWorkspace(dealId, { live: IsDebugSectionEnabledSync("expert") });
   if (!detail || !ownsDeal(detail.raw, ownerIds)) {
     return null;
   }

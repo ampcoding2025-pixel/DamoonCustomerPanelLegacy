@@ -906,6 +906,16 @@ export async function GetDidarDealLive(dealId: string): Promise<Record<string, u
   return fetchDidarDealFromApi(dealId);
 }
 
+export async function GetDidarDealSynced(dealId: string): Promise<Record<string, unknown> | null> {
+  const id = IsUsableDidarId(dealId);
+  if (!id) {
+    return null;
+  }
+
+  const row = await DidarDeal.findOne({ Id: id }).lean();
+  return row ? (row as Record<string, unknown>) : null;
+}
+
 export async function GetDidarDeal(dealId: string): Promise<Record<string, unknown> | null> {
   const id = IsUsableDidarId(dealId);
   if (!id) {
@@ -1235,6 +1245,36 @@ async function fetchDidarDealsByOwnerFromApi(ownerId: string): Promise<Record<st
 
 export async function SearchDidarDealsByOwnerLive(ownerId: string): Promise<Record<string, unknown>[]> {
   return fetchDidarDealsByOwnerFromApi(ownerId);
+}
+
+export async function SearchDidarDealsByContactSynced(contactId: string): Promise<Record<string, unknown>[]> {
+  const id = IsUsableDidarId(contactId);
+  if (!id) {
+    return [];
+  }
+
+  const rows = await DidarDeal.find({
+    $or: [{ PersonId: id }, { ContactId: id }, { ContactIds: id }],
+  })
+    .sort({ updatedAt: -1 })
+    .limit(500)
+    .lean();
+
+  return rows.map((row) => row as Record<string, unknown>);
+}
+
+export async function SearchDidarDealsByOwnerSynced(ownerIds: string[]): Promise<Record<string, unknown>[]> {
+  const ids = [...new Set(ownerIds.map((value) => IsUsableDidarId(value)).filter(Boolean))];
+  if (!ids.length) {
+    return [];
+  }
+
+  const rows = await DidarDeal.find({ OwnerId: { $in: ids } })
+    .sort({ updatedAt: -1 })
+    .limit(500)
+    .lean();
+
+  return rows.map((row) => row as Record<string, unknown>);
 }
 
 export async function SearchDidarDealsByOwner(ownerId: string): Promise<Record<string, unknown>[]> {
