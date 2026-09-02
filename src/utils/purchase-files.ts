@@ -76,7 +76,7 @@ function resolvePurchaseMime(file: { mimetype?: string; originalname?: string })
   return mimeFromName(String(file.originalname || ""));
 }
 
-export function assertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string }): void {
+export function AssertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string }): void {
   const mime = resolvePurchaseMime(file);
   if (!PURCHASE_FILE_MIME.has(mime)) {
     throw new HttpError("فقط یک تصویر (JPEG, JPG, PNG, WEBP) یا PDF مجاز است.", 400);
@@ -86,11 +86,11 @@ export function assertPurchaseFile(file: { mimetype?: string; size?: number; ori
   }
 }
 
-export function requestStorageDir(requestId: string): string {
+export function RequestStorageDir(requestId: string): string {
   return path.join(STORAGE_ROOT, String(requestId || "").replace(/[^a-f0-9]/gi, ""));
 }
 
-export const purchaseFileUpload = multer({
+export const PurchaseFileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: PURCHASE_FILE_MAX_BYTES, files: PURCHASE_FILE_LIMIT },
   fileFilter: (_req, file, cb) => {
@@ -102,7 +102,7 @@ export const purchaseFileUpload = multer({
   },
 });
 
-export async function savePurchaseFiles(requestId: string, files: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }>): Promise<PurchaseAttachment[]> {
+export async function SavePurchaseFiles(requestId: string, files: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }>): Promise<PurchaseAttachment[]> {
   const id = String(requestId || "").trim();
   if (!id) {
     throw new HttpError("شناسه درخواست برای ذخیره فایل پیدا نشد.", 500);
@@ -111,12 +111,12 @@ export async function savePurchaseFiles(requestId: string, files: Array<{ buffer
     throw new HttpError("فقط یک فایل می‌توانید پیوست کنید.", 400);
   }
 
-  const dir = requestStorageDir(id);
+  const dir = RequestStorageDir(id);
   await fs.mkdir(dir, { recursive: true });
   const saved: PurchaseAttachment[] = [];
 
   for (const file of files) {
-    assertPurchaseFile(file);
+    AssertPurchaseFile(file);
     const attachmentId = crypto.randomBytes(12).toString("hex");
     const storedName = `${attachmentId}${extensionFor(file.mimetype, file.originalname)}`;
     await fs.writeFile(path.join(dir, storedName), file.buffer);
@@ -133,8 +133,8 @@ export async function savePurchaseFiles(requestId: string, files: Array<{ buffer
   return saved;
 }
 
-export async function readPurchaseFile(requestId: string, storedName: string): Promise<Buffer> {
-  const dir = requestStorageDir(requestId);
+export async function ReadPurchaseFile(requestId: string, storedName: string): Promise<Buffer> {
+  const dir = RequestStorageDir(requestId);
   const name = path.basename(String(storedName || ""));
   if (!name || name !== storedName) {
     throw new HttpError("فایل پیدا نشد.", 404);
@@ -146,16 +146,16 @@ export async function readPurchaseFile(requestId: string, storedName: string): P
   }
 }
 
-export function purchaseAttachmentPublicPath(requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
+export function PurchaseAttachmentPublicPath(requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
   return `/deal-files/${encodeURIComponent(String(requestId))}/${encodeURIComponent(file.id)}/${encodeURIComponent(file.token)}`;
 }
 
-export function purchaseAttachmentPublicUrl(baseUrl: string, requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
+export function PurchaseAttachmentPublicUrl(baseUrl: string, requestId: string, file: Pick<PurchaseAttachment, "id" | "token">): string {
   const root = String(baseUrl || "").trim().replace(/\/$/, "");
-  return `${root}${purchaseAttachmentPublicPath(requestId, file)}`;
+  return `${root}${PurchaseAttachmentPublicPath(requestId, file)}`;
 }
 
-export function formatPurchaseAttachmentsForDidar(
+export function FormatPurchaseAttachmentsForDidar(
   attachments: PurchaseAttachment[],
   baseUrl: string,
   requestId: string
@@ -168,19 +168,19 @@ export function formatPurchaseAttachmentsForDidar(
     return `\nپیوست‌های مشتری (${attachments.length} فایل) — آدرس پنل در PUBLIC_URL تنظیم نشده است.`;
   }
   const lines = attachments.map((file) => {
-    const url = purchaseAttachmentPublicUrl(root, requestId, file);
+    const url = PurchaseAttachmentPublicUrl(root, requestId, file);
     return `- ${file.originalName}: ${url}`;
   });
   return `\nپیوست‌های مشتری (${attachments.length}):\n${lines.join("\n")}`;
 }
 
-export function purchaseAttachmentSummaryUrls(attachments: PurchaseAttachment[], baseUrl: string, requestId: string): string {
+export function PurchaseAttachmentSummaryUrls(attachments: PurchaseAttachment[], baseUrl: string, requestId: string): string {
   const root = String(baseUrl || "").trim().replace(/\/$/, "");
   if (!root || !attachments.length) {
     return "";
   }
   return attachments
-    .map((file) => purchaseAttachmentPublicUrl(root, requestId, file))
+    .map((file) => PurchaseAttachmentPublicUrl(root, requestId, file))
     .join("\n")
     .slice(0, 500);
 }

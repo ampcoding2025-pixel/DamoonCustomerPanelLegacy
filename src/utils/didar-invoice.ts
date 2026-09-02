@@ -1,39 +1,19 @@
+import type { DidarDocumentKind, DidarInvoiceView } from "@/types/didar";
 import { DidarInvoice } from "../models/didar-invoice";
 import {
-  accountingQuoteId,
-  getDidarAccountingQuote,
-  isUsableDidarId,
-  listDidarAccountingInvoices,
-  upsertDidarDocuments,
+  AccountingQuoteId,
+  GetDidarAccountingQuote,
+  IsUsableDidarId,
+  ListDidarAccountingInvoices,
+  UpsertDidarDocuments,
 } from "./didar";
-import { cacheRemember, didarRevision } from "./cache";
+import { CacheRemember, DidarRevision } from "./cache";
+
+export type { DidarDocumentKind, DidarInvoiceView } from "@/types/didar";
 
 function faAmount(value: number): string {
   return Number(value || 0).toLocaleString("fa-IR");
 }
-
-export type DidarDocumentKind = "invoice" | "proforma";
-
-export type DidarInvoiceView = {
-  id: string;
-  kind: DidarDocumentKind;
-  kindLabel: string;
-  title: string;
-  code: string;
-  amount: number;
-  amountLabel: string;
-  status: string;
-  paid: boolean;
-  date: string;
-  expireDate: string;
-  buyerName: string;
-  note: string;
-  link: string;
-  dealId: string;
-  dealTitle: string;
-  dealHref: string;
-  items: Array<{ title: string; quantity: number; total: number }>;
-};
 
 const KIND_LABEL: Record<DidarDocumentKind, string> = {
   invoice: "فاکتور اصلی",
@@ -169,7 +149,7 @@ function publicLink(row: Record<string, unknown>): string {
   return raw.replace(/^http:\/\/app\.didar\.me/i, "https://app.didar.me");
 }
 
-export function presentDidarInvoice(
+export function PresentDidarInvoice(
   row: Record<string, unknown>,
   extras?: { dealTitle?: string; dealHref?: string }
 ): DidarInvoiceView {
@@ -248,10 +228,10 @@ async function persist(rows: Record<string, unknown>[]): Promise<void> {
   if (!rows.length) {
     return;
   }
-  await upsertDidarDocuments(DidarInvoice, rows, new Date()).catch(() => undefined);
+  await UpsertDidarDocuments(DidarInvoice, rows, new Date()).catch(() => undefined);
 }
 
-export function invoiceKindClass(kind: string): string {
+export function InvoiceKindClass(kind: string): string {
   if (kind === "proforma") {
     return "bg-amber-50 text-amber-800";
   }
@@ -261,11 +241,11 @@ export function invoiceKindClass(kind: string): string {
 async function hydrateQuotes(list: Record<string, unknown>[], dealId: string): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
   for (const item of list.slice(0, 30)) {
-    const quoteId = accountingQuoteId(item.Id ?? item.id ?? item.ID ?? item.QuoteId ?? item.InvoiceId);
+    const quoteId = AccountingQuoteId(item.Id ?? item.id ?? item.ID ?? item.QuoteId ?? item.InvoiceId);
     let detail: Record<string, unknown> | null = null;
     if (quoteId) {
       try {
-        detail = await getDidarAccountingQuote(quoteId);
+        detail = await GetDidarAccountingQuote(quoteId);
       } catch {
         detail = null;
       }
@@ -275,30 +255,30 @@ async function hydrateQuotes(list: Record<string, unknown>[], dealId: string): P
     rows.push({
       ...merged,
       Id: String(quoteId || item.Id || ""),
-      DealId: isUsableDidarId(merged.DealId) || dealId,
+      DealId: IsUsableDidarId(merged.DealId) || dealId,
       documentKind: kind,
     });
   }
   return uniqueRows(rows.filter((row) => row.Id));
 }
 
-export async function listDidarDealDocuments(
+export async function ListDidarDealDocuments(
   dealId: string,
   deal?: Record<string, unknown> | null
 ): Promise<DidarInvoiceView[]> {
-  const id = isUsableDidarId(dealId);
+  const id = IsUsableDidarId(dealId);
   if (!id) {
     return [];
   }
 
-  const revision = didarRevision(deal);
-  const rows = await cacheRemember(`didar:docs:${id.toLowerCase()}`, async () => {
-    const list = await listDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
+  const revision = DidarRevision(deal);
+  const rows = await CacheRemember(`didar:docs:${id.toLowerCase()}`, async () => {
+    const list = await ListDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
     const next = await hydrateQuotes(list, id);
     await DidarInvoice.deleteMany({ DealId: id }).catch(() => undefined);
     await persist(next);
     return next;
   }, revision);
 
-  return rows.map((row) => presentDidarInvoice(row));
+  return rows.map((row) => PresentDidarInvoice(row));
 }

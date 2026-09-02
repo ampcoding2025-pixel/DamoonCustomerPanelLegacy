@@ -1,10 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
 import config from "../config";
-import { getErrorMessage, getErrorStatus } from "../utils/http-error";
+import { GetErrorMessage, GetErrorStatus } from "../helpers/error";
 
-export default function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
-  const status = getErrorStatus(err);
-  const message = getErrorMessage(err);
+/** Global error handler: JSON for /api routes, rendered page elsewhere. */
+export default function ErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  const status = GetErrorStatus(err);
+  const message = GetErrorMessage(err);
 
   if (config.nodeEnv !== "production") {
     console.error(err);

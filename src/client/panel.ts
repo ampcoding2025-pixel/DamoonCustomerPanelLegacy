@@ -1,6 +1,6 @@
-import { wireLiveMetrics } from "./live-metrics";
-import { wirePurchaseForm, wirePurchaseReview } from "./purchase";
-import { wireDealWorkspace } from "./deal-workspace";
+import { WireLiveMetrics } from "./live-metrics";
+import { WirePurchaseForm, WirePurchaseReview } from "./purchase";
+import { WireDealWorkspace } from "./deal-workspace";
 
 (function () {
   const drawer = document.querySelector("[data-panel-drawer]");
@@ -85,7 +85,7 @@ import { wireDealWorkspace } from "./deal-workspace";
     limit: number;
   }
 
-  function wireNewsFeed(): void {
+  function WireNewsFeed(): void {
     const pane = document.querySelector<HTMLElement>("[data-news-pane]");
     const list = document.querySelector<HTMLElement>("[data-news-list]");
     const status = document.querySelector<HTMLElement>("[data-news-status]");
@@ -204,7 +204,7 @@ import { wireDealWorkspace } from "./deal-workspace";
     });
   }
 
-  function wireNotifications(): void {
+  function WireNotifications(): void {
     const badges = Array.from(document.querySelectorAll<HTMLElement>("[data-unread-badge]"));
     const list = document.querySelector<HTMLElement>("[data-notify-list]");
     const empty = document.querySelector<HTMLElement>("[data-notify-empty]");
@@ -468,7 +468,7 @@ import { wireDealWorkspace } from "./deal-workspace";
     connect();
   }
 
-  function wireDidarSync(): void {
+  function WireDidarSync(): void {
     const form = document.querySelector<HTMLFormElement>("[data-didar-sync]");
     const button = document.querySelector<HTMLButtonElement>("[data-didar-sync-button]");
     const panel = document.querySelector<HTMLElement>("[data-didar-sync-panel]");
@@ -587,7 +587,7 @@ import { wireDealWorkspace } from "./deal-workspace";
       .catch(() => undefined);
   }
 
-  function wireBaleMessenger(): void {
+  function WireBaleMessenger(): void {
     const pageRoot = document.querySelector("[data-bale-page]");
     if (!pageRoot) {
       return;
@@ -1229,8 +1229,8 @@ import { wireDealWorkspace } from "./deal-workspace";
     }
   });
 
-  wireDidarSync();
-  wireBaleMessenger();
+  WireDidarSync();
+  WireBaleMessenger();
 
   document.querySelector("[data-panel-search-form]")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1286,10 +1286,10 @@ import { wireDealWorkspace } from "./deal-workspace";
     document.querySelector("[data-welcome-steps]")?.classList.remove("hidden");
   });
 
-  wirePurchaseForm();
-  wirePurchaseReview();
-  wireDealWorkspace();
-  wireNewsFeed();
-  wireNotifications();
-  wireLiveMetrics();
+  WirePurchaseForm();
+  WirePurchaseReview();
+  WireDealWorkspace();
+  WireNewsFeed();
+  WireNotifications();
+  WireLiveMetrics();
 })();

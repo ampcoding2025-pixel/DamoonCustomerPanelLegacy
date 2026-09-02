@@ -4,11 +4,11 @@ type NotificationListener = (item: PublicNotification) => void;
 
 const listeners = new Set<NotificationListener>();
 
-export function onNotification(listener: NotificationListener): void {
+export function OnNotification(listener: NotificationListener): void {
   listeners.add(listener);
 }
 
-export function emitNotification(item: PublicNotification): void {
+export function EmitNotification(item: PublicNotification): void {
   for (const listener of listeners) {
     listener(item);
   }

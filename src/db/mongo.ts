@@ -40,7 +40,7 @@ function attachConnectionListeners(): void {
   });
 }
 
-export async function connectMongo(): Promise<typeof mongoose> {
+export async function ConnectMongo(): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {
     return mongoose;
   }
@@ -52,7 +52,7 @@ export async function connectMongo(): Promise<typeof mongoose> {
   return mongoose;
 }
 
-export async function disconnectMongo(): Promise<void> {
+export async function DisconnectMongo(): Promise<void> {
   if (mongoose.connection.readyState === 0) {
     return;
   }
@@ -60,7 +60,7 @@ export async function disconnectMongo(): Promise<void> {
   await mongoose.disconnect();
 }
 
-export function getMongoStatus() {
+export function GetMongoStatus() {
   const code = mongoose.connection.readyState;
   const readyState = READY_STATE_LABEL[code] ?? "uninitialized";
 

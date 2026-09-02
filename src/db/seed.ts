@@ -2,7 +2,7 @@ import config from "../config";
 import { Member, ROLES } from "../models/member";
 import { PanelSettings, SETTINGS_KEY } from "../models/settings";
 
-export async function seedPanelSettings(): Promise<void> {
+export async function SeedPanelSettings(): Promise<void> {
   const existing = await PanelSettings.findOne({ key: SETTINGS_KEY });
 
   if (existing) {
@@ -16,7 +16,7 @@ export async function seedPanelSettings(): Promise<void> {
   });
 }
 
-export async function seedDeveloper(): Promise<void> {
+export async function SeedDeveloper(): Promise<void> {
   const email = config.developer.email;
   const password = config.developer.password;
   const fullName = config.developer.name;

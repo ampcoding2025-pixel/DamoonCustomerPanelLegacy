@@ -27,6 +27,7 @@ function randomText(): string {
   return text;
 }
 
+/** HMAC hash of captcha text so the answer is never stored in session. */
 function hashCaptcha(text: string): string {
   return crypto.createHmac("sha256", config.sessionSecret).update(String(text).trim().toUpperCase()).digest("hex");
 }
@@ -97,7 +98,8 @@ function storeCaptcha(req: Request, captcha: CaptchaPayload): void {
   };
 }
 
-export function consumeCaptcha(req: Request, input: string): boolean {
+/** Validates and consumes a one-time captcha answer from the session. */
+export function ConsumeCaptcha(req: Request, input: string): boolean {
   const stored = req.session.captcha;
   delete req.session.captcha;
 
@@ -108,12 +110,14 @@ export function consumeCaptcha(req: Request, input: string): boolean {
   return safeEqual(stored.hash, hashCaptcha(input || ""));
 }
 
-export function isAuthLocked(req: Request): boolean {
+/** True when repeated auth failures have triggered a temporary lockout. */
+export function IsAuthLocked(req: Request): boolean {
   const until = req.session.authLockUntil || 0;
   return Date.now() < until;
 }
 
-export function registerAuthFailure(req: Request): void {
+/** Increments failed auth attempts and locks the session after MAX_FAILS. */
+export function RegisterAuthFailure(req: Request): void {
   const fails = Number(req.session.authFails || 0) + 1;
   req.session.authFails = fails;
 
@@ -123,12 +127,14 @@ export function registerAuthFailure(req: Request): void {
   }
 }
 
-export function clearAuthFailures(req: Request): void {
+/** Clears auth failure counters after a successful login. */
+export function ClearAuthFailures(req: Request): void {
   delete req.session.authFails;
   delete req.session.authLockUntil;
 }
 
-export function attachCaptcha(req: Request): string {
+/** Creates a captcha, stores its hash in session, and returns the image data URL. */
+export function AttachCaptcha(req: Request): string {
   const captcha = createCaptcha();
   storeCaptcha(req, captcha);
   return captcha.image;

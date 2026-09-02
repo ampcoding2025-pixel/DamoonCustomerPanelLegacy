@@ -1,4 +1,28 @@
-export const META_KEYS = new Set([
+import type {
+  CustomerPanelAccess,
+  DidarDealItemView,
+  DidarDealPresentation,
+  DidarDetailField,
+  DidarExpertCard,
+  DidarFieldKind,
+  DidarOwnerCard as DidarOwnerCardData,
+  DidarPartyCard,
+  DidarProfile as DidarProfileData,
+  DidarView,
+} from "@/types/didar";
+
+export type {
+  CustomerPanelAccess,
+  DidarDealItemView,
+  DidarDealPresentation,
+  DidarDetailField,
+  DidarExpertCard,
+  DidarFieldKind,
+  DidarPartyCard,
+  DidarView,
+};
+
+export const MetaKeys = new Set([
   "_id",
   "__v",
   "createdAt",
@@ -24,7 +48,7 @@ export const META_KEYS = new Set([
   "lastPanelLogin",
 ]);
 
-export const DIDAR_LABELS: Record<string, string> = {
+export const DidarLabels: Record<string, string> = {
   Id: "شناسه",
   UserId: "شناسه کاربر",
   CompanyId: "شناسه شرکت",
@@ -283,16 +307,16 @@ const GROUP_ORDER = ["مشخصات", "مرتبط", "ارتباط", "وضعیت",
 
 const DIDAR_ASSET_BASE = "https://app.didar.me";
 
-export const DIDAR_NO_PICTURE_URL = "/img/nopicture.png";
+export const DidarNoPictureUrl = "/img/nopicture.png";
 
-export function didarUserPictureUrl(record?: Record<string, unknown> | null): string {
-  if (!isDidarTrue(record?.HasPicture)) {
-    return DIDAR_NO_PICTURE_URL;
+export function DidarUserPictureUrl(record?: Record<string, unknown> | null): string {
+  if (!IsDidarTrue(record?.HasPicture)) {
+    return DidarNoPictureUrl;
   }
 
-  const path = didarUserPicPath(record?.PictureUrl);
+  const path = DidarUserPicPath(record?.PictureUrl);
   if (!path) {
-    return DIDAR_NO_PICTURE_URL;
+    return DidarNoPictureUrl;
   }
 
   return `/developer/members/photo?u=${encodeURIComponent(path)}`;
@@ -309,9 +333,9 @@ function isDidarUserRecord(record?: DidarView | null): boolean {
   );
 }
 
-export const USER_GRID_KEYS = ["DisplayName", "UserName", "Email", "Code", "IsDisabled", "LastAccessTime"] as const;
+export const UserGridKeys = ["DisplayName", "UserName", "Email", "Code", "IsDisabled", "LastAccessTime"] as const;
 
-export const COMPANY_GRID_KEYS = [
+export const CompanyGridKeys = [
   "CompanyName",
   "DisplayName",
   "Code",
@@ -325,7 +349,7 @@ export const COMPANY_GRID_KEYS = [
   "IsVIP",
 ] as const;
 
-export const CUSTOMER_GRID_KEYS = [
+export const CustomerGridKeys = [
   "DisplayName",
   "Code",
   "CustomerCode",
@@ -333,14 +357,14 @@ export const CUSTOMER_GRID_KEYS = [
   "WorkPhone",
 ] as const;
 
-export const PRODUCT_GRID_KEYS = [
+export const ProductGridKeys = [
   "Code",
   "Title",
   "Unit",
   "UnitPrice",
 ] as const;
 
-export const DEAL_GRID_KEYS = [
+export const DealGridKeys = [
   "Title",
   "Code",
   "Status",
@@ -351,53 +375,15 @@ export const DEAL_GRID_KEYS = [
   "RegisterTime",
 ] as const;
 
-export type DidarView = Record<string, unknown> & { Id?: string };
-
-export type DidarFieldKind = "text" | "boolean" | "status" | "date" | "url" | "json" | "id" | "ref";
-
-export type DidarDetailField = {
-  key: string;
-  label: string;
-  value: string;
-  group: string;
-  kind: DidarFieldKind;
-  href?: string;
-  positive?: boolean;
-  complex?: boolean;
-  related?: DidarDetailField[];
-};
-
-export type DidarProfile = {
-  name: string;
-  username: string;
-  code: string;
-  customerCode: string;
-  lastAccess: string;
-  pictureUrl: string;
-  initials: string;
-  statusLabel: string;
-  statusActive: boolean;
-  hasStatus: boolean;
-  isOwner: boolean;
-  isVip: boolean;
-  email: string;
-  mobile: string;
-  phone: string;
-  city: string;
-  companyName: string;
-  position: string;
-  contactType: string;
-};
-
-export function isScalar(value: unknown): boolean {
+export function IsScalar(value: unknown): boolean {
   return value == null || value instanceof Date || ["string", "number", "boolean"].includes(typeof value);
 }
 
-export function labelDidarKey(key: string): string {
-  return DIDAR_LABELS[key] || key;
+export function LabelDidarKey(key: string): string {
+  return DidarLabels[key] || key;
 }
 
-export function toDidarView(doc: unknown): DidarView {
+export function ToDidarView(doc: unknown): DidarView {
   const source =
     doc && typeof doc === "object" && !Array.isArray(doc) ? { ...(doc as Record<string, unknown>) } : {};
   const payload = source.payload;
@@ -407,7 +393,7 @@ export function toDidarView(doc: unknown): DidarView {
 
   const record: DidarView = {};
   for (const [key, value] of Object.entries(source)) {
-    if (META_KEYS.has(key)) {
+    if (MetaKeys.has(key)) {
       continue;
     }
     record[key] = value;
@@ -416,7 +402,7 @@ export function toDidarView(doc: unknown): DidarView {
   return record;
 }
 
-export function pickDidarRow(record: DidarView, keys: readonly string[]): DidarView {
+export function PickDidarRow(record: DidarView, keys: readonly string[]): DidarView {
   const row: DidarView = { Id: String(record?.Id || "") };
   for (const key of keys) {
     row[key] = record?.[key] ?? null;
@@ -424,7 +410,7 @@ export function pickDidarRow(record: DidarView, keys: readonly string[]): DidarV
   return row;
 }
 
-export function gridProjection(keys: readonly string[]): Record<string, 0 | 1> {
+export function GridProjection(keys: readonly string[]): Record<string, 0 | 1> {
   const projection: Record<string, 0 | 1> = { _id: 0, Id: 1 };
   for (const key of keys) {
     projection[key] = 1;
@@ -446,7 +432,7 @@ function formatFaDate(value: Date): string {
   });
 }
 
-export function resolveDidarAssetUrl(value: unknown): string {
+export function ResolveDidarAssetUrl(value: unknown): string {
   const raw = String(value || "").trim();
   if (!raw) {
     return "";
@@ -462,7 +448,7 @@ export function resolveDidarAssetUrl(value: unknown): string {
 
 const DIDAR_USER_PIC_PATH = /^\/PortalData\/Subsystems\/Profile\/UserPics\/[^/?#]+\.(jpg|jpeg|png|gif|webp)$/i;
 
-export function didarUserPicPath(value: unknown): string {
+export function DidarUserPicPath(value: unknown): string {
   const raw = String(value || "").trim();
   if (!raw) {
     return "";
@@ -488,8 +474,8 @@ export function didarUserPicPath(value: unknown): string {
   return DIDAR_USER_PIC_PATH.test(pathname) ? pathname : "";
 }
 
-export async function fetchDidarUserPicture(pictureUrl: unknown): Promise<{ buffer: Buffer; contentType: string } | null> {
-  const path = didarUserPicPath(pictureUrl);
+export async function FetchDidarUserPicture(pictureUrl: unknown): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const path = DidarUserPicPath(pictureUrl);
   if (!path) {
     return null;
   }
@@ -558,7 +544,7 @@ function isLinkedRecord(value: unknown): boolean {
   return Boolean(linkedRecordTitle(row) && (row.Id || row.UserId || row.PipelineStageId || row.PipelineId));
 }
 
-export function formatDidarValue(key: string, value: unknown): string {
+export function FormatDidarValue(key: string, value: unknown): string {
   if (value == null || value === "") {
     return "—";
   }
@@ -652,7 +638,7 @@ function fieldKind(key: string, value: unknown): DidarFieldKind {
   return "text";
 }
 
-export function detailFields(record: DidarView, nested = false): DidarDetailField[] {
+export function DetailFields(record: DidarView, nested = false): DidarDetailField[] {
   return Object.keys(record || {})
     .filter((key) => key !== "_resolved")
     .sort((a, b) => {
@@ -661,30 +647,30 @@ export function detailFields(record: DidarView, nested = false): DidarDetailFiel
       if (groupA !== groupB) {
         return groupA - groupB;
       }
-      return labelDidarKey(a).localeCompare(labelDidarKey(b), "fa");
+      return LabelDidarKey(a).localeCompare(LabelDidarKey(b), "fa");
     })
     .map((key) => {
       const value = record[key];
       const kind = fieldKind(key, value);
       const href =
         key === "PictureUrl" && isDidarUserRecord(record)
-          ? didarUserPictureUrl(record)
+          ? DidarUserPictureUrl(record)
           : kind === "url"
-            ? resolveDidarAssetUrl(value)
+            ? ResolveDidarAssetUrl(value)
             : undefined;
       const related =
         !nested && isRecordValue(value) && isLinkedRecord(value)
-          ? detailFields(toDidarView(value), true).filter((field) => field.value && field.value !== "—")
+          ? DetailFields(ToDidarView(value), true).filter((field) => field.value && field.value !== "—")
           : undefined;
 
       return {
         key,
-        label: labelDidarKey(key),
-        value: kind === "url" ? (href ? "مشاهده" : "—") : formatDidarValue(key, value),
+        label: LabelDidarKey(key),
+        value: kind === "url" ? (href ? "مشاهده" : "—") : FormatDidarValue(key, value),
         group: kind === "ref" ? "مرتبط" : FIELD_GROUPS[key] || "سایر",
         kind,
         href,
-        positive: key === "IsDisabled" ? isDidarStatusChecked(value) : value === true,
+        positive: key === "IsDisabled" ? IsDidarStatusChecked(value) : value === true,
         complex: Boolean(value) && typeof value === "object" && kind !== "ref",
         related,
       };
@@ -702,15 +688,15 @@ function initialsFromName(name: string): string {
   return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
 }
 
-export function didarProfile(record: DidarView): DidarProfile {
+export function DidarProfile(record: DidarView): DidarProfileData {
   const name = String(record.DisplayName || record.CompanyName || record.UserName || record.Title || "").trim();
   const username = String(record.UserName || "").trim();
   const code = record.Code == null || record.Code === "" ? "" : String(record.Code);
   const customerCode = record.CustomerCode == null || record.CustomerCode === "" ? "" : String(record.CustomerCode);
-  const lastAccess = formatDidarValue("LastAccessTime", record.LastAccessTime);
+  const lastAccess = FormatDidarValue("LastAccessTime", record.LastAccessTime);
   const hasStatus = Object.prototype.hasOwnProperty.call(record, "IsDisabled");
-  const statusActive = isDidarActive(record);
-  const contactType = formatDidarValue("ContactType", record.ContactType);
+  const statusActive = IsDidarActive(record);
+  const contactType = FormatDidarValue("ContactType", record.ContactType);
 
   return {
     name: name || "بدون نام",
@@ -718,13 +704,13 @@ export function didarProfile(record: DidarView): DidarProfile {
     code,
     customerCode,
     lastAccess: lastAccess === "—" ? "" : lastAccess,
-    pictureUrl: isDidarUserRecord(record) ? didarUserPictureUrl(record) : resolveDidarAssetUrl(record.PictureUrl),
+    pictureUrl: isDidarUserRecord(record) ? DidarUserPictureUrl(record) : ResolveDidarAssetUrl(record.PictureUrl),
     initials: initialsFromName(name || username),
     statusLabel: hasStatus ? (statusActive ? "فعال" : "غیرفعال") : "",
     statusActive,
     hasStatus,
-    isOwner: isDidarTrue(record.IsOwner),
-    isVip: isDidarTrue(record.IsVIP),
+    isOwner: IsDidarTrue(record.IsOwner),
+    isVip: IsDidarTrue(record.IsVIP),
     email: String(record.Email || "").trim(),
     mobile: String(record.MobilePhone || "").trim(),
     phone: String(record.WorkPhone || "").trim(),
@@ -735,28 +721,7 @@ export function didarProfile(record: DidarView): DidarProfile {
   };
 }
 
-export type DidarOwnerCard = {
-  id: string;
-  name: string;
-  username: string;
-  code: string;
-  pictureUrl: string;
-  statusLabel: string;
-  statusActive: boolean;
-  isAccountOwner: boolean;
-  lastAccess: string;
-  missing: boolean;
-};
-
-export type CustomerPanelAccess = {
-  username: string;
-  password: string;
-  CanAccessToPanel: boolean;
-  idPrefix: string;
-  mobile: string;
-};
-
-export function ownerIdFromRecord(record: DidarView): string {
+export function OwnerIdFromRecord(record: DidarView): string {
   const direct = record.OwnerId ?? record.OwnerID;
   if (direct && typeof direct === "object" && !Array.isArray(direct)) {
     const nested = direct as Record<string, unknown>;
@@ -780,35 +745,35 @@ export function ownerIdFromRecord(record: DidarView): string {
   return "";
 }
 
-export function didarOwnerCard(record: DidarView): DidarOwnerCard {
+export function DidarOwnerCard(record: DidarView): DidarOwnerCardData {
   const name = String(record.DisplayName || record.UserName || "").trim();
   const username = String(record.UserName || "").trim();
   const code = record.Code == null || record.Code === "" ? "" : String(record.Code);
   const hasStatus = Object.prototype.hasOwnProperty.call(record, "IsDisabled");
-  const statusActive = isDidarActive(record);
-  const lastAccess = formatDidarValue("LastAccessTime", record.LastAccessTime);
+  const statusActive = IsDidarActive(record);
+  const lastAccess = FormatDidarValue("LastAccessTime", record.LastAccessTime);
 
   return {
     id: String(record.Id || record.UserId || ""),
     name: name || "کاربر بدون نام",
     username,
     code,
-    pictureUrl: didarUserPictureUrl(record),
+    pictureUrl: DidarUserPictureUrl(record),
     statusLabel: hasStatus ? (statusActive ? "فعال" : "غیرفعال") : "",
     statusActive,
-    isAccountOwner: isDidarTrue(record.IsOwner),
+    isAccountOwner: IsDidarTrue(record.IsOwner),
     lastAccess: lastAccess === "—" ? "" : lastAccess,
     missing: false,
   };
 }
 
-export function missingOwnerCard(ownerId: string): DidarOwnerCard {
+export function MissingOwnerCard(ownerId: string): DidarOwnerCardData {
   return {
     id: ownerId,
     name: "این مالک در فهرست کاربران سینک نشده",
     username: "",
     code: "",
-    pictureUrl: DIDAR_NO_PICTURE_URL,
+    pictureUrl: DidarNoPictureUrl,
     statusLabel: "",
     statusActive: false,
     isAccountOwner: false,
@@ -817,19 +782,19 @@ export function missingOwnerCard(ownerId: string): DidarOwnerCard {
   };
 }
 
-export function isDidarTrue(value: unknown): boolean {
+export function IsDidarTrue(value: unknown): boolean {
   return value === true || value === "true";
 }
 
-export function isDidarStatusChecked(value: unknown): boolean {
-  return !isDidarTrue(value);
+export function IsDidarStatusChecked(value: unknown): boolean {
+  return !IsDidarTrue(value);
 }
 
-export function isDidarActive(record?: DidarView | null): boolean {
-  return isDidarStatusChecked(record?.IsDisabled);
+export function IsDidarActive(record?: DidarView | null): boolean {
+  return IsDidarStatusChecked(record?.IsDisabled);
 }
 
-export function gridColumns(keys: readonly string[]) {
+export function GridColumns(keys: readonly string[]) {
   return keys.map((field) => {
     const wide = field === "DisplayName" || field === "CompanyName" || field === "Email" || field === "UserName" || field === "username" || field === "Title" || field === "PersonName" || field === "OwnerName";
     const date = field === "LastAccessTime" || field === "LastUpdateTime" || field === "RegisterTime" || field === "LastTrackingTime";
@@ -839,7 +804,7 @@ export function gridColumns(keys: readonly string[]) {
     const money = field === "FinalAdjustmentPrice" || field === "Price" || field === "UnitPrice";
     return {
       field,
-      headerName: labelDidarKey(field),
+      headerName: LabelDidarKey(field),
       minWidth: status ? 110 : money ? 130 : wide ? 180 : date ? 170 : code ? 100 : phone ? 130 : 130,
       flex: status ? 0.6 : money ? 0.8 : wide ? 1.3 : date ? 1 : code ? 0.7 : phone ? 0.9 : 1,
     };
@@ -901,63 +866,6 @@ function textFrom(record: Record<string, unknown>, ...keys: string[]): string {
   return "";
 }
 
-export type DidarPartyCard = {
-  name: string;
-  role: string;
-  email: string;
-  mobile: string;
-  phone: string;
-  code: string;
-  username: string;
-  position: string;
-};
-
-export type DidarExpertCard = {
-  name: string;
-  initials: string;
-  username: string;
-  code: string;
-  email: string;
-  mobile: string;
-  phone: string;
-  extension: string;
-  position: string;
-  city: string;
-  companyName: string;
-  statusLabel: string;
-  statusActive: boolean;
-  hasPicture: boolean;
-};
-
-export type DidarDealItemView = {
-  productId: string;
-  title: string;
-  code: string;
-  quantity: number;
-  unit: string;
-  unitPrice: number;
-  discount: number;
-  total: number;
-};
-
-export type DidarDealPresentation = {
-  title: string;
-  code: string;
-  description: string;
-  price: number;
-  estimatedPrice: number;
-  probability: string;
-  isPaid: boolean;
-  pipelineTitle: string;
-  stageTitle: string;
-  person: DidarPartyCard | null;
-  company: DidarPartyCard | null;
-  owner: DidarExpertCard | null;
-  creator: DidarPartyCard | null;
-  items: DidarDealItemView[];
-  groups: Array<{ label: string; fields: DidarDetailField[] }>;
-};
-
 function partyCard(value: unknown, role: string): DidarPartyCard | null {
   const record = asObject(value);
   if (!record) {
@@ -981,7 +889,7 @@ function expertCard(value: unknown): DidarExpertCard | null {
   if (!record) {
     return null;
   }
-  const profile = didarProfile(record);
+  const profile = DidarProfile(record);
   if (profile.name === "بدون نام" && !profile.email && !profile.mobile && !profile.phone && !profile.username) {
     return null;
   }
@@ -999,7 +907,7 @@ function expertCard(value: unknown): DidarExpertCard | null {
     companyName: profile.companyName,
     statusLabel: profile.statusLabel,
     statusActive: profile.statusActive,
-    hasPicture: isDidarTrue(record.HasPicture) && Boolean(didarUserPicPath(record.PictureUrl)),
+    hasPicture: IsDidarTrue(record.HasPicture) && Boolean(DidarUserPicPath(record.PictureUrl)),
   };
 }
 
@@ -1052,7 +960,7 @@ function groupDealFields(fields: DidarDetailField[]): Array<{ label: string; fie
   return ordered;
 }
 
-export function presentDidarDeal(
+export function PresentDidarDeal(
   deal: Record<string, unknown>,
   extras?: { stageTitle?: string; pipelineTitle?: string }
 ): DidarDealPresentation {
@@ -1069,7 +977,7 @@ export function presentDidarDeal(
     view[key] = value;
   }
 
-  const fields = detailFields(view).filter((field) => field.value && field.value !== "—");
+  const fields = DetailFields(view).filter((field) => field.value && field.value !== "—");
   const price = Number(deal.FinalAdjustmentPrice ?? deal.Price) || 0;
 
   return {
@@ -1078,8 +986,8 @@ export function presentDidarDeal(
     description: String(deal.Description || "").trim(),
     price,
     estimatedPrice: Number(deal.EstimatedPrice) || 0,
-    probability: formatDidarValue("Probability", deal.Probability),
-    isPaid: isDidarTrue(deal.IsPaid),
+    probability: FormatDidarValue("Probability", deal.Probability),
+    isPaid: IsDidarTrue(deal.IsPaid),
     pipelineTitle: String(extras?.pipelineTitle || "").trim(),
     stageTitle: String(extras?.stageTitle || "").trim(),
     person,

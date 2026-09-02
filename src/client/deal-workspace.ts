@@ -56,7 +56,8 @@ function itemsPayload(items: CartItem[]): Array<{ id: string; quantity: number }
   return items.map((item) => ({ id: item.id, quantity: item.quantity }));
 }
 
-export function wireDealWorkspace(): void {
+/** Binds expert deal workspace order editor and document issue actions. */
+export function WireDealWorkspace(): void {
   const root = document.querySelector<HTMLElement>("[data-deal-page]");
   if (!root) {
     return;

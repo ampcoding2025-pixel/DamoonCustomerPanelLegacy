@@ -4,25 +4,25 @@ import { DidarCompany } from "../models/didar-company";
 import { DidarInvoice } from "../models/didar-invoice";
 import { PurchaseRequest } from "../models/purchase-request";
 import {
-  getDidarDeal,
-  getDidarDealLive,
-  getDidarPipelines,
-  isUsableDidarId,
-  updateDidarDeal,
-  saveDidarAccountingInvoice,
-  DIDAR_EMPTY_GUID,
+  GetDidarDeal,
+  GetDidarDealLive,
+  GetDidarPipelines,
+  IsUsableDidarId,
+  UpdateDidarDeal,
+  SaveDidarAccountingInvoice,
+  DidarEmptyGuid,
 } from "./didar";
-import { listDidarDealDocuments, type DidarDocumentKind, type DidarInvoiceView } from "./didar-invoice";
-import { hydrateDidarRecord } from "./didar-resolve";
+import { ListDidarDealDocuments, type DidarDocumentKind, type DidarInvoiceView } from "./didar-invoice";
+import { HydrateDidarRecord } from "./didar-resolve";
 import {
-  ownerIdFromRecord,
-  presentDidarDeal,
-  toDidarView,
+  OwnerIdFromRecord,
+  PresentDidarDeal,
+  ToDidarView,
   type DidarDealPresentation,
 } from "./didar-view";
 import { HttpError } from "./http-error";
-import { invalidateDidarCustomerCache } from "./cache";
-import { catalogFromProduct, parsePurchaseItems, DIDAR_PRODUCT_FILTER } from "./purchase-request";
+import { InvalidateDidarCustomerCache } from "./cache";
+import { CatalogFromProduct, ParsePurchaseItems, DIDAR_PRODUCT_FILTER } from "./purchase-request";
 import { DidarProduct } from "../models/didar-product";
 import type { DidarRecord } from "../models/didar-user";
 
@@ -51,7 +51,7 @@ function textOf(row: Record<string, unknown>, ...keys: string[]): string {
   return "";
 }
 
-export function dealFields(deal: Record<string, unknown>): Record<string, unknown> {
+export function DealFields(deal: Record<string, unknown>): Record<string, unknown> {
   const nested = deal.Deal;
   return nested && typeof nested === "object" && !Array.isArray(nested)
     ? (nested as Record<string, unknown>)
@@ -59,16 +59,16 @@ export function dealFields(deal: Record<string, unknown>): Record<string, unknow
 }
 
 async function pipelineTitle(pipelineId: string): Promise<string> {
-  const id = isUsableDidarId(pipelineId);
+  const id = IsUsableDidarId(pipelineId);
   if (!id) {
     return "";
   }
-  const pipelines = await getDidarPipelines().catch(() => []);
+  const pipelines = await GetDidarPipelines().catch(() => []);
   return pipelines.find((item) => item.id.toLowerCase() === id.toLowerCase())?.title || "";
 }
 
-export async function loadDealWorkspace(dealId: string, options: { live?: boolean } = {}): Promise<DealWorkspace | null> {
-  const id = isUsableDidarId(dealId);
+export async function LoadDealWorkspace(dealId: string, options: { live?: boolean } = {}): Promise<DealWorkspace | null> {
+  const id = IsUsableDidarId(dealId);
   if (!id) {
     return null;
   }
@@ -80,21 +80,21 @@ export async function loadDealWorkspace(dealId: string, options: { live?: boolea
     .lean();
 
   try {
-    const deal = live ? await getDidarDealLive(id) : await getDidarDeal(id);
+    const deal = live ? await GetDidarDealLive(id) : await GetDidarDeal(id);
     if (!deal) {
       return null;
     }
-    const fields = dealFields(deal);
+    const fields = DealFields(deal);
     const [pipelineTitleText, invoices] = await Promise.all([
       pipelineTitle(String(fields.PipelineId ?? "")),
-      listDidarDealDocuments(id, fields),
+      ListDidarDealDocuments(id, fields),
     ]);
     liveMeta.code = String(fields.Code ?? "").trim();
     liveMeta.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;
     liveMeta.lastUpdate = String(fields.LastUpdateTime ?? fields.LastUpdate ?? "");
 
-    const hydrated = await hydrateDidarRecord(fields);
-    const ownerId = ownerIdFromRecord(hydrated);
+    const hydrated = await HydrateDidarRecord(fields);
+    const ownerId = OwnerIdFromRecord(hydrated);
     if (ownerId) {
       const ownerDoc = await DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean();
       if (ownerDoc) {
@@ -102,7 +102,7 @@ export async function loadDealWorkspace(dealId: string, options: { live?: boolea
           hydrated.Owner && typeof hydrated.Owner === "object" && !Array.isArray(hydrated.Owner)
             ? (hydrated.Owner as Record<string, unknown>)
             : {};
-        hydrated.Owner = { ...current, ...toDidarView(ownerDoc) };
+        hydrated.Owner = { ...current, ...ToDidarView(ownerDoc) };
       }
     }
 
@@ -113,7 +113,7 @@ export async function loadDealWorkspace(dealId: string, options: { live?: boolea
       attachments: Array.isArray((request as { attachments?: unknown } | null)?.attachments)
         ? ((request as { attachments: DealWorkspace["attachments"] }).attachments || [])
         : [],
-      didar: presentDidarDeal(hydrated, {
+      didar: PresentDidarDeal(hydrated, {
         stageTitle: String(fields.PipelineStageTitle ?? fields.StageTitle ?? "").trim(),
         pipelineTitle: pipelineTitleText,
       }),
@@ -136,12 +136,12 @@ export async function loadDealWorkspace(dealId: string, options: { live?: boolea
 }
 
 async function resolveLineItems(rawItems: unknown) {
-  const wanted = parsePurchaseItems(rawItems);
+  const wanted = ParsePurchaseItems(rawItems);
   const products = await DidarProduct.find({
     Id: { $in: wanted.map((item) => item.id) },
     ...DIDAR_PRODUCT_FILTER,
   }).lean();
-  const byId = new Map(products.map((item) => [String((item as DidarRecord).Id), catalogFromProduct(item)]));
+  const byId = new Map(products.map((item) => [String((item as DidarRecord).Id), CatalogFromProduct(item)]));
   return wanted.map((item) => {
     const product = byId.get(item.id);
     if (!product) {
@@ -160,7 +160,7 @@ async function resolveLineItems(rawItems: unknown) {
 
 function toDealItems(items: Array<{ productId: string; title: string; code: string; unit: string; unitPrice: number; quantity: number }>) {
   return items
-    .filter((item) => isUsableDidarId(item.productId))
+    .filter((item) => IsUsableDidarId(item.productId))
     .map((item) => ({
       ProductId: item.productId,
       ProductCode: item.code || "",
@@ -172,23 +172,23 @@ function toDealItems(items: Array<{ productId: string; title: string; code: stri
     }));
 }
 
-export async function updateDealOrder(dealId: string, rawItems: unknown): Promise<{ id: string }> {
-  const id = isUsableDidarId(dealId);
+export async function UpdateDealOrder(dealId: string, rawItems: unknown): Promise<{ id: string }> {
+  const id = IsUsableDidarId(dealId);
   if (!id) {
     throw new HttpError("شناسه معامله نامعتبر است.", 400);
   }
 
   const items = await resolveLineItems(rawItems);
   const price = items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.quantity, 0);
-  const saved = await updateDidarDeal(id, { Price: String(price || 0) }, toDealItems(items));
+  const saved = await UpdateDidarDeal(id, { Price: String(price || 0) }, toDealItems(items));
   await PurchaseRequest.updateOne(
     { didarDealId: new RegExp(`^${id}$`, "i") },
     { $set: { items } }
   ).catch(() => undefined);
 
-  const deal = await getDidarDeal(id).catch(() => null);
-  const fields = deal ? dealFields(deal) : {};
-  await invalidateDidarCustomerCache(String(fields.PersonId || fields.ContactId || ""), id);
+  const deal = await GetDidarDeal(id).catch(() => null);
+  const fields = deal ? DealFields(deal) : {};
+  await InvalidateDidarCustomerCache(String(fields.PersonId || fields.ContactId || ""), id);
   return saved;
 }
 
@@ -217,13 +217,13 @@ function buyerInfo(person: Record<string, unknown>, company: Record<string, unkn
 }
 
 async function accountingDefaults(deal: Record<string, unknown>) {
-  const bizDomainId = isUsableDidarId(deal.BizDomainId);
+  const bizDomainId = IsUsableDidarId(deal.BizDomainId);
   const sample = await DidarInvoice.findOne(bizDomainId ? { BizDomainId: bizDomainId } : {})
     .select("BizDomainId BizdomainProviderId CurrencyId CurrencyCode SellerInfo")
     .lean();
   const row = asRecord(sample);
   return {
-    BizDomainId: bizDomainId || isUsableDidarId(row.BizDomainId) || "",
+    BizDomainId: bizDomainId || IsUsableDidarId(row.BizDomainId) || "",
     BizdomainProviderId: Number(deal.BizdomainProviderId ?? row.BizdomainProviderId) || undefined,
     CurrencyId: Number(deal.CurrencyId ?? row.CurrencyId) || 101180,
     CurrencyCode: textOf(deal, "CurrencyCode") || textOf(row, "CurrencyCode") || "IRR",
@@ -231,34 +231,34 @@ async function accountingDefaults(deal: Record<string, unknown>) {
   };
 }
 
-export async function issueDealDocument(
+export async function IssueDealDocument(
   dealId: string,
   kind: DidarDocumentKind,
   actor: unknown,
   options: { expireDays?: number; note?: string; items?: unknown } = {}
 ): Promise<{ id: string; kind: DidarDocumentKind }> {
-  const id = isUsableDidarId(dealId);
+  const id = IsUsableDidarId(dealId);
   if (!id) {
     throw new HttpError("شناسه معامله نامعتبر است.", 400);
   }
 
-  const deal = await getDidarDeal(id);
+  const deal = await GetDidarDeal(id);
   if (!deal) {
     throw new HttpError("معامله در دیدار پیدا نشد.", 404);
   }
-  const fields = dealFields(deal);
+  const fields = DealFields(deal);
   const actorRow = asRecord(actor);
   const creatorId =
-    isUsableDidarId(actorRow.UserId) ||
-    isUsableDidarId(actorRow.Id) ||
-    isUsableDidarId(fields.OwnerId) ||
-    isUsableDidarId(fields.CreatorId);
+    IsUsableDidarId(actorRow.UserId) ||
+    IsUsableDidarId(actorRow.Id) ||
+    IsUsableDidarId(fields.OwnerId) ||
+    IsUsableDidarId(fields.CreatorId);
   if (!creatorId) {
     throw new HttpError("مسئول صدور سند در دیدار پیدا نشد.", 400);
   }
 
-  const personId = isUsableDidarId(fields.PersonId ?? fields.ContactId);
-  const companyId = isUsableDidarId(fields.CompanyId);
+  const personId = IsUsableDidarId(fields.PersonId ?? fields.ContactId);
+  const companyId = IsUsableDidarId(fields.CompanyId);
   const [person, company, defaults] = await Promise.all([
     personId ? DidarCustomer.findOne({ Id: personId }).lean() : null,
     companyId ? DidarCompany.findOne({ Id: companyId }).lean() : null,
@@ -271,7 +271,7 @@ export async function issueDealDocument(
         .map((row) => {
           const item = asRecord(row);
           const product = asRecord(item.Product);
-          const productId = isUsableDidarId(item.ProductId) || isUsableDidarId(product.Id);
+          const productId = IsUsableDidarId(item.ProductId) || IsUsableDidarId(product.Id);
           const quantity = Math.floor(Number(item.Quantity) || 0);
           if (!productId || quantity < 1) {
             return null;
@@ -328,12 +328,12 @@ export async function issueDealDocument(
     payload.SellerInfo = defaults.SellerInfo;
   }
 
-  const saved = await saveDidarAccountingInvoice(payload);
-  await invalidateDidarCustomerCache(personId, id);
+  const saved = await SaveDidarAccountingInvoice(payload);
+  await InvalidateDidarCustomerCache(personId, id);
   return { id: saved.id, kind };
 }
 
-export function documentKindFrom(value: unknown): DidarDocumentKind {
+export function DocumentKindFrom(value: unknown): DidarDocumentKind {
   const text = String(value || "").trim().toLowerCase();
   if (text === "invoice" || text === "فاکتور") {
     return "invoice";

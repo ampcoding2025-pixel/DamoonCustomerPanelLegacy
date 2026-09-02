@@ -4,8 +4,8 @@ import { DidarCustomer } from "../models/didar-customer";
 import type { DidarRecord } from "../models/didar-user";
 import type { SessionUser } from "../types/user";
 import { CUSTOMER_ROLE } from "../types/user";
-import { hashPassword, comparePassword, normalizeMobile, toEnglishDigits } from "./password";
-import { isDidarTrue, type CustomerPanelAccess } from "./didar-view";
+import { HashPassword, ComparePassword, NormalizeMobile, ToEnglishDigits } from "./password";
+import { IsDidarTrue, type CustomerPanelAccess } from "./didar-view";
 
 export const CUSTOMER_LOCAL_KEYS = [
   "username",
@@ -53,13 +53,13 @@ function panelAccessFrom(record: Record<string, unknown>, loginId: string, passw
   return {
     username: loginId,
     password,
-    CanAccessToPanel: canAccess ?? isDidarTrue(record.CanAccessToPanel),
+    CanAccessToPanel: canAccess ?? IsDidarTrue(record.CanAccessToPanel),
     idPrefix: customerIdPrefix(stringField(record, "Id")),
     mobile: stringField(profileMap(record), "mobile") || stringField(record, "MobilePhone"),
   };
 }
 
-export function customerAccessFromRecord(doc: unknown): CustomerPanelAccess | null {
+export function CustomerAccessFromRecord(doc: unknown): CustomerPanelAccess | null {
   const record = asRecord(doc);
   const loginId = stringField(record, "username") || customerLoginEmail(record);
   const password = stringField(record, "password");
@@ -82,7 +82,7 @@ export type CustomerAccountForm = {
   displayName: string;
 };
 
-export function resolvedCustomerAccount(doc: unknown): CustomerAccountForm {
+export function ResolvedCustomerAccount(doc: unknown): CustomerAccountForm {
   const record = asRecord(doc);
   const profile = profileMap(record);
   const firstName = stringField(profile, "firstName") || stringField(record, "FirstName");
@@ -107,9 +107,9 @@ export function resolvedCustomerAccount(doc: unknown): CustomerAccountForm {
   };
 }
 
-export function serializeCustomer(doc: unknown): SessionUser {
+export function SerializeCustomer(doc: unknown): SessionUser {
   const record = asRecord(doc);
-  const account = resolvedCustomerAccount(record);
+  const account = ResolvedCustomerAccount(record);
 
   return {
     id: String(record._id || ""),
@@ -121,20 +121,20 @@ export function serializeCustomer(doc: unknown): SessionUser {
   };
 }
 
-export async function customerHasPanelAccess(id: string): Promise<boolean> {
+export async function CustomerHasPanelAccess(id: string): Promise<boolean> {
   if (!id) {
     return false;
   }
 
   try {
     const record = await DidarCustomer.findById(id).select({ CanAccessToPanel: 1 }).lean();
-    return Boolean(record) && isDidarTrue((record as Record<string, unknown>).CanAccessToPanel);
+    return Boolean(record) && IsDidarTrue((record as Record<string, unknown>).CanAccessToPanel);
   } catch {
     return false;
   }
 }
 
-export async function updateCustomerAccount(id: string, profile: Omit<CustomerAccountForm, "username" | "displayName">): Promise<CustomerAccountForm | null> {
+export async function UpdateCustomerAccount(id: string, profile: Omit<CustomerAccountForm, "username" | "displayName">): Promise<CustomerAccountForm | null> {
   const record = await DidarCustomer.findById(id).lean();
   if (!record) {
     return null;
@@ -169,22 +169,22 @@ export async function updateCustomerAccount(id: string, profile: Omit<CustomerAc
     }
   );
   const next = await DidarCustomer.findById(id).lean();
-  return next ? resolvedCustomerAccount(next) : null;
+  return next ? ResolvedCustomerAccount(next) : null;
 }
 
-export async function updateCustomerPassword(id: string, currentPassword: string, newPassword: string): Promise<boolean> {
+export async function UpdateCustomerPassword(id: string, currentPassword: string, newPassword: string): Promise<boolean> {
   const record = await DidarCustomer.findById(id).lean();
   if (!record) {
     return false;
   }
 
   const current = asRecord(record);
-  const matches = await verifyCustomerPassword(current, currentPassword);
+  const matches = await VerifyCustomerPassword(current, currentPassword);
   if (!matches) {
     return false;
   }
 
-  const passwordHash = await hashPassword(newPassword);
+  const passwordHash = await HashPassword(newPassword);
   await DidarCustomer.updateOne({ _id: id }, { $set: { password: newPassword, passwordHash } });
   return true;
 }
@@ -215,7 +215,7 @@ function usernameBase(record: Record<string, unknown>): string {
     return email;
   }
 
-  const digits = normalizeMobile(record.MobilePhone).replace(/\D/g, "");
+  const digits = NormalizeMobile(record.MobilePhone).replace(/\D/g, "");
   const mobile = digits.length >= 10 ? digits.slice(-10) : digits;
   if (mobile) {
     return clipLoginId(`c${mobile}`);
@@ -292,7 +292,7 @@ async function writeCustomerCredentials(record: Record<string, unknown>): Promis
       const keepPassword = stringField(record, "password");
       const keepHash = stringField(record, "passwordHash");
       const password = keepPassword && keepHash ? keepPassword : keepPassword || randomPassword();
-      const passwordHash = keepPassword && keepHash && keepPassword === password ? keepHash : await hashPassword(password);
+      const passwordHash = keepPassword && keepHash && keepPassword === password ? keepHash : await HashPassword(password);
       const patch: Record<string, unknown> = { username, password, passwordHash };
 
       if (record.CanAccessToPanel == null) {
@@ -301,7 +301,7 @@ async function writeCustomerCredentials(record: Record<string, unknown>): Promis
 
       await DidarCustomer.updateOne({ Id: id }, { $set: patch });
 
-      return panelAccessFrom({ ...record, ...patch }, username, password, isDidarTrue(patch.CanAccessToPanel ?? record.CanAccessToPanel));
+      return panelAccessFrom({ ...record, ...patch }, username, password, IsDidarTrue(patch.CanAccessToPanel ?? record.CanAccessToPanel));
     } catch (err) {
       lastError = err;
       const code = err && typeof err === "object" && "code" in err ? Number((err as { code?: unknown }).code) : 0;
@@ -314,13 +314,13 @@ async function writeCustomerCredentials(record: Record<string, unknown>): Promis
   throw lastError instanceof Error ? lastError : new Error("ایمیل ورود مشتری ذخیره نشد.");
 }
 
-export async function ensureCustomerAccess(doc: unknown): Promise<CustomerPanelAccess> {
+export async function EnsureCustomerAccess(doc: unknown): Promise<CustomerPanelAccess> {
   const record = asRecord(doc);
   const email = customerLoginEmail(record);
   const currentLogin = stringField(record, "username").toLowerCase();
   const shouldUseEmail = Boolean(email) && currentLogin !== email;
 
-  const current = customerAccessFromRecord(record);
+  const current = CustomerAccessFromRecord(record);
   if (current && stringField(record, "passwordHash") && !needsCredentials(record) && !shouldUseEmail) {
     return current;
   }
@@ -328,12 +328,12 @@ export async function ensureCustomerAccess(doc: unknown): Promise<CustomerPanelA
   return writeCustomerCredentials(record);
 }
 
-export async function ensureCustomerAccessByDidarId(id: string): Promise<CustomerPanelAccess | null> {
+export async function EnsureCustomerAccessByDidarId(id: string): Promise<CustomerPanelAccess | null> {
   const record = await DidarCustomer.findOne({ Id: id }).lean();
   if (!record) {
     return null;
   }
-  return ensureCustomerAccess(record);
+  return EnsureCustomerAccess(record);
 }
 
 async function mapPool<T>(items: T[], size: number, worker: (item: T) => Promise<void>): Promise<void> {
@@ -353,7 +353,7 @@ async function mapPool<T>(items: T[], size: number, worker: (item: T) => Promise
   await Promise.all(Array.from({ length: Math.min(size, items.length) }, () => run()));
 }
 
-export async function ensureCustomerCredentialsForIds(ids: string[]): Promise<number> {
+export async function EnsureCustomerCredentialsForIds(ids: string[]): Promise<number> {
   const uniqueIds = [...new Set(ids.map((id) => String(id || "").trim()).filter(Boolean))];
   if (!uniqueIds.length) {
     return 0;
@@ -382,7 +382,7 @@ export async function ensureCustomerCredentialsForIds(ids: string[]): Promise<nu
   return count;
 }
 
-export async function ensureMissingCustomerCredentials(): Promise<number> {
+export async function EnsureMissingCustomerCredentials(): Promise<number> {
   const missing = await DidarCustomer.find({
     $or: [
       { username: { $exists: false } },
@@ -399,21 +399,21 @@ export async function ensureMissingCustomerCredentials(): Promise<number> {
     .select({ Id: 1 })
     .lean();
 
-  return ensureCustomerCredentialsForIds(missing.map((item) => String((item as DidarRecord).Id || "")));
+  return EnsureCustomerCredentialsForIds(missing.map((item) => String((item as DidarRecord).Id || "")));
 }
 
-export async function setCustomerPanelAccess(id: string, enabled: boolean): Promise<CustomerPanelAccess | null> {
+export async function SetCustomerPanelAccess(id: string, enabled: boolean): Promise<CustomerPanelAccess | null> {
   const record = await DidarCustomer.findOne({ Id: id }).lean();
   if (!record) {
     return null;
   }
 
-  const access = await ensureCustomerAccess(record);
+  const access = await EnsureCustomerAccess(record);
   await DidarCustomer.updateOne({ Id: id }, { $set: { CanAccessToPanel: enabled } });
   return { ...access, CanAccessToPanel: enabled };
 }
 
-export async function resetCustomerPassword(id: string): Promise<CustomerPanelAccess | null> {
+export async function ResetCustomerPassword(id: string): Promise<CustomerPanelAccess | null> {
   const record = await DidarCustomer.findOne({ Id: id }).lean();
   if (!record) {
     return null;
@@ -422,13 +422,13 @@ export async function resetCustomerPassword(id: string): Promise<CustomerPanelAc
   const current = asRecord(record);
   const username = stringField(current, "username") || (await uniqueUsername(current));
   const password = randomPassword();
-  const passwordHash = await hashPassword(password);
+  const passwordHash = await HashPassword(password);
   await DidarCustomer.updateOne({ Id: id }, { $set: { username, password, passwordHash } });
 
   return panelAccessFrom({ ...current, username }, username, password);
 }
 
-export async function findCustomerByUsername(username: string): Promise<Record<string, unknown> | null> {
+export async function FindCustomerByUsername(username: string): Promise<Record<string, unknown> | null> {
   const record = await DidarCustomer.findOne({ username }).lean();
   return record ? asRecord(record) : null;
 }
@@ -513,8 +513,8 @@ function pushUniqueCustomer(list: Record<string, unknown>[], record: Record<stri
   list.push(record);
 }
 
-export async function findCustomersForLogin(raw: string): Promise<Record<string, unknown>[]> {
-  const identifier = toEnglishDigits(raw).trim();
+export async function FindCustomersForLogin(raw: string): Promise<Record<string, unknown>[]> {
+  const identifier = ToEnglishDigits(raw).trim();
   if (!identifier) {
     return [];
   }
@@ -562,21 +562,21 @@ export async function findCustomersForLogin(raw: string): Promise<Record<string,
   return matches;
 }
 
-export async function findCustomerForLogin(raw: string): Promise<Record<string, unknown> | null> {
-  const matches = await findCustomersForLogin(raw);
+export async function FindCustomerForLogin(raw: string): Promise<Record<string, unknown> | null> {
+  const matches = await FindCustomersForLogin(raw);
   return matches.length === 1 ? matches[0] : null;
 }
 
-export async function verifyCustomerPassword(record: Record<string, unknown>, password: string): Promise<boolean> {
+export async function VerifyCustomerPassword(record: Record<string, unknown>, password: string): Promise<boolean> {
   const hash = stringField(record, "passwordHash");
   if (hash) {
-    return comparePassword(password, hash);
+    return ComparePassword(password, hash);
   }
 
   const stored = stringField(record, "password");
   return Boolean(stored) && stored === password;
 }
 
-export async function markCustomerLogin(id: string): Promise<void> {
+export async function MarkCustomerLogin(id: string): Promise<void> {
   await DidarCustomer.updateOne({ Id: id }, { $set: { lastPanelLogin: new Date() } });
 }

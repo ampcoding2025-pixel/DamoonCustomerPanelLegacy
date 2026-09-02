@@ -1,4 +1,4 @@
-import { cacheRemember } from "./cache";
+import { CacheRemember } from "./cache";
 
 const NEWS_API = "https://www.damoon-co.com/wp-json/wp/v2/posts";
 const PER_PAGE = 8;
@@ -177,7 +177,7 @@ async function loadNewsPage(page: number): Promise<NewsPage> {
   };
 }
 
-export async function fetchNewsPage(requestedPage = 1): Promise<NewsPage> {
+export async function FetchNewsPage(requestedPage = 1): Promise<NewsPage> {
   const page = Math.max(1, Math.floor(Number(requestedPage) || 1));
-  return cacheRemember(`news:page:${page}`, () => loadNewsPage(page));
+  return CacheRemember(`news:page:${page}`, () => loadNewsPage(page));
 }

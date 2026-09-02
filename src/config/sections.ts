@@ -1,1 +1,1 @@
-export { sectionsFor } from "./nav";
+export { SectionsFor } from "./nav";

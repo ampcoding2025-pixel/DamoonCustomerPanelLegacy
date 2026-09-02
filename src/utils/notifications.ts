@@ -9,7 +9,7 @@ import {
 } from "../models/notification";
 import { ROLES } from "../models/member";
 import { CUSTOMER_ROLE, EXPERT_ROLE, type Role, type SessionUser } from "../types/user";
-import { emitNotification } from "./notify-bus";
+import { EmitNotification } from "./notify-bus";
 
 const LIST_LIMIT = 80;
 
@@ -32,11 +32,11 @@ export const AUDIENCE_LABELS: Record<NotificationAudience, string> = {
   experts: "کارشناسان",
 };
 
-export function isNotificationAudience(value: unknown): value is NotificationAudience {
+export function IsNotificationAudience(value: unknown): value is NotificationAudience {
   return NOTIFICATION_AUDIENCES.includes(String(value) as NotificationAudience);
 }
 
-export function roleCanSee(role: Role, audience: NotificationAudience): boolean {
+export function RoleCanSee(role: Role, audience: NotificationAudience): boolean {
   if (role === ROLES.DEVELOPER) {
     return true;
   }
@@ -105,14 +105,14 @@ async function readIdSet(userId: string, notificationIds: string[]): Promise<Set
   return new Set(rows.map((row) => String(row.notificationId)));
 }
 
-export async function listNotifications(user: SessionUser): Promise<PublicNotification[]> {
+export async function ListNotifications(user: SessionUser): Promise<PublicNotification[]> {
   const rows = await Notification.find(audienceFilter(user.role)).sort({ createdAt: -1 }).limit(LIST_LIMIT).lean();
   const ids = rows.map((row) => String(row._id));
   const reads = await readIdSet(user.id, ids);
   return rows.map((row) => toPublic(row, reads));
 }
 
-export async function unreadNotificationCount(user: SessionUser): Promise<number> {
+export async function UnreadNotificationCount(user: SessionUser): Promise<number> {
   const visible = await Notification.find(audienceFilter(user.role)).select("_id").lean();
   if (!visible.length) {
     return 0;
@@ -123,7 +123,7 @@ export async function unreadNotificationCount(user: SessionUser): Promise<number
   return Math.max(0, ids.length - readCount);
 }
 
-export async function createNotification(input: {
+export async function CreateNotification(input: {
   title: string;
   body: string;
   audience: NotificationAudience;
@@ -153,17 +153,17 @@ export async function createNotification(input: {
 
   const payload = toPublic(doc, new Set());
   payload.read = false;
-  emitNotification(payload);
+  EmitNotification(payload);
   return payload;
 }
 
-export async function markNotificationRead(user: SessionUser, notificationId: string): Promise<PublicNotification | null> {
+export async function MarkNotificationRead(user: SessionUser, notificationId: string): Promise<PublicNotification | null> {
   if (!mongoose.Types.ObjectId.isValid(notificationId)) {
     throw new HttpError("اعلان پیدا نشد.", 404);
   }
 
   const doc = await Notification.findById(notificationId).lean();
-  if (!doc || !roleCanSee(user.role, doc.audience as NotificationAudience)) {
+  if (!doc || !RoleCanSee(user.role, doc.audience as NotificationAudience)) {
     throw new HttpError("اعلان پیدا نشد.", 404);
   }
 
@@ -176,7 +176,7 @@ export async function markNotificationRead(user: SessionUser, notificationId: st
   return toPublic(doc, new Set([notificationId]));
 }
 
-export async function markAllNotificationsRead(user: SessionUser): Promise<number> {
+export async function MarkAllNotificationsRead(user: SessionUser): Promise<number> {
   const rows = await Notification.find(audienceFilter(user.role)).select("_id").lean();
   if (!rows.length) {
     return 0;

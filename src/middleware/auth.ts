@@ -1,11 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
-import { isDeveloper } from "../models/member";
-import { initials, navGroupsFor, railItemsFor, homePathFor } from "../config/nav";
+import { IsDeveloper } from "../models/member";
+import { Initials, NavGroupsFor, RailItemsFor, HomePathFor } from "../config/nav";
 import config from "../config";
-import { getPublicSettings, getBaleBotToken } from "../utils/settings";
+import { GetPublicSettings, GetBaleBotToken } from "../utils/settings";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
-import { customerHasPanelAccess } from "../utils/customer-access";
-import { expertHasPanelAccess } from "../utils/expert-access";
+import { CustomerHasPanelAccess } from "../utils/customer-access";
+import { ExpertHasPanelAccess } from "../utils/expert-access";
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/captcha", "/logout"]);
 
@@ -45,11 +45,13 @@ function rejectDisabledExpert(req: Request, res: Response, next: NextFunction): 
   return false;
 }
 
-export async function exposeUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+/** Populates res.locals with user, nav, and public settings on every request. */
+export async function ExposeUser(req: Request, res: Response, next: NextFunction): Promise<void> {
   const sessionUser = req.session.user;
 
+  // Revoke session when a disabled customer hits a protected route.
   if (sessionUser?.role === CUSTOMER_ROLE) {
-    const allowed = await customerHasPanelAccess(sessionUser.id);
+    const allowed = await CustomerHasPanelAccess(sessionUser.id);
     if (!allowed) {
       dropSessionUser(req);
 
@@ -84,7 +86,7 @@ export async function exposeUser(req: Request, res: Response, next: NextFunction
   }
 
   if (sessionUser?.role === EXPERT_ROLE) {
-    const allowed = await expertHasPanelAccess(sessionUser.id);
+    const allowed = await ExpertHasPanelAccess(sessionUser.id);
     if (!allowed) {
       dropSessionUser(req);
 
@@ -116,30 +118,31 @@ export async function exposeUser(req: Request, res: Response, next: NextFunction
   delete req.session.flash;
 
   res.locals.currentUser = req.session.user || null;
-  res.locals.isDeveloper = isDeveloper(req.session.user);
+  res.locals.isDeveloper = IsDeveloper(req.session.user);
   res.locals.flash = flash;
-  res.locals.homePath = homePathFor(req.session.user);
-  res.locals.userInitials = req.session.user ? initials(req.session.user.fullName) : "";
+  res.locals.homePath = HomePathFor(req.session.user);
+  res.locals.userInitials = req.session.user ? Initials(req.session.user.fullName) : "";
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
 
   try {
-    const [settings, baleToken] = await Promise.all([getPublicSettings(), getBaleBotToken()]);
+    const [settings, baleToken] = await Promise.all([GetPublicSettings(), GetBaleBotToken()]);
     const baleMessengerEnabled = Boolean(baleToken);
     const navOptions = { baleMessengerEnabled };
 
     res.locals.registrationEnabled = settings.registrationEnabled;
     res.locals.baleMessengerEnabled = baleMessengerEnabled;
-    res.locals.navGroups = req.session.user ? navGroupsFor(req.session.user, navOptions) : [];
-    res.locals.railItems = req.session.user ? railItemsFor(req.session.user, navOptions) : [];
+    res.locals.navGroups = req.session.user ? NavGroupsFor(req.session.user, navOptions) : [];
+    res.locals.railItems = req.session.user ? RailItemsFor(req.session.user, navOptions) : [];
     next();
   } catch (err) {
     next(err);
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+/** Redirects unauthenticated users to the login page. */
+export function RequireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     res.redirect("/login");
     return;
@@ -148,13 +151,14 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   next();
 }
 
-export function requireDeveloper(req: Request, res: Response, next: NextFunction): void {
+/** Restricts access to developer accounts only. */
+export function RequireDeveloper(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     res.redirect("/login");
     return;
   }
 
-  if (!isDeveloper(req.session.user)) {
+  if (!IsDeveloper(req.session.user)) {
     res.status(403).render("error", {
       title: "دسترسی غیرمجاز",
       message: "فقط حساب توسعه‌دهنده به این بخش دسترسی دارد.",
@@ -165,7 +169,8 @@ export function requireDeveloper(req: Request, res: Response, next: NextFunction
   next();
 }
 
-export function requireCustomer(req: Request, res: Response, next: NextFunction): void {
+/** Restricts access to customer-role accounts. */
+export function RequireCustomer(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     if (wantsJson(req)) {
       res.status(401).json({ ok: false, message: "وارد حساب شوید." });
@@ -190,7 +195,8 @@ export function requireCustomer(req: Request, res: Response, next: NextFunction)
   next();
 }
 
-export function requireExpert(req: Request, res: Response, next: NextFunction): void {
+/** Restricts access to expert-role accounts when the expert panel is enabled. */
+export function RequireExpert(req: Request, res: Response, next: NextFunction): void {
   if (!config.expertPanelEnabled) {
     if (wantsJson(req)) {
       res.status(403).json({ ok: false, message: "پنل کارشناس فعلاً غیرفعال است." });
@@ -227,7 +233,8 @@ export function requireExpert(req: Request, res: Response, next: NextFunction): 
   next();
 }
 
-export function requireStaff(req: Request, res: Response, next: NextFunction): void {
+/** Allows developer or enabled expert accounts (staff-only routes). */
+export function RequireStaff(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     if (wantsJson(req)) {
       res.status(401).json({ ok: false, message: "وارد حساب شوید." });
@@ -237,7 +244,7 @@ export function requireStaff(req: Request, res: Response, next: NextFunction): v
     return;
   }
 
-  if (isDeveloper(req.session.user)) {
+  if (IsDeveloper(req.session.user)) {
     next();
     return;
   }
@@ -269,11 +276,12 @@ export function requireStaff(req: Request, res: Response, next: NextFunction): v
   });
 }
 
-export function redirectIfAuthenticated(req: Request, res: Response, next: NextFunction): void {
+/** Sends authenticated users away from login/register pages to their home. */
+export function RedirectIfAuthenticated(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     next();
     return;
   }
 
-  res.redirect(homePathFor(req.session.user));
+  res.redirect(HomePathFor(req.session.user));
 }

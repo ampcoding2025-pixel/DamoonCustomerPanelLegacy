@@ -1,6 +1,6 @@
 import type { MemberModel, MemberDocument } from "../models/member";
 
-export function greeting(date = new Date()): string {
+export function Greeting(date = new Date()): string {
   const hour = date.getHours();
 
   if (hour < 12) {
@@ -18,18 +18,18 @@ export function greeting(date = new Date()): string {
   return "شب بخیر";
 }
 
-export function faNumber(value: unknown): string {
+export function FaNumber(value: unknown): string {
   return Number(value || 0).toLocaleString("fa-IR");
 }
 
-export function customerPanelStats() {
+export function CustomerPanelStats() {
   return {
-    greeting: greeting(),
+    Greeting: Greeting(),
     cards: [{ id: "access", label: "وضعیت پنل", value: "فعال", hint: "ورود مجاز", tone: "brand", icon: "spark" }],
   };
 }
 
-export async function panelStats(Member: MemberModel, member: MemberDocument) {
+export async function PanelStats(Member: MemberModel, member: MemberDocument) {
   const [memberCount, activeCount] = await Promise.all([
     Member.countDocuments(),
     Member.countDocuments({ isActive: true }),
@@ -38,13 +38,13 @@ export async function panelStats(Member: MemberModel, member: MemberDocument) {
   const isDev = member.role === "developer";
 
   return {
-    greeting: greeting(),
+    Greeting: Greeting(),
     memberCount,
     activeCount,
     cards: isDev
       ? [
-          { id: "members", label: "اعضا", value: faNumber(memberCount), hint: "حساب ثبت‌شده", tone: "brand", icon: "users" },
-          { id: "active", label: "حساب فعال", value: faNumber(activeCount), hint: "ورود مجاز", tone: "purple", icon: "spark" },
+          { id: "members", label: "اعضا", value: FaNumber(memberCount), hint: "حساب ثبت‌شده", tone: "brand", icon: "users" },
+          { id: "active", label: "حساب فعال", value: FaNumber(activeCount), hint: "ورود مجاز", tone: "purple", icon: "spark" },
         ]
       : [{ id: "account", label: "حساب", value: "فعال", hint: "ورود مجاز", tone: "brand", icon: "spark" }],
   };

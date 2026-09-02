@@ -1,11 +1,11 @@
 import { Router } from "express";
 import config from "../config";
-import { getMongoStatus } from "../db/mongo";
+import { GetMongoStatus } from "../db/mongo";
 
 const router = Router();
 
 router.get("/health", (_req, res) => {
-  const mongo = getMongoStatus();
+  const mongo = GetMongoStatus();
 
   res.status(mongo.connected ? 200 : 503).json({
     ok: mongo.connected,

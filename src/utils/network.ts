@@ -10,7 +10,8 @@ function isIpv4(value: string): boolean {
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(value);
 }
 
-export function listLanAddresses(): LanAddress[] {
+/** Lists non-internal IPv4 addresses from local network interfaces. */
+export function ListLanAddresses(): LanAddress[] {
   const out: LanAddress[] = [];
   const nets = os.networkInterfaces();
 
@@ -30,11 +31,13 @@ export function listLanAddresses(): LanAddress[] {
   return out;
 }
 
-export function primaryLanAddress(): string {
-  return listLanAddresses()[0]?.address || "";
+/** Returns the first LAN address, or empty string when none exist. */
+export function PrimaryLanAddress(): string {
+  return ListLanAddresses()[0]?.address || "";
 }
 
-export function requestPublicScheme(req: Pick<Request, "protocol" | "get">): "http" | "https" {
+/** Derives the public scheme from X-Forwarded-Proto or the request protocol. */
+export function RequestPublicScheme(req: Pick<Request, "protocol" | "get">): "http" | "https" {
   const forwarded = req.get("x-forwarded-proto");
   if (forwarded) {
     const proto = forwarded.split(",")[0]?.trim().toLowerCase();
@@ -45,7 +48,8 @@ export function requestPublicScheme(req: Pick<Request, "protocol" | "get">): "ht
   return req.protocol === "https" ? "https" : "http";
 }
 
-export function resolvePublicBaseUrl(
+/** Builds the externally reachable base URL from config, request, or LAN fallback. */
+export function ResolvePublicBaseUrl(
   req: Pick<Request, "protocol" | "get"> | undefined,
   publicUrl: string,
   port: number,
@@ -58,10 +62,10 @@ export function resolvePublicBaseUrl(
   if (req) {
     const host = req.get("host");
     if (host) {
-      return `${requestPublicScheme(req)}://${host}`;
+      return `${RequestPublicScheme(req)}://${host}`;
     }
   }
-  const lan = listLanAddresses()[0]?.address;
+  const lan = ListLanAddresses()[0]?.address;
   if (lan) {
     return `${scheme}://${lan}:${port}`;
   }

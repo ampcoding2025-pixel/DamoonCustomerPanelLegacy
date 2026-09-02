@@ -4,17 +4,17 @@ import { DidarCustomer } from "../models/didar-customer";
 import { DidarProduct } from "../models/didar-product";
 import { DidarLookup } from "../models/didar-lookup";
 import {
-  DIDAR_EMPTY_GUID,
-  didarApi,
-  didarList,
-  getDidarDeal,
-  getDidarPipelines,
-  isUsableDidarId,
-  unpackDidarRecord,
-  upsertDidarDocuments,
+  DidarEmptyGuid,
+  DidarApi,
+  DidarList,
+  GetDidarDeal,
+  GetDidarPipelines,
+  IsUsableDidarId,
+  UnpackDidarRecord,
+  UpsertDidarDocuments,
 } from "./didar";
 import { CUSTOMER_LOCAL_KEYS } from "./customer-access";
-import { cacheDay, onCacheFlush } from "./cache";
+import { CacheDay, OnCacheFlush } from "./cache";
 
 const SKIP_ID_KEYS = new Set(["Id", "id", "CurrencyId", "BizDomainId", "KeepInTouchBizdomainId", "VisibilityId", "PermissionId"]);
 const LOCAL_STRIP = new Set(["_id", "__v", "createdAt", "updatedAt", "syncedAt", "password", "passwordHash", "username", "CanAccessToPanel", "lastPanelLogin", "accountProfile"]);
@@ -61,7 +61,7 @@ type ListsCache = {
 };
 
 let listsCache: ListsCache | null = null;
-onCacheFlush(() => {
+OnCacheFlush(() => {
   listsCache = null;
 });
 
@@ -98,7 +98,7 @@ async function saveLookups(kind: string, rows: Record<string, unknown>[]): Promi
   const now = new Date();
   const docs = rows
     .map((row) => {
-      const id = isUsableDidarId(row.Id ?? row.id ?? row.UserId);
+      const id = IsUsableDidarId(row.Id ?? row.id ?? row.UserId);
       if (!id) {
         return null;
       }
@@ -120,19 +120,19 @@ async function saveLookups(kind: string, rows: Record<string, unknown>[]): Promi
 }
 
 async function ensureLists(): Promise<Record<string, Map<string, Record<string, unknown>>>> {
-  const today = cacheDay();
+  const today = CacheDay();
   if (listsCache && listsCache.day === today) {
     return listsCache.maps;
   }
 
   const [pipelines, lostReasons, sources, labels, categories, activityTypes, segments] = await Promise.all([
-    getDidarPipelines().catch(() => []),
-    didarList("Deal/GetLostReasons").catch(() => []),
-    didarList("Source/GetList").catch(() => []),
-    didarList("Label/GetDealLabels", "GET").catch(() => []),
-    didarList("product/categories").catch(() => []),
-    didarList("activity/GetActivityType").catch(() => []),
-    didarList("Segment/GetList").catch(() => []),
+    GetDidarPipelines().catch(() => []),
+    DidarList("Deal/GetLostReasons").catch(() => []),
+    DidarList("Source/GetList").catch(() => []),
+    DidarList("Label/GetDealLabels", "GET").catch(() => []),
+    DidarList("product/categories").catch(() => []),
+    DidarList("activity/GetActivityType").catch(() => []),
+    DidarList("Segment/GetList").catch(() => []),
   ]);
 
   const stageRows: Record<string, unknown>[] = [];
@@ -183,9 +183,9 @@ async function storeContact(record: Record<string, unknown>): Promise<Record<str
   const type = String(record.Type ?? record._Type ?? "").trim();
   const now = new Date();
   if (/company/i.test(type)) {
-    await upsertDidarDocuments(DidarCompany, [record], now);
+    await UpsertDidarDocuments(DidarCompany, [record], now);
   } else {
-    await upsertDidarDocuments(DidarCustomer, [record], now, { preserveKeys: CUSTOMER_LOCAL_KEYS });
+    await UpsertDidarDocuments(DidarCustomer, [record], now, { preserveKeys: CUSTOMER_LOCAL_KEYS });
   }
   return publicRecord(record);
 }
@@ -200,9 +200,9 @@ async function getContact(id: string): Promise<Record<string, unknown> | null> {
   const paths = ["contact/GetContactDetail", "Contact/GetContactDetail"];
   for (const path of paths) {
     try {
-      const record = unpackDidarRecord(await didarApi(path, "POST", { Id: id }));
-      if (record && isUsableDidarId(record.Id ?? record.id ?? id)) {
-        return storeContact({ ...record, Id: isUsableDidarId(record.Id ?? record.id) || id });
+      const record = UnpackDidarRecord(await DidarApi(path, "POST", { Id: id }));
+      if (record && IsUsableDidarId(record.Id ?? record.id ?? id)) {
+        return storeContact({ ...record, Id: IsUsableDidarId(record.Id ?? record.id) || id });
       }
     } catch {
       /* try next path */
@@ -246,7 +246,7 @@ async function resolveKind(kind: IdKind, id: string, seen: Set<string>): Promise
     case "product":
       return getProduct(id);
     case "deal":
-      return getDidarDeal(id).then((deal) => (deal ? publicRecord(deal) : null));
+      return GetDidarDeal(id).then((deal) => (deal ? publicRecord(deal) : null));
     default:
       return null;
   }
@@ -317,7 +317,7 @@ async function hydrateRecord(record: Record<string, unknown>, depth: number, see
 
   for (const [key, value] of Object.entries(record)) {
     if (Array.isArray(value)) {
-      if (value.every((item) => typeof item === "string" && isUsableDidarId(item))) {
+      if (value.every((item) => typeof item === "string" && IsUsableDidarId(item))) {
         tasks.push(
           (async () => {
             const rows = await Promise.all(value.map((item) => resolveId(key === "LabelIds" ? "LabelId" : key, String(item), record, seen)));
@@ -345,11 +345,11 @@ async function hydrateRecord(record: Record<string, unknown>, depth: number, see
       continue;
     }
 
-    if (SKIP_ID_KEYS.has(key) || !isUsableDidarId(value)) {
+    if (SKIP_ID_KEYS.has(key) || !IsUsableDidarId(value)) {
       continue;
     }
 
-    const id = isUsableDidarId(value);
+    const id = IsUsableDidarId(value);
     tasks.push(
       (async () => {
         const linked = await resolveId(key, id, record, seen);
@@ -365,7 +365,7 @@ async function hydrateRecord(record: Record<string, unknown>, depth: number, see
   return next;
 }
 
-export async function hydrateDidarRecord(doc: unknown): Promise<Record<string, unknown>> {
+export async function HydrateDidarRecord(doc: unknown): Promise<Record<string, unknown>> {
   const record =
     doc && typeof doc === "object" && !Array.isArray(doc) ? { ...(doc as Record<string, unknown>) } : {};
   await ensureLists().catch(() => undefined);

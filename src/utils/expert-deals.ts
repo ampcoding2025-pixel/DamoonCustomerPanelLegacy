@@ -1,9 +1,9 @@
 import { DidarCustomer } from "../models/didar-customer";
 import { DidarCompany } from "../models/didar-company";
 import { PurchaseRequest } from "../models/purchase-request";
-import { isUsableDidarId, searchDidarDealsByOwnerLive } from "./didar";
-import { loadDealWorkspace, type DealWorkspace } from "./deal-workspace";
-import { expertDidarIds } from "./expert-access";
+import { IsUsableDidarId, SearchDidarDealsByOwnerLive } from "./didar";
+import { LoadDealWorkspace, type DealWorkspace } from "./deal-workspace";
+import { ExpertDidarIds } from "./expert-access";
 
 export const EXPERT_DEALS_PER_PAGE = 10;
 
@@ -35,7 +35,7 @@ export type ExpertDealsPage = {
   };
 };
 
-function dealFields(deal: Record<string, unknown>): Record<string, unknown> {
+function DealFields(deal: Record<string, unknown>): Record<string, unknown> {
   const nested = deal.Deal;
   return nested && typeof nested === "object" && !Array.isArray(nested)
     ? (nested as Record<string, unknown>)
@@ -48,7 +48,7 @@ function collectOwnerIds(deal: Record<string, unknown>): string[] {
     : {};
   return [...new Set(
     [deal.OwnerId, deal.OwnerID, owner.Id, owner.UserId, owner.UserID, deal.UserId]
-      .map((value) => isUsableDidarId(value))
+      .map((value) => IsUsableDidarId(value))
       .filter(Boolean)
       .map((value) => value.toLowerCase())
   )];
@@ -63,7 +63,7 @@ function ownsDeal(deal: Record<string, unknown>, ownerIds: string[]): boolean {
   return owners.some((id) => allowed.has(id));
 }
 
-export async function listExpertDeals(
+export async function ListExpertDeals(
   expertDoc: unknown,
   options: { page?: number; perPage?: number } = {}
 ): Promise<ExpertDealsPage> {
@@ -78,17 +78,17 @@ export async function listExpertDeals(
     stats: { total: 0, open: 0, won: 0 },
   };
 
-  const ownerIds = expertDidarIds(expertDoc);
+  const ownerIds = ExpertDidarIds(expertDoc);
   if (!ownerIds.length) {
     return empty;
   }
 
   const found = new Map<string, Record<string, unknown>>();
   for (const ownerId of ownerIds) {
-    const rows = await searchDidarDealsByOwnerLive(ownerId).catch(() => []);
+    const rows = await SearchDidarDealsByOwnerLive(ownerId).catch(() => []);
     for (const row of rows) {
-      const fields = dealFields(row);
-      const id = isUsableDidarId(fields.Id ?? fields.id ?? row.Id ?? row.id);
+      const fields = DealFields(row);
+      const id = IsUsableDidarId(fields.Id ?? fields.id ?? row.Id ?? row.id);
       if (!id) {
         continue;
       }
@@ -99,11 +99,11 @@ export async function listExpertDeals(
   const dealIds = [...found.values()].map((fields) => String(fields.Id || ""));
   const personIds = [...new Set(
     [...found.values()]
-      .map((fields) => isUsableDidarId(fields.PersonId ?? fields.ContactId))
+      .map((fields) => IsUsableDidarId(fields.PersonId ?? fields.ContactId))
       .filter(Boolean)
   )];
   const companyIds = [...new Set(
-    [...found.values()].map((fields) => isUsableDidarId(fields.CompanyId)).filter(Boolean)
+    [...found.values()].map((fields) => IsUsableDidarId(fields.CompanyId)).filter(Boolean)
   )];
 
   const [requests, people, companies] = await Promise.all([
@@ -125,10 +125,10 @@ export async function listExpertDeals(
   for (const [key, fields] of found) {
     const nestedPerson = fields.Person && typeof fields.Person === "object" ? (fields.Person as Record<string, unknown>) : {};
     const nestedCompany = fields.Company && typeof fields.Company === "object" ? (fields.Company as Record<string, unknown>) : {};
-    const person = personById.get(isUsableDidarId(fields.PersonId ?? fields.ContactId).toLowerCase()) || nestedPerson;
-    const company = companyById.get(isUsableDidarId(fields.CompanyId).toLowerCase()) || nestedCompany;
+    const person = personById.get(IsUsableDidarId(fields.PersonId ?? fields.ContactId).toLowerCase()) || nestedPerson;
+    const company = companyById.get(IsUsableDidarId(fields.CompanyId).toLowerCase()) || nestedCompany;
     rows.push({
-      id: isUsableDidarId(fields.Id ?? fields.id) || key,
+      id: IsUsableDidarId(fields.Id ?? fields.id) || key,
       title: String(fields.Title || "معامله").trim() || "معامله",
       code: fields.Code == null ? "" : String(fields.Code),
       status: String(fields.Status ?? fields.DealStatus ?? "Pending"),
@@ -166,13 +166,13 @@ export async function listExpertDeals(
   };
 }
 
-export async function getExpertDeal(dealId: string, expertDoc: unknown): Promise<ExpertDealDetail | null> {
-  const ownerIds = expertDidarIds(expertDoc);
+export async function GetExpertDeal(dealId: string, expertDoc: unknown): Promise<ExpertDealDetail | null> {
+  const ownerIds = ExpertDidarIds(expertDoc);
   if (!ownerIds.length) {
     return null;
   }
 
-  const detail = await loadDealWorkspace(dealId, { live: true });
+  const detail = await LoadDealWorkspace(dealId, { live: true });
   if (!detail || !ownsDeal(detail.raw, ownerIds)) {
     return null;
   }

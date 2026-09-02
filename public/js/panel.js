@@ -101,7 +101,7 @@
     strokeSeries(STAT_SERIES, statMax, 1.75);
     strokeSeries(RATE_SERIES, rateMax, 2.25);
   }
-  function wireLiveMetrics() {
+  function WireLiveMetrics() {
     const root = document.querySelector("[data-live-metrics]");
     const chart = document.querySelector("[data-live-metrics-canvas]");
     const hasStats = Boolean(document.querySelector("[data-live-stat]"));
@@ -233,7 +233,7 @@
     }
     return parts.join(" \xB7 ");
   }
-  function wirePurchaseForm() {
+  function WirePurchaseForm() {
     const pageRoot = document.querySelector("[data-purchase-page]");
     const form = document.querySelector("[data-purchase-form]");
     const hidden = document.querySelector("[data-purchase-items]");
@@ -985,7 +985,7 @@
     });
     render();
   }
-  function wirePurchaseReview() {
+  function WirePurchaseReview() {
     const root = document.querySelector("[data-purchase-review]");
     if (!root) {
       return;
@@ -1131,7 +1131,7 @@
   function itemsPayload(items) {
     return items.map((item) => ({ id: item.id, quantity: item.quantity }));
   }
-  function wireDealWorkspace() {
+  function WireDealWorkspace() {
     const root = document.querySelector("[data-deal-page]");
     if (!root) {
       return;
@@ -1518,7 +1518,7 @@
     function setDrawer(open) {
       document.body.classList.toggle("panel-nav-open", open);
     }
-    function wireNewsFeed() {
+    function WireNewsFeed() {
       const pane = document.querySelector("[data-news-pane]");
       const list = document.querySelector("[data-news-list]");
       const status = document.querySelector("[data-news-status]");
@@ -1623,7 +1623,7 @@
         }
       });
     }
-    function wireNotifications() {
+    function WireNotifications() {
       const badges = Array.from(document.querySelectorAll("[data-unread-badge]"));
       const list = document.querySelector("[data-notify-list]");
       const empty = document.querySelector("[data-notify-empty]");
@@ -1840,7 +1840,7 @@
       });
       connect();
     }
-    function wireDidarSync() {
+    function WireDidarSync() {
       const form = document.querySelector("[data-didar-sync]");
       const button = document.querySelector("[data-didar-sync-button]");
       const panel = document.querySelector("[data-didar-sync-panel]");
@@ -1944,7 +1944,7 @@
         }
       }).catch(() => void 0);
     }
-    function wireBaleMessenger() {
+    function WireBaleMessenger() {
       const pageRoot = document.querySelector("[data-bale-page]");
       if (!pageRoot) {
         return;
@@ -2491,8 +2491,8 @@
         setDrawer(false);
       }
     });
-    wireDidarSync();
-    wireBaleMessenger();
+    WireDidarSync();
+    WireBaleMessenger();
     document.querySelector("[data-panel-search-form]")?.addEventListener("submit", (event) => {
       event.preventDefault();
     });
@@ -2539,11 +2539,11 @@
     document.querySelector("[data-welcome-start]")?.addEventListener("click", () => {
       document.querySelector("[data-welcome-steps]")?.classList.remove("hidden");
     });
-    wirePurchaseForm();
-    wirePurchaseReview();
-    wireDealWorkspace();
-    wireNewsFeed();
-    wireNotifications();
-    wireLiveMetrics();
+    WirePurchaseForm();
+    WirePurchaseReview();
+    WireDealWorkspace();
+    WireNewsFeed();
+    WireNotifications();
+    WireLiveMetrics();
   })();
 })();

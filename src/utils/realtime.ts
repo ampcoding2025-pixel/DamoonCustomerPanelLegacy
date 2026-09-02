@@ -4,9 +4,9 @@ import { WebSocketServer, WebSocket } from "ws";
 import { unsign as unsignCookie } from "cookie-signature";
 import config from "../config";
 import type { SessionUser } from "../types/user";
-import { listNotifications, roleCanSee, unreadNotificationCount, type PublicNotification } from "./notifications";
-import { onNotification } from "./notify-bus";
-import { liveMetricsHistory, startLiveMetrics, type LiveMetricPoint } from "./live-metrics";
+import { ListNotifications, RoleCanSee, UnreadNotificationCount, type PublicNotification } from "./notifications";
+import { OnNotification } from "./notify-bus";
+import { LiveMetricsHistory, StartLiveMetrics, type LiveMetricPoint } from "./live-metrics";
 
 const COOKIE_NAME = "damoon.customer.sid";
 
@@ -96,13 +96,13 @@ function send(ws: WebSocket, payload: Record<string, unknown>): void {
   ws.send(JSON.stringify(payload));
 }
 
-export function pushNotification(notification: PublicNotification): void {
+export function PushNotification(notification: PublicNotification): void {
   for (const client of clients) {
-    if (!roleCanSee(client.user.role, notification.audience)) {
+    if (!RoleCanSee(client.user.role, notification.audience)) {
       continue;
     }
 
-    void unreadNotificationCount(client.user)
+    void UnreadNotificationCount(client.user)
       .then((unreadCount) => {
         send(client.ws, {
           type: "notification",
@@ -114,7 +114,7 @@ export function pushNotification(notification: PublicNotification): void {
   }
 }
 
-export function onlineUserCount(): number {
+export function OnlineUserCount(): number {
   const ids = new Set<string>();
   for (const client of clients) {
     if (client.ws.readyState === WebSocket.OPEN && client.user.id) {
@@ -133,10 +133,10 @@ function publishLiveMetrics(payload: { type: "live-metrics"; point?: LiveMetricP
   }
 }
 
-export function attachNotificationSocket(server: HttpServer): void {
-  onNotification(pushNotification);
-  startLiveMetrics({
-    onlineCount: onlineUserCount,
+export function AttachNotificationSocket(server: HttpServer): void {
+  OnNotification(PushNotification);
+  StartLiveMetrics({
+    onlineCount: OnlineUserCount,
     publish: publishLiveMetrics,
   });
   const wss = new WebSocketServer({ server, path: "/ws/notifications" });
@@ -153,10 +153,10 @@ export function attachNotificationSocket(server: HttpServer): void {
       clients.add(client);
 
       try {
-        const [items, unreadCount] = await Promise.all([listNotifications(user), unreadNotificationCount(user)]);
+        const [items, unreadCount] = await Promise.all([ListNotifications(user), UnreadNotificationCount(user)]);
         send(ws, { type: "hello", items, unreadCount });
         if (user.role === "developer") {
-          send(ws, { type: "live-metrics", history: liveMetricsHistory() });
+          send(ws, { type: "live-metrics", history: LiveMetricsHistory() });
         }
       } catch {
         send(ws, { type: "hello", items: [], unreadCount: 0 });

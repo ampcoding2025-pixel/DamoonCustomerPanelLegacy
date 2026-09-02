@@ -141,7 +141,8 @@ function drawChart(canvas: HTMLCanvasElement, points: LiveMetricPoint[]): void {
   strokeSeries(RATE_SERIES, rateMax, 2.25);
 }
 
-export function wireLiveMetrics(): void {
+/** Polls live metrics API and renders the developer dashboard chart. */
+export function WireLiveMetrics(): void {
   const root = document.querySelector<HTMLElement>("[data-live-metrics]");
   const chart = document.querySelector<HTMLCanvasElement>("[data-live-metrics-canvas]");
   const hasStats = Boolean(document.querySelector("[data-live-stat]"));

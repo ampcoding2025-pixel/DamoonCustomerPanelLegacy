@@ -7,7 +7,7 @@ let cache: PanelSettingsDocument | null = null;
 let cacheAt = 0;
 const CACHE_MS = 3000;
 
-export function clearSettingsCache(): void {
+export function ClearSettingsCache(): void {
   cache = null;
   cacheAt = 0;
 }
@@ -48,14 +48,14 @@ function maskSecret(value: unknown): { set: boolean; masked: string } {
   return { set: true, masked: `••••••••${raw.slice(-4)}` };
 }
 
-export async function getPublicSettings() {
+export async function GetPublicSettings() {
   const settings = await loadSettings();
   return {
     registrationEnabled: settings.registrationEnabled !== false,
   };
 }
 
-export async function getDeveloperSettings() {
+export async function GetDeveloperSettings() {
   const settings = await loadSettings();
   const didar = maskSecret(settings.didarApiKey);
   const sepidar = maskSecret(settings.sepidarApiKey);
@@ -86,64 +86,64 @@ export async function getDeveloperSettings() {
   };
 }
 
-export async function getDidarApiKey(): Promise<string> {
+export async function GetDidarApiKey(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.didarApiKey || "").trim();
 }
 
-export async function recordDidarSync(count: number): Promise<void> {
+export async function RecordDidarSync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarLastSyncAt = new Date();
   settings.didarLastSyncCount = Number(count) || 0;
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function recordDidarCompanySync(count: number): Promise<void> {
+export async function RecordDidarCompanySync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarCompanyLastSyncAt = new Date();
   settings.didarCompanyLastSyncCount = Number(count) || 0;
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function recordDidarCustomerSync(count: number): Promise<void> {
+export async function RecordDidarCustomerSync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarCustomerLastSyncAt = new Date();
   settings.didarCustomerLastSyncCount = Number(count) || 0;
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function recordDidarProductSync(count: number): Promise<void> {
+export async function RecordDidarProductSync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarProductLastSyncAt = new Date();
   settings.didarProductLastSyncCount = Number(count) || 0;
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function recordDidarDealSync(count: number): Promise<void> {
+export async function RecordDidarDealSync(count: number): Promise<void> {
   const settings = await loadSettings();
   settings.didarDealLastSyncAt = new Date();
   settings.didarDealLastSyncCount = Number(count) || 0;
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function setRegistrationEnabled(enabled: boolean): Promise<boolean> {
+export async function SetRegistrationEnabled(enabled: boolean): Promise<boolean> {
   const settings = await loadSettings();
   settings.registrationEnabled = Boolean(enabled);
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return settings.registrationEnabled;
 }
 
-export async function setDidarApiKey(value: string) {
+export async function SetDidarApiKey(value: string) {
   const settings = await loadSettings();
   settings.didarApiKey = String(value || "").trim();
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return maskSecret(settings.didarApiKey);
 }
 
@@ -155,46 +155,46 @@ function resolveSepidarApiUrl(stored: string): string {
   return value;
 }
 
-export async function getSepidarApiKey(): Promise<string> {
+export async function GetSepidarApiKey(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.sepidarApiKey || "").trim();
 }
 
-export async function getSepidarApiUrl(): Promise<string> {
+export async function GetSepidarApiUrl(): Promise<string> {
   const settings = await loadSettings();
   return resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim());
 }
 
-export async function getSepidarApiPassword(): Promise<string> {
+export async function GetSepidarApiPassword(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.sepidarApiPassword || settings.sepidarUserToken || "").trim();
 }
 
-export async function setSepidarApiKey(value: string) {
+export async function SetSepidarApiKey(value: string) {
   const settings = await loadSettings();
   settings.sepidarApiKey = String(value || "").trim();
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return maskSecret(settings.sepidarApiKey);
 }
 
-export async function setSepidarApiUrl(value: string) {
+export async function SetSepidarApiUrl(value: string) {
   const settings = await loadSettings();
   settings.sepidarApiUrl = String(value || "").trim();
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return settings.sepidarApiUrl || DEFAULT_SEPIDAR_API_URL;
 }
 
-export async function setSepidarUserToken(value: string) {
+export async function SetSepidarUserToken(value: string) {
   const settings = await loadSettings();
   settings.sepidarUserToken = String(value || "").trim();
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return maskSecret(settings.sepidarUserToken);
 }
 
-export async function saveSepidarSettings(input: {
+export async function SaveSepidarSettings(input: {
   apiUrl?: string;
   apiKey?: string;
   password?: string;
@@ -210,7 +210,7 @@ export async function saveSepidarSettings(input: {
     settings.sepidarUserToken = "";
     settings.sepidarApiUrl = "";
     await settings.save();
-    clearSettingsCache();
+    ClearSettingsCache();
     return {
       sepidarApiUrl: DEFAULT_SEPIDAR_API_URL,
       sepidarApiKey: maskSecret(""),
@@ -237,7 +237,7 @@ export async function saveSepidarSettings(input: {
   }
 
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return {
     sepidarApiUrl: resolveSepidarApiUrl(String(settings.sepidarApiUrl || "").trim()),
     sepidarApiKey: maskSecret(settings.sepidarApiKey),
@@ -245,17 +245,17 @@ export async function saveSepidarSettings(input: {
   };
 }
 
-export async function isRegistrationEnabled(): Promise<boolean> {
-  const settings = await getPublicSettings();
+export async function IsRegistrationEnabled(): Promise<boolean> {
+  const settings = await GetPublicSettings();
   return settings.registrationEnabled;
 }
 
-export async function getBaleBotToken(): Promise<string> {
+export async function GetBaleBotToken(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.baleBotToken || "").trim();
 }
 
-export async function setBaleBotToken(value: string) {
+export async function SetBaleBotToken(value: string) {
   const settings = await loadSettings();
   settings.baleBotToken = String(value || "").trim();
   if (!settings.baleBotToken) {
@@ -263,55 +263,55 @@ export async function setBaleBotToken(value: string) {
     settings.baleWebhookSecret = "";
   }
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return maskSecret(settings.baleBotToken);
 }
 
-export async function getBaleUpdateOffset(): Promise<number> {
+export async function GetBaleUpdateOffset(): Promise<number> {
   const settings = await loadSettings();
   return Number(settings.baleUpdateOffset) || 0;
 }
 
-export async function setBaleUpdateOffset(value: number): Promise<void> {
+export async function SetBaleUpdateOffset(value: number): Promise<void> {
   const settings = await loadSettings();
   settings.baleUpdateOffset = Math.max(0, Number(value) || 0);
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }
 
-export async function getBaleSupportChatId(): Promise<string> {
+export async function GetBaleSupportChatId(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.baleSupportChatId || "").trim();
 }
 
-export async function setBaleSupportChatId(value: string): Promise<string> {
+export async function SetBaleSupportChatId(value: string): Promise<string> {
   const settings = await loadSettings();
   settings.baleSupportChatId = String(value || "").trim().slice(0, 64);
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
   return settings.baleSupportChatId;
 }
 
-export async function getBaleWebhookSecret(): Promise<string> {
+export async function GetBaleWebhookSecret(): Promise<string> {
   const settings = await loadSettings();
   return String(settings.baleWebhookSecret || "").trim();
 }
 
-export async function ensureBaleWebhookSecret(): Promise<string> {
+export async function EnsureBaleWebhookSecret(): Promise<string> {
   const settings = await loadSettings();
   let secret = String(settings.baleWebhookSecret || "").trim();
   if (!secret) {
     secret = crypto.randomBytes(24).toString("hex");
     settings.baleWebhookSecret = secret;
     await settings.save();
-    clearSettingsCache();
+    ClearSettingsCache();
   }
   return secret;
 }
 
-export async function clearBaleWebhookSecret(): Promise<void> {
+export async function ClearBaleWebhookSecret(): Promise<void> {
   const settings = await loadSettings();
   settings.baleWebhookSecret = "";
   await settings.save();
-  clearSettingsCache();
+  ClearSettingsCache();
 }

@@ -85152,12 +85152,12 @@ ${inheritanceCss}}
   var import_client = __toESM(require_client());
 
   // src/utils/didar-view.ts
-  var DIDAR_NO_PICTURE_URL = "/img/nopicture.png";
-  function isDidarTrue(value) {
+  var DidarNoPictureUrl = "/img/nopicture.png";
+  function IsDidarTrue(value) {
     return value === true || value === "true";
   }
-  function isDidarStatusChecked(value) {
-    return !isDidarTrue(value);
+  function IsDidarStatusChecked(value) {
+    return !IsDidarTrue(value);
   }
 
   // src/client/didar-grid.tsx
@@ -85244,10 +85244,10 @@ ${inheritanceCss}}
       return "\u2014";
     }
     if (key === "IsDisabled") {
-      return isDidarStatusChecked(value) ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
+      return IsDidarStatusChecked(value) ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
     }
     if (key === "CanAccessToPanel") {
-      return isDidarTrue(value) ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
+      return IsDidarTrue(value) ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
     }
     if (key === "Status") {
       const text = String(value).trim();
@@ -85312,9 +85312,9 @@ ${inheritanceCss}}
     return [...known, ...extra];
   }
   function ProfilePhoto({ src, alt, className }) {
-    const [url, setUrl] = (0, import_react29.useState)(src || DIDAR_NO_PICTURE_URL);
+    const [url, setUrl] = (0, import_react29.useState)(src || DidarNoPictureUrl);
     (0, import_react29.useEffect)(() => {
-      setUrl(src || DIDAR_NO_PICTURE_URL);
+      setUrl(src || DidarNoPictureUrl);
     }, [src]);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       "img",
@@ -85324,8 +85324,8 @@ ${inheritanceCss}}
         alt,
         referrerPolicy: "no-referrer",
         onError: () => {
-          if (url !== DIDAR_NO_PICTURE_URL) {
-            setUrl(DIDAR_NO_PICTURE_URL);
+          if (url !== DidarNoPictureUrl) {
+            setUrl(DidarNoPictureUrl);
           }
         }
       }
@@ -85337,7 +85337,7 @@ ${inheritanceCss}}
   function NameWithPhoto(params) {
     const name = formatCell("DisplayName", params.value);
     const src = typeof params.data?.pictureUrl === "string" ? params.data.pictureUrl : "";
-    const isOwner = isDidarTrue(params.data?.IsOwner);
+    const isOwner = IsDidarTrue(params.data?.IsOwner);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "flex h-full min-w-0 items-center gap-2.5", children: [
       src ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProfilePhoto, { src, alt: name, className: "h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "flex min-w-0 items-center gap-1.5", children: [
@@ -85347,7 +85347,7 @@ ${inheritanceCss}}
     ] });
   }
   function StatusBadge(params) {
-    const active = isDidarStatusChecked(params.value);
+    const active = IsDidarStatusChecked(params.value);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "flex h-full items-center", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       "span",
       {
@@ -85392,7 +85392,7 @@ ${inheritanceCss}}
     ] });
   }
   function AccessBadge(params) {
-    const enabled = isDidarTrue(params.value);
+    const enabled = IsDidarTrue(params.value);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "flex h-full items-center", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       "span",
       {
@@ -85605,7 +85605,7 @@ ${inheritanceCss}}
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                   ProfilePhoto,
                   {
-                    src: owner.pictureUrl || DIDAR_NO_PICTURE_URL,
+                    src: owner.pictureUrl || DidarNoPictureUrl,
                     alt: owner.name,
                     className: "h-16 w-16 rounded-2xl border-2 border-white bg-white object-cover shadow-md"
                   }
@@ -85765,7 +85765,7 @@ ${inheritanceCss}}
                     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       ProfilePhoto,
                       {
-                        src: profile?.pictureUrl || DIDAR_NO_PICTURE_URL,
+                        src: profile?.pictureUrl || DidarNoPictureUrl,
                         alt: profile?.name || detail.title || "\u062A\u0635\u0648\u06CC\u0631 \u067E\u0631\u0648\u0641\u0627\u06CC\u0644",
                         className: `border-2 border-white/25 bg-white object-cover shadow-lg ${isCustomer ? "h-20 w-20 rounded-[22px]" : "h-16 w-16 rounded-2xl"}`
                       }
@@ -86059,13 +86059,13 @@ ${inheritanceCss}}
                 {
                   displayKey: "statusActive",
                   displayName: "\u0641\u0639\u0627\u0644",
-                  predicate: (_filterValues, cellValue) => isDidarStatusChecked(cellValue),
+                  predicate: (_filterValues, cellValue) => IsDidarStatusChecked(cellValue),
                   numberOfInputs: 0
                 },
                 {
                   displayKey: "statusInactive",
                   displayName: "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644",
-                  predicate: (_filterValues, cellValue) => isDidarTrue(cellValue),
+                  predicate: (_filterValues, cellValue) => IsDidarTrue(cellValue),
                   numberOfInputs: 0
                 }
               ]
@@ -86085,13 +86085,13 @@ ${inheritanceCss}}
                 {
                   displayKey: "panelAccessOn",
                   displayName: "\u0641\u0639\u0627\u0644",
-                  predicate: (_filterValues, cellValue) => isDidarTrue(cellValue),
+                  predicate: (_filterValues, cellValue) => IsDidarTrue(cellValue),
                   numberOfInputs: 0
                 },
                 {
                   displayKey: "panelAccessOff",
                   displayName: "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644",
-                  predicate: (_filterValues, cellValue) => !isDidarTrue(cellValue),
+                  predicate: (_filterValues, cellValue) => !IsDidarTrue(cellValue),
                   numberOfInputs: 0
                 }
               ]

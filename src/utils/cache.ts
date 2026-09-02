@@ -9,23 +9,23 @@ const memory = new Map<string, MemoryEntry>();
 const pending = new Map<string, Promise<unknown>>();
 const flushListeners = new Set<() => void>();
 
-let activeDay = cacheDay();
+let activeDay = CacheDay();
 let maintenanceStarted = false;
 
-export function cacheDay(now = new Date()): string {
+export function CacheDay(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: TEHRAN });
 }
 
-export function isSameCacheDay(value: unknown): boolean {
+export function IsSameCacheDay(value: unknown): boolean {
   const text = String(value || "").trim();
   if (!text) {
     return false;
   }
   const date = new Date(text);
   if (Number.isNaN(date.getTime())) {
-    return cacheDay() === text;
+    return CacheDay() === text;
   }
-  return cacheDay(date) === cacheDay();
+  return CacheDay(date) === CacheDay();
 }
 
 function assertSafeKey(key: string): void {
@@ -55,25 +55,25 @@ function notifyFlush(): void {
   }
 }
 
-export function onCacheFlush(listener: () => void): () => void {
+export function OnCacheFlush(listener: () => void): () => void {
   flushListeners.add(listener);
   return () => {
     flushListeners.delete(listener);
   };
 }
 
-export async function flushCache(): Promise<void> {
+export async function FlushCache(): Promise<void> {
   memory.clear();
   pending.clear();
   await AppCache.deleteMany({}).catch(() => undefined);
   notifyFlush();
 }
 
-export async function ensureCacheDay(): Promise<void> {
-  const today = cacheDay();
+export async function EnsureCacheDay(): Promise<void> {
+  const today = CacheDay();
   if (today !== activeDay) {
     activeDay = today;
-    await flushCache();
+    await FlushCache();
     return;
   }
 
@@ -88,22 +88,22 @@ export async function ensureCacheDay(): Promise<void> {
   }
 }
 
-export function startCacheMaintenance(): void {
+export function StartCacheMaintenance(): void {
   if (maintenanceStarted) {
     return;
   }
   maintenanceStarted = true;
-  activeDay = cacheDay();
-  void ensureCacheDay();
+  activeDay = CacheDay();
+  void EnsureCacheDay();
   setInterval(() => {
-    void ensureCacheDay();
+    void EnsureCacheDay();
   }, 60_000);
 }
 
-export async function cacheGet<T>(key: string): Promise<{ value: T; fingerprint: string } | null> {
+export async function CacheGet<T>(key: string): Promise<{ value: T; fingerprint: string } | null> {
   assertSafeKey(key);
-  await ensureCacheDay();
-  const today = cacheDay();
+  await EnsureCacheDay();
+  const today = CacheDay();
   const local = memory.get(key);
   if (local && local.day === today) {
     return { value: clone(local.value as T), fingerprint: local.fingerprint };
@@ -124,10 +124,10 @@ export async function cacheGet<T>(key: string): Promise<{ value: T; fingerprint:
   return { value: clone(entry.value as T), fingerprint: entry.fingerprint };
 }
 
-export async function cacheSet(key: string, value: unknown, fingerprint = ""): Promise<void> {
+export async function CacheSet(key: string, value: unknown, fingerprint = ""): Promise<void> {
   assertSafeKey(key);
-  await ensureCacheDay();
-  const today = cacheDay();
+  await EnsureCacheDay();
+  const today = CacheDay();
   const stored = clone(value);
   memory.set(key, { day: today, fingerprint, value: stored });
   await AppCache.findOneAndUpdate(
@@ -137,14 +137,14 @@ export async function cacheSet(key: string, value: unknown, fingerprint = ""): P
   ).catch(() => undefined);
 }
 
-export async function cacheInvalidate(key: string): Promise<void> {
+export async function CacheInvalidate(key: string): Promise<void> {
   assertSafeKey(key);
   memory.delete(key);
   pending.delete(key);
   await AppCache.deleteOne({ key }).catch(() => undefined);
 }
 
-export async function cacheInvalidatePrefix(prefix: string): Promise<void> {
+export async function CacheInvalidatePrefix(prefix: string): Promise<void> {
   const start = String(prefix || "").trim();
   if (!start) {
     return;
@@ -159,8 +159,8 @@ export async function cacheInvalidatePrefix(prefix: string): Promise<void> {
   await AppCache.deleteMany({ key: { $regex: `^${start.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}` } }).catch(() => undefined);
 }
 
-export async function cacheRemember<T>(key: string, load: () => Promise<T>, fingerprint = ""): Promise<T> {
-  const hit = await cacheGet<T>(key);
+export async function CacheRemember<T>(key: string, load: () => Promise<T>, fingerprint = ""): Promise<T> {
+  const hit = await CacheGet<T>(key);
   if (hit && (!fingerprint || hit.fingerprint === fingerprint)) {
     return hit.value;
   }
@@ -173,7 +173,7 @@ export async function cacheRemember<T>(key: string, load: () => Promise<T>, fing
   const task = (async () => {
     const value = await load();
     if (value !== null && value !== undefined) {
-      await cacheSet(key, value, fingerprint);
+      await CacheSet(key, value, fingerprint);
     }
     return value;
   })();
@@ -186,7 +186,7 @@ export async function cacheRemember<T>(key: string, load: () => Promise<T>, fing
   }
 }
 
-export function didarRevision(row?: Record<string, unknown> | null): string {
+export function DidarRevision(row?: Record<string, unknown> | null): string {
   if (!row) {
     return "";
   }
@@ -204,19 +204,19 @@ export function didarRevision(row?: Record<string, unknown> | null): string {
     .join("|");
 }
 
-export async function invalidateDidarCustomerCache(contactId: string, dealId = ""): Promise<void> {
+export async function InvalidateDidarCustomerCache(contactId: string, dealId = ""): Promise<void> {
   const contact = String(contactId || "").trim().toLowerCase();
   const deal = String(dealId || "").trim().toLowerCase();
   if (contact) {
-    await cacheInvalidate(`didar:deals:contact:${contact}`);
+    await CacheInvalidate(`didar:deals:contact:${contact}`);
   }
   if (deal) {
     await Promise.all([
-      cacheInvalidate(`didar:deal:${deal}`),
-      cacheInvalidate(`didar:deal:v2:${deal}`),
-      cacheInvalidate(`didar:docs:${deal}`),
-      cacheInvalidate(`didar:invoices:${deal}`),
-      cacheInvalidate(`didar:payments:${deal}`),
+      CacheInvalidate(`didar:deal:${deal}`),
+      CacheInvalidate(`didar:deal:v2:${deal}`),
+      CacheInvalidate(`didar:docs:${deal}`),
+      CacheInvalidate(`didar:invoices:${deal}`),
+      CacheInvalidate(`didar:payments:${deal}`),
     ]);
   }
 }

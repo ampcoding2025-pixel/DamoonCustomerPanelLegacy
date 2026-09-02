@@ -41,19 +41,19 @@ function seedHistory(): void {
 
 seedHistory();
 
-export function recordLiveRequest(): void {
+export function RecordLiveRequest(): void {
   windowCounters.requests += 1;
 }
 
-export function recordLiveError(): void {
+export function RecordLiveError(): void {
   windowCounters.errors += 1;
 }
 
-export function recordLiveOrder(): void {
+export function RecordLiveOrder(): void {
   windowCounters.orders += 1;
 }
 
-export function liveMetricsHistory(): LiveMetricPoint[] {
+export function LiveMetricsHistory(): LiveMetricPoint[] {
   return points.map((point) => ({ ...point }));
 }
 
@@ -74,7 +74,7 @@ async function loadPanelCounts(): Promise<typeof lastStats> {
   return lastStats;
 }
 
-export async function takeLiveMetricSample(online: number): Promise<LiveMetricPoint> {
+export async function TakeLiveMetricSample(online: number): Promise<LiveMetricPoint> {
   const stats = await loadPanelCounts();
   const point: LiveMetricPoint = {
     t: Date.now(),
@@ -97,7 +97,7 @@ export async function takeLiveMetricSample(online: number): Promise<LiveMetricPo
   return { ...point };
 }
 
-export function startLiveMetrics(options: {
+export function StartLiveMetrics(options: {
   onlineCount: () => number;
   publish: (payload: { type: "live-metrics"; point: LiveMetricPoint; history?: LiveMetricPoint[] }) => void;
 }): void {
@@ -108,7 +108,7 @@ export function startLiveMetrics(options: {
       return;
     }
     busy = true;
-    void takeLiveMetricSample(options.onlineCount())
+    void TakeLiveMetricSample(options.onlineCount())
       .then((point) => {
         options.publish({ type: "live-metrics", point });
       })

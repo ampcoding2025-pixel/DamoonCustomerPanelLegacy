@@ -3,8 +3,8 @@ import { AllCommunityModule, themeQuartz } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import type { CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "../utils/didar-view";
-import { DIDAR_NO_PICTURE_URL, isDidarStatusChecked, isDidarTrue } from "../utils/didar-view";
+import type { CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "@/types/didar";
+import { DidarNoPictureUrl, IsDidarStatusChecked, IsDidarTrue } from "../utils/didar-view";
 import type { ExpertPanelAccess } from "../utils/expert-access";
 
 interface GridRow {
@@ -139,11 +139,11 @@ function formatCell(key: string, value: unknown): string {
   }
 
   if (key === "IsDisabled") {
-    return isDidarStatusChecked(value) ? "فعال" : "غیرفعال";
+    return IsDidarStatusChecked(value) ? "فعال" : "غیرفعال";
   }
 
   if (key === "CanAccessToPanel") {
-    return isDidarTrue(value) ? "فعال" : "غیرفعال";
+    return IsDidarTrue(value) ? "فعال" : "غیرفعال";
   }
 
   if (key === "Status") {
@@ -219,10 +219,10 @@ function groupFields(fields: DidarDetailField[]) {
 }
 
 function ProfilePhoto({ src, alt, className }: { src?: string; alt: string; className: string }) {
-  const [url, setUrl] = useState(src || DIDAR_NO_PICTURE_URL);
+  const [url, setUrl] = useState(src || DidarNoPictureUrl);
 
   useEffect(() => {
-    setUrl(src || DIDAR_NO_PICTURE_URL);
+    setUrl(src || DidarNoPictureUrl);
   }, [src]);
 
   return (
@@ -232,8 +232,8 @@ function ProfilePhoto({ src, alt, className }: { src?: string; alt: string; clas
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => {
-        if (url !== DIDAR_NO_PICTURE_URL) {
-          setUrl(DIDAR_NO_PICTURE_URL);
+        if (url !== DidarNoPictureUrl) {
+          setUrl(DidarNoPictureUrl);
         }
       }}
     />
@@ -251,7 +251,7 @@ function OwnerStar({ className = "text-amber-400" }: { className?: string }) {
 function NameWithPhoto(params: ICellRendererParams<GridRow>) {
   const name = formatCell("DisplayName", params.value);
   const src = typeof params.data?.pictureUrl === "string" ? params.data.pictureUrl : "";
-  const isOwner = isDidarTrue(params.data?.IsOwner);
+  const isOwner = IsDidarTrue(params.data?.IsOwner);
 
   return (
     <span className="flex h-full min-w-0 items-center gap-2.5">
@@ -265,7 +265,7 @@ function NameWithPhoto(params: ICellRendererParams<GridRow>) {
 }
 
 function StatusBadge(params: ICellRendererParams<GridRow>) {
-  const active = isDidarStatusChecked(params.value);
+  const active = IsDidarStatusChecked(params.value);
 
   return (
     <span className="flex h-full items-center">
@@ -362,7 +362,7 @@ function FieldValue({ field }: { field: DidarDetailField }) {
 }
 
 function AccessBadge(params: ICellRendererParams<GridRow>) {
-  const enabled = isDidarTrue(params.value);
+  const enabled = IsDidarTrue(params.value);
 
   return (
     <span className="flex h-full items-center">
@@ -621,7 +621,7 @@ function OwnerCard({ owner }: { owner: DidarOwnerCard }) {
         <div className="relative flex items-center gap-4">
           <div className="relative shrink-0">
             <ProfilePhoto
-              src={owner.pictureUrl || DIDAR_NO_PICTURE_URL}
+              src={owner.pictureUrl || DidarNoPictureUrl}
               alt={owner.name}
               className="h-16 w-16 rounded-2xl border-2 border-white bg-white object-cover shadow-md"
             />
@@ -831,7 +831,7 @@ function DetailsModal({
             <div className="flex min-w-0 items-center gap-4">
               <div className="relative shrink-0">
                 <ProfilePhoto
-                  src={profile?.pictureUrl || DIDAR_NO_PICTURE_URL}
+                  src={profile?.pictureUrl || DidarNoPictureUrl}
                   alt={profile?.name || detail.title || "تصویر پروفایل"}
                   className={`border-2 border-white/25 bg-white object-cover shadow-lg ${isCustomer ? "h-20 w-20 rounded-[22px]" : "h-16 w-16 rounded-2xl"}`}
                 />
@@ -1173,13 +1173,13 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
                     {
                       displayKey: "statusActive",
                       displayName: "فعال",
-                      predicate: (_filterValues: unknown[], cellValue: unknown) => isDidarStatusChecked(cellValue),
+                      predicate: (_filterValues: unknown[], cellValue: unknown) => IsDidarStatusChecked(cellValue),
                       numberOfInputs: 0,
                     },
                     {
                       displayKey: "statusInactive",
                       displayName: "غیرفعال",
-                      predicate: (_filterValues: unknown[], cellValue: unknown) => isDidarTrue(cellValue),
+                      predicate: (_filterValues: unknown[], cellValue: unknown) => IsDidarTrue(cellValue),
                       numberOfInputs: 0,
                     },
                   ],
@@ -1201,13 +1201,13 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
                     {
                       displayKey: "panelAccessOn",
                       displayName: "فعال",
-                      predicate: (_filterValues: unknown[], cellValue: unknown) => isDidarTrue(cellValue),
+                      predicate: (_filterValues: unknown[], cellValue: unknown) => IsDidarTrue(cellValue),
                       numberOfInputs: 0,
                     },
                     {
                       displayKey: "panelAccessOff",
                       displayName: "غیرفعال",
-                      predicate: (_filterValues: unknown[], cellValue: unknown) => !isDidarTrue(cellValue),
+                      predicate: (_filterValues: unknown[], cellValue: unknown) => !IsDidarTrue(cellValue),
                       numberOfInputs: 0,
                     },
                   ],

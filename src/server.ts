@@ -2,10 +2,10 @@ import https from "https";
 import type { Server } from "http";
 import createApp from "./app";
 import config from "./config";
-import { connectMongo, disconnectMongo } from "./db/mongo";
-import { seedDeveloper, seedPanelSettings } from "./db/seed";
-import { migrateDidarCollections } from "./db/migrate";
-import { ensureMissingCustomerCredentials } from "./utils/customer-access";
+import { ConnectMongo, DisconnectMongo } from "./db/mongo";
+import { SeedDeveloper, SeedPanelSettings } from "./db/seed";
+import { MigrateDidarCollections } from "./db/migrate";
+import { EnsureMissingCustomerCredentials } from "./utils/customer-access";
 import { Member } from "./models/member";
 import { PanelSettings } from "./models/settings";
 import { DidarUser } from "./models/didar-user";
@@ -20,14 +20,14 @@ import { PurchaseRequest } from "./models/purchase-request";
 import { Notification, NotificationRead } from "./models/notification";
 import { BaleMessage } from "./models/bale-message";
 import { BaleUser } from "./models/bale-user";
-import { attachNotificationSocket } from "./utils/realtime";
-import { startCacheMaintenance } from "./utils/cache";
-import { listLanAddresses } from "./utils/network";
-import { createDevTlsCredentials, devUrlScheme } from "./utils/dev-tls";
-import { ensureBaleWebhookRegistered } from "./utils/bale";
+import { AttachNotificationSocket } from "./utils/realtime";
+import { StartCacheMaintenance } from "./utils/cache";
+import { ListLanAddresses } from "./utils/network";
+import { CreateDevTlsCredentials, DevUrlScheme } from "./utils/dev-tls";
+import { EnsureBaleWebhookRegistered } from "./utils/bale";
 
 function logListenUrls(): void {
-  const scheme = devUrlScheme(config.devHttps);
+  const scheme = DevUrlScheme(config.devHttps);
   console.log(`${config.appName} | ${config.appNameEn}`);
   console.log(`Local:   ${scheme}://localhost:${config.port}`);
 
@@ -36,7 +36,7 @@ function logListenUrls(): void {
   }
 
   if (config.lanAccess) {
-    const addresses = listLanAddresses();
+    const addresses = ListLanAddresses();
     if (addresses.length) {
       console.log("Network:");
       for (const item of addresses) {
@@ -50,8 +50,8 @@ function logListenUrls(): void {
 }
 
 async function startServer(): Promise<void> {
-  await connectMongo();
-  await migrateDidarCollections();
+  await ConnectMongo();
+  await MigrateDidarCollections();
   await Promise.all([
     Member.syncIndexes(),
     PanelSettings.syncIndexes(),
@@ -69,18 +69,18 @@ async function startServer(): Promise<void> {
     BaleMessage.syncIndexes(),
     BaleUser.syncIndexes(),
   ]);
-  await seedDeveloper();
-  await seedPanelSettings();
-  startCacheMaintenance();
+  await SeedDeveloper();
+  await SeedPanelSettings();
+  StartCacheMaintenance();
 
   const app = createApp();
-  const tls = config.devHttps ? await createDevTlsCredentials() : null;
+  const tls = config.devHttps ? await CreateDevTlsCredentials() : null;
   const server: Server = tls
     ? https.createServer(tls, app).listen(config.port, config.host, logListenUrls)
     : app.listen(config.port, config.host, logListenUrls);
-  attachNotificationSocket(server);
+  AttachNotificationSocket(server);
 
-  void ensureBaleWebhookRegistered(config.publicUrl)
+  void EnsureBaleWebhookRegistered(config.publicUrl)
     .then((url) => {
       if (url) {
         console.log(`Bale webhook: ${url}`);
@@ -94,7 +94,7 @@ async function startServer(): Promise<void> {
       console.error("Bale webhook registration failed:", err);
     });
 
-  void ensureMissingCustomerCredentials()
+  void EnsureMissingCustomerCredentials()
     .then((count) => {
       if (count > 0) {
         console.log(`Customer panel credentials created for ${count} customers.`);
@@ -107,7 +107,7 @@ async function startServer(): Promise<void> {
   async function shutdown(signal: string): Promise<void> {
     console.log(`${signal} received, shutting down...`);
     server.close();
-    await disconnectMongo();
+    await DisconnectMongo();
     process.exit(0);
   }
 

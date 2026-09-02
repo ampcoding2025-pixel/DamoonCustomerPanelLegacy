@@ -3,7 +3,7 @@
 <article class="overflow-hidden rounded-[28px] border border-brand/10 bg-white shadow-[0_12px_32px_rgba(18,50,116,0.08)]">
   <div class="h-1.5 <%= isProforma ? 'bg-amber-400' : 'bg-brand' %>"></div>
   <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
-    <span class="inline-flex h-8 items-center rounded-full px-3 text-xs font-bold <%= invoiceKindClass(doc.kind) %>"><%= doc.kindLabel %></span>
+    <span class="inline-flex h-8 items-center rounded-full px-3 text-xs font-bold <%= InvoiceKindClass(doc.kind) %>"><%= doc.kindLabel %></span>
     <% if (doc.link) { %>
     <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="<%= doc.link %>" target="_blank" rel="noopener">مشاهده</a>
     <% } %>

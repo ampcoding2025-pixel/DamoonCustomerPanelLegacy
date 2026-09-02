@@ -118,17 +118,17 @@
           <p class="mt-1 mb-0 text-xs text-muted">
             <% if (line.code) { %>کد <%= line.code %> · <% } %>
             × <%= Number(line.quantity || 0).toLocaleString("fa-IR") %><% if (line.unit) { %> <%= line.unit %><% } %>
-            <% if (Number(line.discount)) { %> · تخفیف <%= faNumber(line.discount) %><% } %>
+            <% if (Number(line.discount)) { %> · تخفیف <%= FaNumber(line.discount) %><% } %>
           </p>
         </div>
         <% if (Number(line.total) || Number(line.unitPrice)) { %>
-        <p class="m-0 text-sm font-semibold text-brand"><%= faNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
+        <p class="m-0 text-sm font-semibold text-brand"><%= FaNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
         <% } %>
       </div>
       <% }) %>
     </div>
     <% if (displayPrice) { %>
-    <p class="mt-4 mb-0 text-sm font-bold text-brand">مبلغ نهایی معامله: <%= faNumber(displayPrice) %> تومان</p>
+    <p class="mt-4 mb-0 text-sm font-bold text-brand">مبلغ نهایی معامله: <%= FaNumber(displayPrice) %> تومان</p>
     <% } %>
     <% } %>
   </article>
@@ -144,7 +144,7 @@
     <% } else { %>
     <div class="grid gap-3 sm:grid-cols-2">
       <% invoices.forEach((doc) => { %>
-      <%- include("partials/invoice-card", { doc, invoiceKindClass }) %>
+      <%- include("partials/invoice-card", { doc, InvoiceKindClass }) %>
       <% }) %>
     </div>
     <% } %>

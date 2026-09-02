@@ -1,6 +1,6 @@
 import { BaleUser } from "../models/bale-user";
 import { BaleMessage } from "../models/bale-message";
-import { normalizeMobile, toEnglishDigits } from "./password";
+import { NormalizeMobile, ToEnglishDigits } from "./password";
 
 export type BaleUserOnboardingStep = "phone" | "firstName" | "lastName" | "done";
 
@@ -65,8 +65,8 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function normalizeBalePhone(value: unknown): string {
-  let phone = normalizeMobile(value).replace(/[^\d+]/g, "");
+export function NormalizeBalePhone(value: unknown): string {
+  let phone = NormalizeMobile(value).replace(/[^\d+]/g, "");
   if (!phone) {
     return "";
   }
@@ -86,7 +86,7 @@ export function normalizeBalePhone(value: unknown): string {
   return phone.slice(0, 24);
 }
 
-export function baleUserDisplayName(row: {
+export function BaleUserDisplayName(row: {
   firstName?: string;
   lastName?: string;
   profileFirstName?: string;
@@ -116,7 +116,7 @@ export function baleUserDisplayName(row: {
   return String(row.baleUserId || "کاربر بله");
 }
 
-export function baleUserOnboardingLabel(step: string): string {
+export function BaleUserOnboardingLabel(step: string): string {
   switch (step) {
     case "phone":
       return "در انتظار شماره تماس";
@@ -152,25 +152,25 @@ function serializeBaleUser(row: {
     baleUserId: String(row.baleUserId || ""),
     chatId: String(row.chatId || ""),
     username: String(row.username || ""),
-    displayName: baleUserDisplayName(row),
+    displayName: BaleUserDisplayName(row),
     profileFirstName: String(row.profileFirstName || ""),
     profileLastName: String(row.profileLastName || ""),
     phoneNumber: String(row.phoneNumber || ""),
     firstName: String(row.firstName || ""),
     lastName: String(row.lastName || ""),
     onboardingStep,
-    onboardingLabel: baleUserOnboardingLabel(onboardingStep),
+    onboardingLabel: BaleUserOnboardingLabel(onboardingStep),
     messageCount: Math.max(0, Number(row.messageCount) || 0),
     lastMessageAt: row.lastMessageAt || null,
     createdAt: row.createdAt || new Date(),
   };
 }
 
-export function parseBaleUserQuery(input: Record<string, unknown>): BaleUserQuery & { page: number; limit: number } {
+export function ParseBaleUserQuery(input: Record<string, unknown>): BaleUserQuery & { page: number; limit: number } {
   const page = Math.max(1, Math.floor(Number(input.page) || 1));
   const limit = Math.min(50, Math.max(5, Math.floor(Number(input.limit) || 10)));
   const q = String(input.q || "").trim().slice(0, 120);
-  const phone = normalizeBalePhone(input.phone).slice(0, 24);
+  const phone = NormalizeBalePhone(input.phone).slice(0, 24);
   const chatId = String(input.chatId || "").trim().slice(0, 64);
   const stepRaw = String(input.step || "").trim();
   const step =
@@ -211,8 +211,8 @@ function buildBaleUserFilter(query: BaleUserQuery): Record<string, unknown> {
   return filter;
 }
 
-export async function listBaleUsersPaged(query: BaleUserQuery = {}): Promise<BaleUsersPage> {
-  const parsed = parseBaleUserQuery({
+export async function ListBaleUsersPaged(query: BaleUserQuery = {}): Promise<BaleUsersPage> {
+  const parsed = ParseBaleUserQuery({
     q: query.q,
     phone: query.phone,
     chatId: query.chatId,
@@ -237,7 +237,7 @@ export async function listBaleUsersPaged(query: BaleUserQuery = {}): Promise<Bal
   };
 }
 
-export async function findBaleUserByChatId(chatId: string): Promise<BaleUserView | null> {
+export async function FindBaleUserByChatId(chatId: string): Promise<BaleUserView | null> {
   const key = String(chatId || "").trim();
   if (!key) {
     return null;
@@ -246,7 +246,7 @@ export async function findBaleUserByChatId(chatId: string): Promise<BaleUserView
   return row ? serializeBaleUser(row) : null;
 }
 
-export async function findBaleUsersByChatIds(chatIds: string[]): Promise<Map<string, BaleUserView>> {
+export async function FindBaleUsersByChatIds(chatIds: string[]): Promise<Map<string, BaleUserView>> {
   const keys = [...new Set(chatIds.map((value) => String(value || "").trim()).filter(Boolean))];
   const map = new Map<string, BaleUserView>();
   if (!keys.length) {
@@ -423,7 +423,7 @@ async function mergeDuplicateBaleUsersByChatId(): Promise<number> {
   return merged;
 }
 
-export async function syncBaleUsersFromMessages(): Promise<BaleUserSyncResult> {
+export async function SyncBaleUsersFromMessages(): Promise<BaleUserSyncResult> {
   const merged = await mergeDuplicateBaleUsersByChatId();
 
   const stats = await BaleMessage.aggregate<{
@@ -490,7 +490,7 @@ export async function syncBaleUsersFromMessages(): Promise<BaleUserSyncResult> {
   return { merged, created, updated, total };
 }
 
-export async function upsertBaleUserFromIncoming(profile: BaleIncomingProfile): Promise<BaleUserView> {
+export async function UpsertBaleUserFromIncoming(profile: BaleIncomingProfile): Promise<BaleUserView> {
   const baleUserId = String(profile.baleUserId || "").trim();
   const chatId = String(profile.chatId || "").trim();
   if (!baleUserId || !chatId) {
@@ -517,7 +517,7 @@ export async function upsertBaleUserFromIncoming(profile: BaleIncomingProfile): 
   return serializeBaleUser(row);
 }
 
-export async function recordBaleUserMessage(chatId: string): Promise<BaleUserView | null> {
+export async function RecordBaleUserMessage(chatId: string): Promise<BaleUserView | null> {
   const key = String(chatId || "").trim();
   if (!key) {
     return null;
@@ -535,7 +535,7 @@ export async function recordBaleUserMessage(chatId: string): Promise<BaleUserVie
   return row ? serializeBaleUser(row) : null;
 }
 
-export async function markBalePhonePromptSent(chatId: string): Promise<void> {
+export async function MarkBalePhonePromptSent(chatId: string): Promise<void> {
   const key = String(chatId || "").trim();
   if (!key) {
     return;
@@ -543,7 +543,7 @@ export async function markBalePhonePromptSent(chatId: string): Promise<void> {
   await BaleUser.updateOne({ chatId: key }, { $set: { phonePromptSentAt: new Date() } });
 }
 
-export async function hasBalePhonePromptBeenSent(chatId: string): Promise<boolean> {
+export async function HasBalePhonePromptBeenSent(chatId: string): Promise<boolean> {
   const key = String(chatId || "").trim();
   if (!key) {
     return false;
@@ -552,7 +552,7 @@ export async function hasBalePhonePromptBeenSent(chatId: string): Promise<boolea
   return Boolean(row?.phonePromptSentAt);
 }
 
-export async function applyBaleContactToUser(
+export async function ApplyBaleContactToUser(
   chatId: string,
   contact: BaleIncomingContact
 ): Promise<{ user: BaleUserView; completed: boolean }> {
@@ -560,7 +560,7 @@ export async function applyBaleContactToUser(
   if (!key) {
     throw new Error("Chat id is missing.");
   }
-  const phoneNumber = normalizeBalePhone(contact.phone_number);
+  const phoneNumber = NormalizeBalePhone(contact.phone_number);
   if (!phoneNumber) {
     throw new Error("Phone number is missing.");
   }
@@ -597,7 +597,7 @@ export async function applyBaleContactToUser(
   return { user, completed: user.onboardingStep === "done" };
 }
 
-export async function applyBaleNameAnswer(
+export async function ApplyBaleNameAnswer(
   chatId: string,
   step: "firstName" | "lastName",
   answer: string
@@ -625,7 +625,7 @@ export async function applyBaleNameAnswer(
   return { user, completed: user.onboardingStep === "done" };
 }
 
-export function formatIncomingBaleMessageText(input: { text?: string; contact?: BaleIncomingContact | null }): string {
+export function FormatIncomingBaleMessageText(input: { text?: string; contact?: BaleIncomingContact | null }): string {
   const text = String(input.text || "").trim();
   if (text) {
     return text;
@@ -636,7 +636,7 @@ export function formatIncomingBaleMessageText(input: { text?: string; contact?: 
     return "";
   }
 
-  const phone = normalizeBalePhone(contact.phone_number) || String(contact.phone_number || "").trim();
+  const phone = NormalizeBalePhone(contact.phone_number) || String(contact.phone_number || "").trim();
   const name = [contact.first_name, contact.last_name].filter(Boolean).join(" ").trim();
   if (phone && name) {
     return `[ارسال مخاطب] ${name} · ${phone}`;
@@ -647,7 +647,7 @@ export function formatIncomingBaleMessageText(input: { text?: string; contact?: 
   return "[ارسال مخاطب]";
 }
 
-export function isLikelyPhoneText(value: string): boolean {
-  const digits = toEnglishDigits(value).replace(/\D/g, "");
+export function IsLikelyPhoneText(value: string): boolean {
+  const digits = ToEnglishDigits(value).replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 14;
 }

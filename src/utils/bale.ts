@@ -1,24 +1,27 @@
 import { BaleMessage } from "../models/bale-message";
-import { buildDidarDealUrl } from "./didar";
-import { findExpertBaleChatIdByOwnerId, normalizeBaleChatId } from "./expert-access";
-import { readPurchaseFile, type PurchaseAttachment } from "./purchase-files";
-import { getBaleBotToken, getBaleSupportChatId, getBaleWebhookSecret, ensureBaleWebhookSecret, clearBaleWebhookSecret } from "./settings";
+import { BuildDidarDealUrl } from "./didar";
+import { FindExpertBaleChatIdByOwnerId, NormalizeBaleChatId } from "./expert-access";
+import { ReadPurchaseFile, type PurchaseAttachment } from "./purchase-files";
+import { GetBaleBotToken, GetBaleSupportChatId, GetBaleWebhookSecret, EnsureBaleWebhookSecret, ClearBaleWebhookSecret } from "./settings";
 import {
-  applyBaleContactToUser,
-  applyBaleNameAnswer,
-  findBaleUserByChatId,
-  findBaleUsersByChatIds,
-  formatIncomingBaleMessageText,
-  isLikelyPhoneText,
-  markBalePhonePromptSent,
-  normalizeBalePhone,
-  recordBaleUserMessage,
-  upsertBaleUserFromIncoming,
-  hasBalePhonePromptBeenSent,
-  syncBaleUsersFromMessages,
+  ApplyBaleContactToUser,
+  ApplyBaleNameAnswer,
+  FindBaleUserByChatId,
+  FindBaleUsersByChatIds,
+  FormatIncomingBaleMessageText,
+  IsLikelyPhoneText,
+  MarkBalePhonePromptSent,
+  NormalizeBalePhone,
+  RecordBaleUserMessage,
+  UpsertBaleUserFromIncoming,
+  HasBalePhonePromptBeenSent,
+  SyncBaleUsersFromMessages,
   type BaleIncomingContact,
 } from "./bale-users";
 import config from "../config";
+import type { BaleMessageView, BaleMessageQuery, BaleMessagesPage, BaleWebhookStatus } from "@/types/bale";
+
+export type { BaleMessageView, BaleMessageQuery, BaleMessagesPage, BaleWebhookStatus } from "@/types/bale";
 
 const BALE_PHONE_PROMPT =
   "در صورتی که میخواهید پیامی ارسال کنید ابتدا شماره تلفن خود را وارد کنید ، نگران نباشید شماره شما نزد ما محفوظ است و تنها جهت سرعت بخشیدن برای پشتیبانی و ارتباط مستقیم استفاده خواهد شد";
@@ -91,43 +94,11 @@ export class BaleSendError extends BaleApiError {
   }
 }
 
-export interface BaleMessageView {
-  id: string;
-  direction: "in" | "out";
-  chatId: string;
-  chatTitle: string;
-  senderName: string;
-  senderPhone: string;
-  senderLabel: string;
-  text: string;
-  status: string;
-  error: string;
-  createdAt: Date;
-}
-
-export interface BaleMessageQuery {
-  direction?: "" | "in" | "out";
-  status?: "" | "sent" | "failed" | "received";
-  chatId?: string;
-  q?: string;
-  hideCommands?: boolean;
-  page?: number;
-  limit?: number;
-}
-
-export interface BaleMessagesPage {
-  messages: BaleMessageView[];
-  total: number;
-  page: number;
-  limit: number;
-  pageCount: number;
-}
-
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function parseBaleMessageQuery(input: Record<string, unknown>): BaleMessageQuery & { page: number; limit: number } {
+export function ParseBaleMessageQuery(input: Record<string, unknown>): BaleMessageQuery & { page: number; limit: number } {
   const page = Math.max(1, Math.floor(Number(input.page) || 1));
   const limit = Math.min(50, Math.max(5, Math.floor(Number(input.limit) || 10)));
   const direction = input.direction === "in" || input.direction === "out" ? input.direction : "";
@@ -140,7 +111,7 @@ export function parseBaleMessageQuery(input: Record<string, unknown>): BaleMessa
   return { direction, status, chatId, q, hideCommands, page, limit };
 }
 
-export function isBaleCommandText(text: unknown): boolean {
+export function IsBaleCommandText(text: unknown): boolean {
   return /^\s*\//.test(String(text || "").trim());
 }
 
@@ -219,8 +190,8 @@ function serializeBaleMessage(
   };
 }
 
-export async function isBaleConfigured(): Promise<boolean> {
-  const token = await getBaleBotToken();
+export async function IsBaleConfigured(): Promise<boolean> {
+  const token = await GetBaleBotToken();
   return Boolean(token);
 }
 
@@ -260,7 +231,7 @@ function userLabel(user?: BaleUser): string {
 }
 
 async function baleRequest<T>(method: string, body?: Record<string, unknown>, tokenOverride?: string): Promise<T> {
-  const token = String(tokenOverride || (await getBaleBotToken())).trim();
+  const token = String(tokenOverride || (await GetBaleBotToken())).trim();
   if (!token) {
     throw new BaleApiError("توکن ربات بله تنظیم نشده است.");
   }
@@ -303,7 +274,7 @@ async function baleMultipartRequest<T>(
   filename: string,
   mime: string
 ): Promise<T> {
-  const token = String(await getBaleBotToken()).trim();
+  const token = String(await GetBaleBotToken()).trim();
   if (!token) {
     throw new BaleApiError("توکن ربات بله تنظیم نشده است.");
   }
@@ -392,7 +363,7 @@ function removeReplyKeyboard(): BaleReplyKeyboardRemove {
 }
 
 async function sendBalePhonePrompt(chatId: string, fullPrompt: boolean): Promise<void> {
-  await sendBaleMessage({
+  await SendBaleMessage({
     chatId,
     text: fullPrompt ? BALE_PHONE_PROMPT : BALE_PHONE_REMINDER,
     replyMarkup: contactRequestKeyboard(),
@@ -405,13 +376,13 @@ async function forwardCustomerMessageToSupport(input: {
   senderName: string;
   text: string;
 }): Promise<void> {
-  const supportChatId = normalizeBaleChatId(await getBaleSupportChatId());
-  const customerChatId = normalizeBaleChatId(input.chatId);
+  const supportChatId = NormalizeBaleChatId(await GetBaleSupportChatId());
+  const customerChatId = NormalizeBaleChatId(input.chatId);
   if (!supportChatId || !customerChatId || supportChatId === customerChatId) {
     return;
   }
 
-  const user = await findBaleUserByChatId(customerChatId);
+  const user = await FindBaleUserByChatId(customerChatId);
   const lines = [
     "📩 پیام جدید مشتری",
     user?.displayName ? `نام: ${user.displayName}` : `فرستنده: ${input.senderName}`,
@@ -422,7 +393,7 @@ async function forwardCustomerMessageToSupport(input: {
   ].filter(Boolean);
 
   try {
-    await sendBaleMessage({
+    await SendBaleMessage({
       chatId: supportChatId,
       text: lines.join("\n").slice(0, 4096),
       sentBy: { fullName: "سیستم" },
@@ -446,7 +417,7 @@ async function handleIncomingBaleUserMessage(message: BaleMessagePayload): Promi
     return;
   }
 
-  let user = await upsertBaleUserFromIncoming({
+  let user = await UpsertBaleUserFromIncoming({
     baleUserId,
     chatId,
     username: from?.username,
@@ -454,14 +425,14 @@ async function handleIncomingBaleUserMessage(message: BaleMessagePayload): Promi
     profileLastName: from?.last_name,
   });
 
-  await recordBaleUserMessage(chatId);
+  await RecordBaleUserMessage(chatId);
 
   if (message.contact) {
     try {
-      const result = await applyBaleContactToUser(chatId, message.contact as BaleIncomingContact);
+      const result = await ApplyBaleContactToUser(chatId, message.contact as BaleIncomingContact);
       user = result.user;
       if (result.completed) {
-        await sendBaleMessage({
+        await SendBaleMessage({
           chatId,
           text: BALE_ONBOARDING_DONE,
           replyMarkup: removeReplyKeyboard(),
@@ -471,13 +442,13 @@ async function handleIncomingBaleUserMessage(message: BaleMessagePayload): Promi
       }
 
       if (user.onboardingStep === "lastName") {
-        await sendBaleMessage({ chatId, text: BALE_LAST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
+        await SendBaleMessage({ chatId, text: BALE_LAST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
       } else {
-        await sendBaleMessage({ chatId, text: BALE_FIRST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
+        await SendBaleMessage({ chatId, text: BALE_FIRST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
       }
     } catch {
       await sendBalePhonePrompt(chatId, true);
-      await markBalePhonePromptSent(chatId);
+      await MarkBalePhonePromptSent(chatId);
     }
     return;
   }
@@ -488,30 +459,30 @@ async function handleIncomingBaleUserMessage(message: BaleMessagePayload): Promi
   }
 
   if (!user.phoneNumber) {
-    const typedPhone = isLikelyPhoneText(text) ? normalizeBalePhone(text) : "";
+    const typedPhone = IsLikelyPhoneText(text) ? NormalizeBalePhone(text) : "";
     if (typedPhone) {
       try {
-        const result = await applyBaleContactToUser(chatId, { phone_number: typedPhone });
+        const result = await ApplyBaleContactToUser(chatId, { phone_number: typedPhone });
         user = result.user;
-        await sendBaleMessage({ chatId, text: BALE_FIRST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
+        await SendBaleMessage({ chatId, text: BALE_FIRST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
         return;
       } catch {
         /* fall through to contact button prompt */
       }
     }
 
-    const fullPrompt = !(await hasBalePhonePromptBeenSent(chatId));
+    const fullPrompt = !(await HasBalePhonePromptBeenSent(chatId));
     await sendBalePhonePrompt(chatId, fullPrompt);
-    await markBalePhonePromptSent(chatId);
+    await MarkBalePhonePromptSent(chatId);
     return;
   }
 
   if (user.onboardingStep === "firstName") {
     try {
-      await applyBaleNameAnswer(chatId, "firstName", text);
-      await sendBaleMessage({ chatId, text: BALE_LAST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
+      await ApplyBaleNameAnswer(chatId, "firstName", text);
+      await SendBaleMessage({ chatId, text: BALE_LAST_NAME_PROMPT, sentBy: { fullName: "ربات" } });
     } catch {
-      await sendBaleMessage({
+      await SendBaleMessage({
         chatId,
         text: "لطفاً نام خود را به‌صورت متنی وارد کنید.",
         sentBy: { fullName: "ربات" },
@@ -522,15 +493,15 @@ async function handleIncomingBaleUserMessage(message: BaleMessagePayload): Promi
 
   if (user.onboardingStep === "lastName") {
     try {
-      await applyBaleNameAnswer(chatId, "lastName", text);
-      await sendBaleMessage({
+      await ApplyBaleNameAnswer(chatId, "lastName", text);
+      await SendBaleMessage({
         chatId,
         text: BALE_ONBOARDING_DONE,
         replyMarkup: removeReplyKeyboard(),
         sentBy: { fullName: "ربات" },
       });
     } catch {
-      await sendBaleMessage({
+      await SendBaleMessage({
         chatId,
         text: "لطفاً نام خانوادگی خود را به‌صورت متنی وارد کنید.",
         sentBy: { fullName: "ربات" },
@@ -652,7 +623,7 @@ async function sendBaleDocument(input: {
   });
 }
 
-export async function verifyBaleBotToken(token: string): Promise<{ id: number; username?: string; firstName?: string }> {
+export async function VerifyBaleBotToken(token: string): Promise<{ id: number; username?: string; firstName?: string }> {
   const value = String(token || "").trim();
   if (!value) {
     throw new BaleApiError("توکن ربات بله خالی است.");
@@ -670,16 +641,7 @@ export async function verifyBaleBotToken(token: string): Promise<{ id: number; u
   };
 }
 
-export type BaleWebhookStatus = {
-  active: boolean;
-  url: string;
-  localUrl: string;
-  pendingUpdates: number;
-  lastError: string;
-  publicUrlRequired: boolean;
-};
-
-export function buildBaleWebhookUrl(publicBaseUrl: string, secret: string): string {
+export function BuildBaleWebhookUrl(publicBaseUrl: string, secret: string): string {
   const base = String(publicBaseUrl || "").trim().replace(/\/$/, "");
   const key = String(secret || "").trim();
   if (!base || !key) {
@@ -688,8 +650,8 @@ export function buildBaleWebhookUrl(publicBaseUrl: string, secret: string): stri
   return `${base}/webhooks/bale/${encodeURIComponent(key)}`;
 }
 
-export async function verifyBaleWebhookSecret(secret: string): Promise<boolean> {
-  const expected = await getBaleWebhookSecret();
+export async function VerifyBaleWebhookSecret(secret: string): Promise<boolean> {
+  const expected = await GetBaleWebhookSecret();
   const received = String(secret || "").trim();
   return Boolean(expected && received && expected === received);
 }
@@ -707,8 +669,8 @@ async function callBaleWebhookMethod(method: string, body?: Record<string, unkno
   throw lastError instanceof Error ? lastError : new BaleApiError("درخواست webhook به API بله ناموفق بود.");
 }
 
-export async function deleteBaleWebhook(): Promise<void> {
-  if (!(await getBaleBotToken())) {
+export async function DeleteBaleWebhook(): Promise<void> {
+  if (!(await GetBaleBotToken())) {
     return;
   }
   try {
@@ -716,10 +678,10 @@ export async function deleteBaleWebhook(): Promise<void> {
   } catch {
     /* ignore when token missing or webhook already removed */
   }
-  await clearBaleWebhookSecret();
+  await ClearBaleWebhookSecret();
 }
 
-export async function registerBaleWebhook(publicBaseUrl: string): Promise<{ url: string }> {
+export async function RegisterBaleWebhook(publicBaseUrl: string): Promise<{ url: string }> {
   const base = String(publicBaseUrl || "").trim().replace(/\/$/, "");
   if (!base) {
     throw new BaleApiError("برای webhook مقدار PUBLIC_URL را در تنظیمات سرور مشخص کنید.");
@@ -728,29 +690,29 @@ export async function registerBaleWebhook(publicBaseUrl: string): Promise<{ url:
     throw new BaleApiError("آدرس webhook باید HTTPS باشد (مثلاً https://panel.example.com).");
   }
 
-  const secret = await ensureBaleWebhookSecret();
-  const url = buildBaleWebhookUrl(base, secret);
+  const secret = await EnsureBaleWebhookSecret();
+  const url = BuildBaleWebhookUrl(base, secret);
   await callBaleWebhookMethod("setWebhook", { url });
   return { url };
 }
 
-export async function ensureBaleWebhookRegistered(publicBaseUrl: string): Promise<string> {
-  if (!(await isBaleConfigured())) {
+export async function EnsureBaleWebhookRegistered(publicBaseUrl: string): Promise<string> {
+  if (!(await IsBaleConfigured())) {
     return "";
   }
   const base = String(publicBaseUrl || "").trim();
   if (!base) {
     return "";
   }
-  const result = await registerBaleWebhook(base);
+  const result = await RegisterBaleWebhook(base);
   return result.url;
 }
 
-export async function getBaleWebhookStatus(publicBaseUrl = ""): Promise<BaleWebhookStatus> {
+export async function GetBaleWebhookStatus(publicBaseUrl = ""): Promise<BaleWebhookStatus> {
   const base = String(publicBaseUrl || "").trim().replace(/\/$/, "");
-  const secret = await getBaleWebhookSecret();
-  const localUrl = buildBaleWebhookUrl(base, secret);
-  if (!(await isBaleConfigured())) {
+  const secret = await GetBaleWebhookSecret();
+  const localUrl = BuildBaleWebhookUrl(base, secret);
+  if (!(await IsBaleConfigured())) {
     return {
       active: false,
       url: "",
@@ -787,13 +749,13 @@ export async function getBaleWebhookStatus(publicBaseUrl = ""): Promise<BaleWebh
   }
 }
 
-export async function processBaleUpdate(update: BaleUpdate): Promise<boolean> {
+export async function ProcessBaleUpdate(update: BaleUpdate): Promise<boolean> {
   const message = update.message;
   if (!message) {
     return false;
   }
 
-  const text = formatIncomingBaleMessageText({
+  const text = FormatIncomingBaleMessageText({
     text: message.text,
     contact: message.contact as BaleIncomingContact | undefined,
   });
@@ -842,7 +804,7 @@ export async function processBaleUpdate(update: BaleUpdate): Promise<boolean> {
   return true;
 }
 
-export async function processBaleWebhookBody(body: unknown): Promise<boolean> {
+export async function ProcessBaleWebhookBody(body: unknown): Promise<boolean> {
   if (!body || typeof body !== "object") {
     return false;
   }
@@ -850,19 +812,19 @@ export async function processBaleWebhookBody(body: unknown): Promise<boolean> {
   if (!update.update_id && !update.message) {
     return false;
   }
-  return processBaleUpdate(update);
+  return ProcessBaleUpdate(update);
 }
 
-export async function syncBaleMessenger(publicBaseUrl = ""): Promise<{
+export async function SyncBaleMessenger(publicBaseUrl = ""): Promise<{
   users: import("./bale-users").BaleUserSyncResult;
   webhook: BaleWebhookStatus;
 }> {
-  const users = await syncBaleUsersFromMessages();
-  const webhook = await getBaleWebhookStatus(publicBaseUrl);
+  const users = await SyncBaleUsersFromMessages();
+  const webhook = await GetBaleWebhookStatus(publicBaseUrl);
   return { users, webhook };
 }
 
-export async function sendBaleMessage(input: {
+export async function SendBaleMessage(input: {
   chatId: string;
   text: string;
   replyMarkup?: BaleReplyMarkup;
@@ -919,8 +881,8 @@ export async function sendBaleMessage(input: {
   }
 }
 
-export async function listBaleMessagesPaged(query: BaleMessageQuery = {}): Promise<BaleMessagesPage> {
-  const parsed = parseBaleMessageQuery({
+export async function ListBaleMessagesPaged(query: BaleMessageQuery = {}): Promise<BaleMessagesPage> {
+  const parsed = ParseBaleMessageQuery({
     direction: query.direction,
     status: query.status,
     chatId: query.chatId,
@@ -938,7 +900,7 @@ export async function listBaleMessagesPaged(query: BaleMessageQuery = {}): Promi
   ]);
 
   const incomingChatIds = rows.filter((row) => row.direction !== "out").map((row) => String(row.chatId || ""));
-  const usersByChat = await findBaleUsersByChatIds(incomingChatIds);
+  const usersByChat = await FindBaleUsersByChatIds(incomingChatIds);
   const userLookup = new Map<string, { displayName: string; phoneNumber: string }>();
   for (const [chatId, user] of usersByChat) {
     userLookup.set(chatId, { displayName: user.displayName, phoneNumber: user.phoneNumber });
@@ -953,12 +915,12 @@ export async function listBaleMessagesPaged(query: BaleMessageQuery = {}): Promi
   };
 }
 
-export async function listBaleMessages(limit = 50): Promise<BaleMessageView[]> {
-  const page = await listBaleMessagesPaged({ limit, page: 1 });
+export async function ListBaleMessages(limit = 50): Promise<BaleMessageView[]> {
+  const page = await ListBaleMessagesPaged({ limit, page: 1 });
   return page.messages;
 }
 
-export async function notifyExpertPurchaseRequest(input: {
+export async function NotifyExpertPurchaseRequest(input: {
   ownerId: string;
   customerName: string;
   title: string;
@@ -968,11 +930,11 @@ export async function notifyExpertPurchaseRequest(input: {
   requestId: string;
   attachments?: PurchaseAttachment[];
 }): Promise<boolean> {
-  if (!(await isBaleConfigured())) {
+  if (!(await IsBaleConfigured())) {
     return false;
   }
 
-  const chatId = await findExpertBaleChatIdByOwnerId(input.ownerId);
+  const chatId = await FindExpertBaleChatIdByOwnerId(input.ownerId);
   if (!chatId) {
     return false;
   }
@@ -982,7 +944,7 @@ export async function notifyExpertPurchaseRequest(input: {
     return `- ${item.title}${code} × ${Number(item.quantity || 0).toLocaleString("fa-IR")}`;
   });
 
-  const didarUrl = buildDidarDealUrl(input.dealId);
+  const didarUrl = BuildDidarDealUrl(input.dealId);
   const attachments = Array.isArray(input.attachments) ? input.attachments : [];
   const sentBy = { fullName: "سیستم" };
 
@@ -1006,7 +968,7 @@ export async function notifyExpertPurchaseRequest(input: {
 
   try {
     if (attachment) {
-      const buffer = await readPurchaseFile(input.requestId, attachment.storedName);
+      const buffer = await ReadPurchaseFile(input.requestId, attachment.storedName);
       if (isImageMime(attachment.mime)) {
         await sendBalePhoto({
           chatId,
@@ -1031,11 +993,11 @@ export async function notifyExpertPurchaseRequest(input: {
       return true;
     }
 
-    await sendBaleMessage({ chatId, text, replyMarkup, sentBy });
+    await SendBaleMessage({ chatId, text, replyMarkup, sentBy });
     return true;
   } catch {
     return false;
   }
 }
 
-export { listBaleUsersPaged, parseBaleUserQuery, syncBaleUsersFromMessages, type BaleUserView, type BaleUsersPage, type BaleUserSyncResult } from "./bale-users";
+export { ListBaleUsersPaged, ParseBaleUserQuery, SyncBaleUsersFromMessages, type BaleUserView, type BaleUsersPage, type BaleUserSyncResult } from "./bale-users";

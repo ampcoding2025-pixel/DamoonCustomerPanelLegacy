@@ -1,5 +1,5 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Model } from "mongoose";
-import { hashPassword } from "../utils/password";
+import { HashPassword } from "../utils/password";
 import type { Role, SessionUser } from "../types/user";
 
 export const ROLES = {
@@ -46,7 +46,7 @@ MemberSchema.pre("save", async function hashOnSave() {
     return;
   }
 
-  this.password = await hashPassword(this.password);
+  this.password = await HashPassword(this.password);
 });
 
 MemberSchema.set("toJSON", {
@@ -62,7 +62,7 @@ export type MemberModel = Model<MemberAttrs>;
 
 export const Member = (mongoose.models.Member || mongoose.model("Member", MemberSchema)) as MemberModel;
 
-export function serializeMember(member: Pick<MemberAttrs, "fullName" | "username" | "mobile" | "email" | "role"> & { _id: unknown }): SessionUser {
+export function SerializeMember(member: Pick<MemberAttrs, "fullName" | "username" | "mobile" | "email" | "role"> & { _id: unknown }): SessionUser {
   const email = member.email ?? null;
   return {
     id: String(member._id),
@@ -74,6 +74,6 @@ export function serializeMember(member: Pick<MemberAttrs, "fullName" | "username
   };
 }
 
-export function isDeveloper(user?: Pick<SessionUser, "role"> | null): boolean {
+export function IsDeveloper(user?: Pick<SessionUser, "role"> | null): boolean {
   return user?.role === ROLES.DEVELOPER;
 }

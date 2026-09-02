@@ -105,7 +105,8 @@ function metaLine(item: { code?: string; unit?: string; unitPrice?: number; stoc
   return parts.join(" · ");
 }
 
-export function wirePurchaseForm(): void {
+/** Binds purchase request form submit, catalog, cart, and file upload UI. */
+export function WirePurchaseForm(): void {
   const pageRoot = document.querySelector<HTMLElement>("[data-purchase-page]");
   const form = document.querySelector<HTMLFormElement>("[data-purchase-form]");
   const hidden = document.querySelector<HTMLInputElement>("[data-purchase-items]");
@@ -952,7 +953,8 @@ export function wirePurchaseForm(): void {
   render();
 }
 
-export function wirePurchaseReview(): void {
+/** Binds customer star-rating and review form on purchase detail pages. */
+export function WirePurchaseReview(): void {
   const root = document.querySelector<HTMLElement>("[data-purchase-review]");
   if (!root) {
     return;

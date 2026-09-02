@@ -11,24 +11,24 @@ import config from "./config";
 import pageRoutes from "./routes/pages";
 import apiRoutes from "./routes/api";
 import webhookRoutes from "./routes/webhooks";
-import { exposeUser } from "./middleware/auth";
-import { formatDidarValue } from "./utils/didar-view";
-import { resolvePublicBaseUrl } from "./utils/network";
-import { devUrlScheme } from "./utils/dev-tls";
-import notFound from "./middleware/notFound";
-import errorHandler from "./middleware/errorHandler";
-import liveTraffic from "./middleware/liveTraffic";
+import { ExposeUser } from "./middleware/auth";
+import { FormatDidarValue } from "./utils/didar-view";
+import { ResolvePublicBaseUrl } from "./utils/network";
+import { DevUrlScheme } from "./utils/dev-tls";
+import NotFound from "./middleware/notFound";
+import ErrorHandler from "./middleware/errorHandler";
+import LiveTraffic from "./middleware/liveTraffic";
 
 export default function createApp(): Express {
   const app = express();
-  const scheme = devUrlScheme(config.devHttps);
+  const scheme = DevUrlScheme(config.devHttps);
 
   app.set("view engine", "ejs");
   app.set("views", path.join(__dirname, "views"));
   app.set("trust proxy", config.trustProxy);
   app.locals.appName = config.appName;
   app.locals.appNameEn = config.appNameEn;
-  app.locals.formatDidarValue = formatDidarValue;
+  app.locals.FormatDidarValue = FormatDidarValue;
 
   app.use(
     helmet({
@@ -52,9 +52,9 @@ export default function createApp(): Express {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   app.use(express.static(path.join(__dirname, "..", "public")));
-  app.use(liveTraffic);
+  app.use(LiveTraffic);
   app.use((req, res, next) => {
-    res.locals.publicBaseUrl = resolvePublicBaseUrl(req, config.publicUrl, config.port, scheme);
+    res.locals.publicBaseUrl = ResolvePublicBaseUrl(req, config.publicUrl, config.port, scheme);
     next();
   });
 
@@ -76,14 +76,14 @@ export default function createApp(): Express {
       },
     })
   );
-  app.use(exposeUser);
+  app.use(ExposeUser);
 
   app.use(webhookRoutes);
   app.use("/", pageRoutes);
   app.use("/api", apiRoutes);
 
-  app.use(notFound);
-  app.use(errorHandler);
+  app.use(NotFound);
+  app.use(ErrorHandler);
 
   return app;
 }

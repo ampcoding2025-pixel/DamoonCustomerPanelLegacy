@@ -1,17 +1,18 @@
 import selfsigned from "selfsigned";
-import { listLanAddresses } from "./network";
+import { ListLanAddresses } from "./network";
 
 export type DevTlsCredentials = {
   key: string;
   cert: string;
 };
 
-export async function createDevTlsCredentials(): Promise<DevTlsCredentials> {
+/** Generates a self-signed TLS certificate for local/LAN dev HTTPS. */
+export async function CreateDevTlsCredentials(): Promise<DevTlsCredentials> {
   const altNames: Array<{ type: 2 | 7; value?: string; ip?: string }> = [
     { type: 2, value: "localhost" },
     { type: 7, ip: "127.0.0.1" },
   ];
-  for (const item of listLanAddresses()) {
+  for (const item of ListLanAddresses()) {
     altNames.push({ type: 7, ip: item.address });
   }
 
@@ -38,6 +39,7 @@ export async function createDevTlsCredentials(): Promise<DevTlsCredentials> {
   };
 }
 
-export function devUrlScheme(devHttps: boolean): "http" | "https" {
+/** Maps the devHttps flag to the URL scheme used in logs and redirects. */
+export function DevUrlScheme(devHttps: boolean): "http" | "https" {
   return devHttps ? "https" : "http";
 }

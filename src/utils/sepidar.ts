@@ -1,11 +1,12 @@
+import type { SepidarSyncProgress } from "@/types/didar";
 import { DidarProduct } from "../models/didar-product";
 import type { DidarRecord } from "../models/didar-user";
 import { HttpError } from "./http-error";
 import {
-  getSepidarApiKey,
-  getSepidarApiPassword,
-  getSepidarApiUrl,
-  recordDidarProductSync,
+  GetSepidarApiKey,
+  GetSepidarApiPassword,
+  GetSepidarApiUrl,
+  RecordDidarProductSync,
 } from "./settings";
 
 const PAGE_SIZE = 500;
@@ -36,14 +37,7 @@ const ARABIC_TO_PERSIAN: Record<string, string> = {
   "٩": "۹",
 };
 
-export type SepidarSyncProgress = {
-  running: boolean;
-  upserted: number;
-  total: number;
-  message: string;
-  error: string;
-  done: boolean;
-};
+export type { SepidarSyncProgress } from "@/types/didar";
 
 function blankProgress(): SepidarSyncProgress {
   return {
@@ -110,7 +104,7 @@ function setProgress(patch: Partial<SepidarSyncProgress>): SepidarSyncProgress {
   return { ...job.progress };
 }
 
-export function getSepidarProductSyncProgress(): SepidarSyncProgress {
+export function GetSepidarProductSyncProgress(): SepidarSyncProgress {
   return { ...job.progress };
 }
 
@@ -134,7 +128,7 @@ function textValue(record: Record<string, unknown>, ...keys: string[]): string {
   return "";
 }
 
-export function sepidarItemToProduct(row: unknown): DidarRecord | null {
+export function SepidarItemToProduct(row: unknown): DidarRecord | null {
   if (!isRecord(row)) {
     return null;
   }
@@ -264,9 +258,9 @@ async function fetchItemList(options: {
 
 async function requireSepidarCredentials(): Promise<{ token: string; password: string; apiUrl: string }> {
   const [token, password, apiUrl] = await Promise.all([
-    getSepidarApiKey(),
-    getSepidarApiPassword(),
-    getSepidarApiUrl(),
+    GetSepidarApiKey(),
+    GetSepidarApiPassword(),
+    GetSepidarApiUrl(),
   ]);
 
   if (!token) {
@@ -286,7 +280,7 @@ async function upsertSepidarProducts(rows: unknown[], syncedAt: Date): Promise<{
   let failed = 0;
 
   for (const row of rows) {
-    const doc = sepidarItemToProduct(row);
+    const doc = SepidarItemToProduct(row);
     if (!doc || seen.has(doc.Id)) {
       if (!doc) {
         failed += 1;
@@ -321,7 +315,7 @@ async function upsertSepidarProducts(rows: unknown[], syncedAt: Date): Promise<{
   return { count: docs.length, failed };
 }
 
-export function startSepidarProductSync(): SepidarSyncProgress {
+export function StartSepidarProductSync(): SepidarSyncProgress {
   if (!job.progress.running) {
     setProgress({
       running: true,
@@ -331,13 +325,13 @@ export function startSepidarProductSync(): SepidarSyncProgress {
       error: "",
       done: false,
     });
-    void runSepidarProductSync().catch(() => undefined);
+    void RunSepidarProductSync().catch(() => undefined);
   }
 
-  return getSepidarProductSyncProgress();
+  return GetSepidarProductSyncProgress();
 }
 
-export async function runSepidarProductSync(): Promise<{ count: number }> {
+export async function RunSepidarProductSync(): Promise<{ count: number }> {
   if (job.busy) {
     throw new HttpError("سینک محصولات در حال انجام است. کمی بعد دوباره تلاش کنید.", 429);
   }
@@ -401,7 +395,7 @@ export async function runSepidarProductSync(): Promise<{ count: number }> {
       offset += 1;
     }
 
-    await recordDidarProductSync(upserted);
+    await RecordDidarProductSync(upserted);
     setProgress({
       running: false,
       done: true,

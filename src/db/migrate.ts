@@ -61,7 +61,7 @@ async function moveCollection(db: Db, from: string, to: string): Promise<void> {
   await db.collection(from).drop().catch(() => undefined);
 }
 
-export async function migrateDidarCollections(): Promise<void> {
+export async function MigrateDidarCollections(): Promise<void> {
   const db = mongoose.connection.db;
 
   if (!db) {

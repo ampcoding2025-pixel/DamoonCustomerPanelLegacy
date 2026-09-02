@@ -150,7 +150,7 @@ export interface NavOptions {
   baleMessengerEnabled?: boolean;
 }
 
-export function initials(fullName?: string | null): string {
+export function Initials(fullName?: string | null): string {
   const parts = String(fullName || "")
     .trim()
     .split(/\s+/)
@@ -167,7 +167,7 @@ export function initials(fullName?: string | null): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`;
 }
 
-export function homePathFor(user?: Pick<SessionUser, "role"> | null): string {
+export function HomePathFor(user?: Pick<SessionUser, "role"> | null): string {
   if (user?.role === CUSTOMER_ROLE) {
     return "/purchase-requests";
   }
@@ -177,7 +177,7 @@ export function homePathFor(user?: Pick<SessionUser, "role"> | null): string {
   return "/";
 }
 
-export function itemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
+export function ItemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
   const role = user?.role;
   if (!role) {
     return [];
@@ -194,8 +194,8 @@ export function itemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavO
   });
 }
 
-export function navGroupsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
-  const items = itemsFor(user, options);
+export function NavGroupsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
+  const items = ItemsFor(user, options);
 
   return NAV_GROUPS.map((group) => ({
     ...group,
@@ -203,12 +203,12 @@ export function navGroupsFor(user?: Pick<SessionUser, "role"> | null, options?: 
   })).filter((group) => group.items.length);
 }
 
-export function railItemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
-  return itemsFor(user, options).filter((item) => item.rail);
+export function RailItemsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions): NavItem[] {
+  return ItemsFor(user, options).filter((item) => item.rail);
 }
 
-export function sectionsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
-  return itemsFor(user, options).map((item) => ({
+export function SectionsFor(user?: Pick<SessionUser, "role"> | null, options?: NavOptions) {
+  return ItemsFor(user, options).map((item) => ({
     path: item.path,
     title: item.title,
     desc: item.title,

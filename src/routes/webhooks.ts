@@ -1,19 +1,19 @@
 import { Router } from "express";
-import asyncHandler from "../middleware/asyncHandler";
-import { processBaleWebhookBody, verifyBaleWebhookSecret } from "../utils/bale";
+import AsyncHandler from "../middleware/asyncHandler";
+import { ProcessBaleWebhookBody, VerifyBaleWebhookSecret } from "../utils/bale";
 
 const router = Router();
 
 router.post(
   "/webhooks/bale/:secret",
-  asyncHandler(async (req, res) => {
+  AsyncHandler(async (req, res) => {
     const secret = String(req.params.secret || "").trim();
-    if (!(await verifyBaleWebhookSecret(secret))) {
+    if (!(await VerifyBaleWebhookSecret(secret))) {
       res.sendStatus(404);
       return;
     }
 
-    await processBaleWebhookBody(req.body);
+    await ProcessBaleWebhookBody(req.body);
     res.sendStatus(200);
   })
 );
