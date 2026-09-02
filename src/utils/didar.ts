@@ -16,13 +16,13 @@ import { CacheRemember } from "./cache";
 import { SyncPurchaseRequestsAfterDealSync } from "./purchase-sync";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
-const PAGE_SIZE = 100;
-const COMPANY_PAGE_SIZE = 100;
-const CUSTOMER_PAGE_SIZE = 50;
-const DEAL_PAGE_SIZE = 50;
+const SYNC_FETCH_LIMIT = 50_000;
+const SYNC_REQUEST_TIMEOUT_MS = 120_000;
 const PRODUCT_LIST_TIMEOUT_MS = 90000;
-const PAGE_DELAY_MS = 5000;
 const FETCH_TIMEOUT_MS = 25000;
+const DEAL_SEARCH_PATHS = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"] as const;
+
+let cachedDealSearchPath: (typeof DEAL_SEARCH_PATHS)[number] | null = null;
 
 const CONTACT_SEARCH_CRITERIA = {
   IsDeleted: 0,
@@ -1310,13 +1310,12 @@ async function runDidarSync(kind: DidarSyncKind): Promise<{ count: number }> {
 async function runPagedDidarSync(options: {
   kind: DidarSyncKind;
   noun: string;
-  pageSize: number;
-  delayMs: number;
-  fetchPage: (apiKey: string, from: number) => Promise<unknown>;
+  fetchPage: (apiKey: string) => Promise<unknown>;
   model: Model<DidarRecord>;
   preserveKeys?: readonly string[];
   defaultsOnInsert?: Record<string, unknown>;
-  afterPage?: (ids: string[]) => Promise<unknown>;
+  /** Runs in background after sync is marked complete (credentials, enrichment, etc.). */
+  postSync?: (ids: string[]) => Promise<unknown>;
   record: (count: number) => Promise<void>;
 }): Promise<{ count: number }> {
   const job = syncJobs[options.kind];
@@ -1334,50 +1333,27 @@ async function runPagedDidarSync(options: {
     done: false,
   });
 
-  const delaySeconds = Math.round(options.delayMs / 1000).toLocaleString("fa-IR");
-
   try {
     const apiKey = await requireDidarApiKey();
     const syncedAt = new Date();
-    let from = 0;
-    let total = Number.POSITIVE_INFINITY;
-    let upserted = 0;
 
-    while (from < total) {
-      if (from > 0) {
-        setSyncProgress(options.kind, {
-          message: `توقف ${delaySeconds} ثانیه‌ای — ${upserted.toLocaleString("fa-IR")} از ${total.toLocaleString("fa-IR")} ${options.noun} ذخیره شد.`,
-        });
-        await sleep(options.delayMs);
-      }
+    setSyncProgress(options.kind, {
+      message: "در حال دریافت از دیدار...",
+    });
 
-      setSyncProgress(options.kind, {
-        message: from === 0 ? "در حال دریافت اولین دسته از دیدار..." : "در حال دریافت دسته بعد...",
-      });
+    const page = unpackList(await options.fetchPage(apiKey));
+    const total = page.total || page.list.length;
+    const pageIds = uniqueById(page.list.map(toDidarDocument)).map((doc) => doc.Id);
+    const upserted = await UpsertDidarDocuments(options.model, page.list, syncedAt, {
+      preserveKeys: options.preserveKeys,
+      defaultsOnInsert: options.defaultsOnInsert,
+    });
 
-      const page = unpackList(await options.fetchPage(apiKey, from));
-      total = page.total || from + page.list.length;
-      const pageIds = uniqueById(page.list.map(toDidarDocument)).map((doc) => doc.Id);
-      upserted += await UpsertDidarDocuments(options.model, page.list, syncedAt, {
-        preserveKeys: options.preserveKeys,
-        defaultsOnInsert: options.defaultsOnInsert,
-      });
-      if (options.afterPage) {
-        await options.afterPage(pageIds);
-      }
-
-      setSyncProgress(options.kind, {
-        upserted,
-        total: Number.isFinite(total) ? total : upserted,
-        message: `${upserted.toLocaleString("fa-IR")} از ${Number(total).toLocaleString("fa-IR")} ${options.noun} ذخیره شد.`,
-      });
-
-      if (!page.list.length || page.list.length < options.pageSize) {
-        break;
-      }
-
-      from += page.list.length;
-    }
+    setSyncProgress(options.kind, {
+      upserted,
+      total: Number.isFinite(total) ? total : upserted,
+      message: `${upserted.toLocaleString("fa-IR")} از ${Number(total).toLocaleString("fa-IR")} ${options.noun} ذخیره شد.`,
+    });
 
     await options.record(upserted);
     setSyncProgress(options.kind, {
@@ -1387,6 +1363,11 @@ async function runPagedDidarSync(options: {
       total: Number.isFinite(total) ? total : upserted,
       message: `${upserted.toLocaleString("fa-IR")} ${options.noun} با موفقیت سینک شد.`,
     });
+
+    if (options.postSync) {
+      void options.postSync(pageIds).catch(() => undefined);
+    }
+
     return { count: upserted };
   } catch (err) {
     const message = err instanceof Error ? err.message : `سینک ${options.noun} با دیدار انجام نشد.`;
@@ -1420,8 +1401,6 @@ export async function SyncDidarProducts(): Promise<{ count: number }> {
   return runPagedDidarSync({
     kind: "products",
     noun: "محصول",
-    pageSize: 20_000,
-    delayMs: 0,
     model: DidarProduct,
     record: RecordDidarProductSync,
     fetchPage: async (apiKey) => {
@@ -1453,13 +1432,18 @@ export async function SyncDidarUsers(): Promise<{ count: number }> {
   return runPagedDidarSync({
     kind: "users",
     noun: "کاربر",
-    pageSize: PAGE_SIZE,
-    delayMs: PAGE_DELAY_MS,
     model: DidarUser,
     preserveKeys: EXPERT_LOCAL_KEYS,
-    afterPage: EnsureExpertCredentialsForIds,
+    postSync: EnsureExpertCredentialsForIds,
     record: RecordDidarSync,
-    fetchPage: (apiKey, from) => requestDidar(apiKey, "User/List", "POST", { From: from, Limit: PAGE_SIZE }),
+    fetchPage: (apiKey) =>
+      requestDidar(
+        apiKey,
+        "User/List",
+        "POST",
+        { From: 0, Limit: SYNC_FETCH_LIMIT },
+        SYNC_REQUEST_TIMEOUT_MS
+      ),
   });
 }
 
@@ -1467,16 +1451,20 @@ export async function SyncDidarCompanies(): Promise<{ count: number }> {
   return runPagedDidarSync({
     kind: "companies",
     noun: "شرکت",
-    pageSize: COMPANY_PAGE_SIZE,
-    delayMs: PAGE_DELAY_MS,
     model: DidarCompany,
     record: RecordDidarCompanySync,
-    fetchPage: (apiKey, from) =>
-      requestDidar(apiKey, "contact/CompanySearch", "POST", {
-        Criteria: CONTACT_SEARCH_CRITERIA,
-        From: from,
-        Limit: COMPANY_PAGE_SIZE,
-      }),
+    fetchPage: (apiKey) =>
+      requestDidar(
+        apiKey,
+        "contact/CompanySearch",
+        "POST",
+        {
+          Criteria: CONTACT_SEARCH_CRITERIA,
+          From: 0,
+          Limit: SYNC_FETCH_LIMIT,
+        },
+        SYNC_REQUEST_TIMEOUT_MS
+      ),
   });
 }
 
@@ -1484,20 +1472,37 @@ export async function SyncDidarCustomers(): Promise<{ count: number }> {
   return runPagedDidarSync({
     kind: "customers",
     noun: "مشتری",
-    pageSize: CUSTOMER_PAGE_SIZE,
-    delayMs: PAGE_DELAY_MS,
     model: DidarCustomer,
     preserveKeys: CUSTOMER_LOCAL_KEYS,
     defaultsOnInsert: { CanAccessToPanel: false },
-    afterPage: EnsureCustomerCredentialsForIds,
+    postSync: EnsureCustomerCredentialsForIds,
     record: RecordDidarCustomerSync,
-    fetchPage: (apiKey, from) =>
-      requestDidar(apiKey, "contact/PersonSearch", "POST", {
-        Criteria: CONTACT_SEARCH_CRITERIA,
-        From: from,
-        Limit: CUSTOMER_PAGE_SIZE,
-      }),
+    fetchPage: (apiKey) =>
+      requestDidar(
+        apiKey,
+        "contact/PersonSearch",
+        "POST",
+        {
+          Criteria: CONTACT_SEARCH_CRITERIA,
+          From: 0,
+          Limit: SYNC_FETCH_LIMIT,
+        },
+        SYNC_REQUEST_TIMEOUT_MS
+      ),
   });
+}
+
+function didarDisplayName(record: Record<string, unknown> | null, ...keys: string[]): string {
+  if (!record) {
+    return "";
+  }
+  for (const key of keys) {
+    const value = record[key];
+    if (value != null && String(value).trim()) {
+      return String(value).trim();
+    }
+  }
+  return "";
 }
 
 function tagDidarDeal(row: unknown): Record<string, unknown> {
@@ -1511,7 +1516,47 @@ function tagDidarDeal(row: unknown): Record<string, unknown> {
   if (deal.FinalAdjustmentPrice == null && deal.Price != null) {
     deal.FinalAdjustmentPrice = deal.Price;
   }
+
+  const person = isRecord(deal.Person) ? deal.Person : isRecord(data.Person) ? data.Person : null;
+  const company = isRecord(deal.Company) ? deal.Company : isRecord(data.Company) ? data.Company : null;
+  const owner = isRecord(deal.Owner) ? deal.Owner : isRecord(data.Owner) ? data.Owner : null;
+
+  if (!String(deal.PersonName || "").trim()) {
+    deal.PersonName =
+      didarDisplayName(person, "DisplayName", "PersonName", "ContactName") ||
+      `${didarDisplayName(person, "FirstName")} ${didarDisplayName(person, "LastName")}`.trim();
+  }
+  if (!String(deal.CompanyName || "").trim()) {
+    deal.CompanyName = didarDisplayName(company, "CompanyName", "DisplayName");
+  }
+  if (!String(deal.OwnerName || "").trim()) {
+    deal.OwnerName = didarDisplayName(owner, "DisplayName", "UserName");
+  }
+
   return deal;
+}
+
+async function fetchDidarDealList(apiKey: string, body: Record<string, unknown>): Promise<{ list: unknown[]; total: number }> {
+  const paths = cachedDealSearchPath
+    ? [cachedDealSearchPath, ...DEAL_SEARCH_PATHS.filter((path) => path !== cachedDealSearchPath)]
+    : [...DEAL_SEARCH_PATHS];
+  let lastError: unknown;
+
+  for (const path of paths) {
+    try {
+      const page = unpackList(await requestDidar(apiKey, path, "POST", body, SYNC_REQUEST_TIMEOUT_MS));
+      cachedDealSearchPath = path;
+      const deals = page.list.map(asDealRow).filter((item): item is Record<string, unknown> => item !== null).map(tagDidarDeal);
+      return { list: deals, total: page.total || deals.length };
+    } catch (err) {
+      lastError = err;
+      if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
+        throw err;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new HttpError("فهرست معاملات دیدار دریافت نشد.", 502);
 }
 
 async function enrichDidarDealNames(ids: string[]): Promise<void> {
@@ -1599,57 +1644,28 @@ export async function SyncDidarDeals(): Promise<{ count: number }> {
     SearchToTime: "9999-12-01T00:00:00.000Z",
   };
 
-  const syncedDealIds = new Set<string>();
-
-  const result = await runPagedDidarSync({
+  return runPagedDidarSync({
     kind: "deals",
     noun: "معامله",
-    pageSize: DEAL_PAGE_SIZE,
-    delayMs: PAGE_DELAY_MS,
     model: DidarDeal,
-    afterPage: async (ids) => {
-      for (const id of ids) {
-        const key = IsUsableDidarId(id).toLowerCase();
-        if (key) {
-          syncedDealIds.add(key);
-        }
-      }
+    postSync: async (ids) => {
+      const syncedDealIds = new Set(
+        ids.map((id) => IsUsableDidarId(id).toLowerCase()).filter(Boolean)
+      );
       await enrichDidarDealNames(ids);
+      await SyncPurchaseRequestsAfterDealSync(syncedDealIds);
     },
     record: RecordDidarDealSync,
-    fetchPage: async (apiKey, from) => {
-      const paths = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"];
-      const body = { Criteria: time, From: from, Limit: DEAL_PAGE_SIZE };
-      let lastError: unknown;
-      for (const path of paths) {
-        try {
-          const page = unpackList(await requestDidar(apiKey, path, "POST", body));
-          const rawCount = page.list.length;
-          const deals = page.list.map(asDealRow).filter((item): item is Record<string, unknown> => item !== null).map(tagDidarDeal);
-          const list =
-            rawCount >= DEAL_PAGE_SIZE && deals.length > 0 && deals.length < DEAL_PAGE_SIZE
-              ? [...deals, ...Array.from({ length: DEAL_PAGE_SIZE - deals.length }, () => ({}))]
-              : deals;
-          return {
-            Response: {
-              List: list,
-              TotalCount: page.total || from + rawCount,
-            },
-          };
-        } catch (err) {
-          lastError = err;
-          if (!(err instanceof HttpError) || !/وجود ندارد/.test(err.message)) {
-            throw err;
-          }
-        }
-      }
-      throw lastError instanceof Error ? lastError : new HttpError("فهرست معاملات دیدار دریافت نشد.", 502);
+    fetchPage: async (apiKey) => {
+      const page = await fetchDidarDealList(apiKey, { Criteria: time, From: 0, Limit: SYNC_FETCH_LIMIT });
+      return {
+        Response: {
+          List: page.list,
+          TotalCount: page.total,
+        },
+      };
     },
   });
-
-  await SyncPurchaseRequestsAfterDealSync(syncedDealIds);
-
-  return result;
 }
 
 export function GetCustomerSyncProgress(): DidarSyncProgress {

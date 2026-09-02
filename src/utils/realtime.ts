@@ -134,6 +134,10 @@ function publishLiveMetrics(payload: { type: "live-metrics"; point?: LiveMetricP
 }
 
 export function AttachNotificationSocket(server: HttpServer): void {
+  if (!config.websocketEnabled) {
+    return;
+  }
+
   OnNotification(PushNotification);
   StartLiveMetrics({
     onlineCount: OnlineUserCount,

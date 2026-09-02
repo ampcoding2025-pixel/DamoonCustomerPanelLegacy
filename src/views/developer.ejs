@@ -37,6 +37,7 @@
     </article>
   </div>
 
+  <% if (typeof websocketEnabled !== "undefined" && websocketEnabled) { %>
   <article class="club-card mb-5 p-5 sm:p-6" data-live-metrics>
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -78,6 +79,7 @@
       <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-[#db2777]"></span>محصولات</span>
     </div>
   </article>
+  <% } %>
 
   <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/members">

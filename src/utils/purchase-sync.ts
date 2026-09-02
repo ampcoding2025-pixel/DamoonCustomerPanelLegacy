@@ -26,6 +26,20 @@ export async function SyncPurchaseRequestsAfterDealSync(syncedDealIds: ReadonlyS
     .select("_id didarDealId status pipelineStageTitle")
     .lean();
 
+  const activeDealIds = [
+    ...new Set(
+      rows
+        .map((row) => IsUsableDidarId(row.didarDealId))
+        .filter((dealId) => dealId && syncedDealIds.has(dealId.toLowerCase()))
+    ),
+  ];
+  const deals = activeDealIds.length
+    ? await DidarDeal.find({ Id: { $in: activeDealIds } })
+        .select("Id Status DealStatus status PipelineStageTitle StageTitle")
+        .lean()
+    : [];
+  const dealById = new Map(deals.map((deal) => [String(deal.Id || "").toLowerCase(), deal]));
+
   for (const row of rows) {
     const dealId = IsUsableDidarId(row.didarDealId);
     if (!dealId) {
@@ -52,7 +66,7 @@ export async function SyncPurchaseRequestsAfterDealSync(syncedDealIds: ReadonlyS
       continue;
     }
 
-    const deal = await DidarDeal.findOne({ Id: dealId }).lean();
+    const deal = dealById.get(key);
     if (!deal) {
       stats.unchanged += 1;
       continue;

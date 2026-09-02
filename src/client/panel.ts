@@ -465,7 +465,9 @@ import { WireDealWorkspace } from "./deal-workspace";
       }
     });
 
-    connect();
+    if (document.documentElement.dataset.websocketEnabled === "1") {
+      connect();
+    }
   }
 
   function WireDidarSync(): void {
@@ -1432,5 +1434,7 @@ import { WireDealWorkspace } from "./deal-workspace";
   WireDealWorkspace();
   WireNewsFeed();
   WireNotifications();
-  WireLiveMetrics();
+  if (document.documentElement.dataset.websocketEnabled === "1") {
+    WireLiveMetrics();
+  }
 })();

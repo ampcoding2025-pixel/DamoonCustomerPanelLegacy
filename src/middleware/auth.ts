@@ -125,6 +125,7 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
+  res.locals.websocketEnabled = config.websocketEnabled;
 
   try {
     const [settings, baleToken] = await Promise.all([GetPublicSettings(), GetBaleBotToken()]);
