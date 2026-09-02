@@ -5,7 +5,6 @@ import { RequireCustomer } from "../../middleware/auth";
 import { WantsJson, BodyString, BodyValue } from "@/helpers/http";
 import { ToEnglishDigits } from "../../utils/password";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
-import { RecordLiveOrder } from "../../utils/live-metrics";
 import { CreateNotification } from "../../utils/notifications";
 import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import {
@@ -159,7 +158,6 @@ export function CreatePurchaseRoutes(): Router {
           uploaded,
           PanelBaseUrl(req)
         );
-        RecordLiveOrder();
         const productCount = Array.isArray(request.items) ? request.items.length : 0;
         const fileCount = uploaded.length;
         await CreateNotification({

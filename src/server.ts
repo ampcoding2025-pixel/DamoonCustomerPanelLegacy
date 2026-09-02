@@ -22,7 +22,6 @@ import { BaleMessage } from "./models/bale-message";
 import { BaleUser } from "./models/bale-user";
 import { WebhookLog } from "./models/webhook-log";
 import { SmsLog } from "./models/sms-log";
-import { AttachNotificationSocket } from "./utils/realtime";
 import { StartCacheMaintenance } from "./utils/cache";
 import { ListLanAddresses } from "./utils/network";
 import { CreateDevTlsCredentials, DevUrlScheme } from "./utils/dev-tls";
@@ -81,7 +80,6 @@ async function startServer(): Promise<void> {
   const server: Server = tls
     ? https.createServer(tls, app).listen(config.port, config.host, logListenUrls)
     : app.listen(config.port, config.host, logListenUrls);
-  AttachNotificationSocket(server);
 
   void EnsureMissingCustomerCredentials()
     .then((count) => {

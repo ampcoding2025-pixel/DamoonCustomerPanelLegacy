@@ -6,6 +6,7 @@ import { GetPublicSettings, GetBaleBotToken } from "../utils/settings";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { CustomerHasPanelAccess } from "../utils/customer-access";
 import { ExpertHasPanelAccess } from "../utils/expert-access";
+import { UnreadNotificationCount } from "../utils/notifications";
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/captcha", "/logout"]);
 
@@ -125,15 +126,21 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
-  res.locals.websocketEnabled = config.websocketEnabled;
+  res.locals.unreadNotificationCount = 0;
 
   try {
-    const [settings, baleToken] = await Promise.all([GetPublicSettings(), GetBaleBotToken()]);
+    const sessionUser = req.session.user;
+    const [settings, baleToken, unreadNotificationCount] = await Promise.all([
+      GetPublicSettings(),
+      GetBaleBotToken(),
+      sessionUser ? UnreadNotificationCount(sessionUser) : Promise.resolve(0),
+    ]);
     const baleMessengerEnabled = Boolean(baleToken);
     const navOptions = { baleMessengerEnabled };
 
     res.locals.registrationEnabled = settings.registrationEnabled;
     res.locals.baleMessengerEnabled = baleMessengerEnabled;
+    res.locals.unreadNotificationCount = unreadNotificationCount;
     res.locals.navGroups = req.session.user ? NavGroupsFor(req.session.user, navOptions) : [];
     res.locals.railItems = req.session.user ? RailItemsFor(req.session.user, navOptions) : [];
     next();

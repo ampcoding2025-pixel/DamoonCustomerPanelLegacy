@@ -9,7 +9,6 @@ import {
 } from "../models/notification";
 import { ROLES } from "../models/member";
 import { CUSTOMER_ROLE, EXPERT_ROLE, type Role, type SessionUser } from "../types/user";
-import { EmitNotification } from "./notify-bus";
 
 const LIST_LIMIT = 80;
 
@@ -153,7 +152,6 @@ export async function CreateNotification(input: {
 
   const payload = toPublic(doc, new Set());
   payload.read = false;
-  EmitNotification(payload);
   return payload;
 }
 

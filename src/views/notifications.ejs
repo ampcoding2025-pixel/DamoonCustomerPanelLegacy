@@ -15,7 +15,7 @@
   <% if (typeof isDeveloper !== "undefined" && isDeveloper) { %>
   <article class="club-card p-6">
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">ارسال اعلان</h2>
-    <p class="mt-0 mb-5 text-sm leading-6 text-muted">پیام برای کاربران آنلاین بلافاصله نمایش داده می‌شود. بقیه بعد از ورود بعدی آن را می‌بینند.</p>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted">اعلان در پایگاه داده ثبت می‌شود و کاربران بعد از رفرش صفحه آن را می‌بینند.</p>
     <form class="grid gap-4" method="post" action="/notifications" data-notify-form>
       <div class="grid gap-4 md:grid-cols-[1fr_220px]">
         <div>
@@ -74,7 +74,7 @@
     </div>
     <div class="<%= (typeof notifications !== "undefined" && notifications.length) ? 'hidden' : '' %> rounded-[28px] bg-paper px-6 py-12 text-center" data-notify-empty>
       <p class="m-0 text-lg font-bold">اعلان جدیدی ندارید</p>
-      <p class="mt-2 mb-0 text-sm text-muted">وقتی پیام جدیدی ثبت شود، بلافاصله در این فهرست می‌آید.</p>
+      <p class="mt-2 mb-0 text-sm text-muted">وقتی پیام جدیدی ثبت شود، بعد از رفرش صفحه در این فهرست نمایش داده می‌شود.</p>
     </div>
   </section>
 </section>

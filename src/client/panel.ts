@@ -1,4 +1,3 @@
-import { WireLiveMetrics } from "./live-metrics";
 import { WirePurchaseForm, WirePurchaseReview } from "./purchase";
 import { WireDealWorkspace } from "./deal-workspace";
 
@@ -208,8 +207,6 @@ import { WireDealWorkspace } from "./deal-workspace";
     const badges = Array.from(document.querySelectorAll<HTMLElement>("[data-unread-badge]"));
     const list = document.querySelector<HTMLElement>("[data-notify-list]");
     const empty = document.querySelector<HTMLElement>("[data-notify-empty]");
-    const toasts = document.querySelector<HTMLElement>("[data-notify-toasts]");
-    const onPage = Boolean(document.querySelector("[data-notify-page]"));
     const audienceLabels: Record<string, string> = {
       all: "همه کاربران",
       customers: "مشتریان",
@@ -310,28 +307,6 @@ import { WireDealWorkspace } from "./deal-workspace";
       empty?.classList.toggle("hidden", list.children.length > 0);
     }
 
-    function showToast(item: LiveNotification): void {
-      if (!toasts || onPage) {
-        return;
-      }
-
-      const toast = document.createElement("a");
-      toast.className =
-        "pointer-events-auto block rounded-2xl bg-brand px-4 py-3 text-white no-underline shadow-lg ring-1 ring-white/10";
-      toast.href = "/notifications";
-      const title = document.createElement("p");
-      title.className = "m-0 text-sm font-bold";
-      title.textContent = item.title;
-      const body = document.createElement("p");
-      body.className = "mt-1 mb-0 text-xs leading-5 text-white/80";
-      body.textContent = item.body;
-      toast.append(title, body);
-      toasts.appendChild(toast);
-      window.setTimeout(() => {
-        toast.remove();
-      }, 6000);
-    }
-
     async function markRead(id: string): Promise<void> {
       const row = list?.querySelector<HTMLElement>(`[data-notify-item][data-id="${CSS.escape(id)}"]`);
       if (row?.dataset.read === "1") {
@@ -400,74 +375,6 @@ import { WireDealWorkspace } from "./deal-workspace";
         }
       })();
     });
-
-    let timer = 0;
-    let tries = 0;
-
-    function connect(): void {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const socket = new WebSocket(`${protocol}//${window.location.host}/ws/notifications`);
-
-      socket.addEventListener("open", () => {
-        tries = 0;
-      });
-
-      socket.addEventListener("message", (event) => {
-        let payload: {
-          type?: string;
-          unreadCount?: number;
-          notification?: LiveNotification;
-          items?: LiveNotification[];
-          point?: { t: number; online: number; requests: number; errors: number; orders: number };
-          history?: Array<{ t: number; online: number; requests: number; errors: number; orders: number }>;
-        };
-        try {
-          payload = JSON.parse(String(event.data)) as typeof payload;
-        } catch {
-          return;
-        }
-
-        if (typeof payload.unreadCount === "number") {
-          setUnread(payload.unreadCount);
-        }
-
-        if (payload.type === "hello" && Array.isArray(payload.items) && list && !list.children.length) {
-          payload.items.forEach((item) => upsertItem(item, false));
-        }
-
-        if (payload.type === "notification" && payload.notification) {
-          upsertItem(payload.notification, true);
-          showToast(payload.notification);
-        }
-
-        if (payload.type === "live-metrics") {
-          document.dispatchEvent(
-            new CustomEvent("damoon-live-metrics", {
-              detail: { point: payload.point, history: payload.history },
-            })
-          );
-        }
-      });
-
-      socket.addEventListener("close", (event) => {
-        if (event.code === 4401) {
-          return;
-        }
-        tries += 1;
-        const wait = Math.min(15000, 800 * tries);
-        timer = window.setTimeout(connect, wait);
-      });
-    }
-
-    window.addEventListener("beforeunload", () => {
-      if (timer) {
-        window.clearTimeout(timer);
-      }
-    });
-
-    if (document.documentElement.dataset.websocketEnabled === "1") {
-      connect();
-    }
   }
 
   function WireDidarSync(): void {
@@ -1434,7 +1341,4 @@ import { WireDealWorkspace } from "./deal-workspace";
   WireDealWorkspace();
   WireNewsFeed();
   WireNotifications();
-  if (document.documentElement.dataset.websocketEnabled === "1") {
-    WireLiveMetrics();
-  }
 })();

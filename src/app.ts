@@ -17,7 +17,6 @@ import { ResolvePublicBaseUrl } from "./utils/network";
 import { DevUrlScheme } from "./utils/dev-tls";
 import NotFound from "./middleware/notFound";
 import ErrorHandler from "./middleware/errorHandler";
-import LiveTraffic from "./middleware/liveTraffic";
 
 export default function createApp(): Express {
   const app = express();
@@ -42,7 +41,7 @@ export default function createApp(): Express {
           fontSrc: ["'self'"],
           imgSrc: ["'self'", "data:", "https://app.didar.me", "http://app.didar.me", "https://www.damoon-co.com", "https://damoon-co.com"],
           scriptSrc: ["'self'"],
-          connectSrc: ["'self'", "ws:", "wss:"],
+          connectSrc: ["'self'"],
         },
       },
     })
@@ -51,8 +50,11 @@ export default function createApp(): Express {
   app.use(morgan(config.nodeEnv === "production" ? "combined" : "dev"));
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  app.use("/js", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
   app.use(express.static(path.join(__dirname, "..", "public")));
-  app.use(LiveTraffic);
   app.use((req, res, next) => {
     res.locals.publicBaseUrl = ResolvePublicBaseUrl(req, config.publicUrl, config.port, scheme);
     next();
