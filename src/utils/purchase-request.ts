@@ -23,7 +23,6 @@ import { HttpError } from "./http-error";
 import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ToDidarView, DidarUserPicPath } from "./didar-view";
 import { HydrateDidarRecord } from "./didar-resolve";
 import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
-import { IsDebugSectionEnabledSync } from "./debug";
 import { ResolvedCustomerAccount } from "./customer-access";
 import { NotifyExpertPurchaseRequest } from "./bale";
 import { AddDidarDealNoteWithFiles, SaveDidarDealNote } from "./didar-activity";
@@ -631,21 +630,23 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
     })) as PurchaseHistoryRow[];
   }
 
+  const extraIds = [...localByDealId.keys()];
   let liveDeals: Record<string, unknown>[] = [];
-  const purchaseDebug = IsDebugSectionEnabledSync("purchase");
   try {
-    liveDeals = purchaseDebug
-      ? await SearchDidarDealsByContactLive(contactId)
-      : await SearchDidarDealsByContactSynced(contactId);
+    liveDeals = await SearchDidarDealsByContactLive(contactId);
   } catch {
     liveDeals = [];
   }
+  const syncedDeals = await SearchDidarDealsByContactSynced(contactId, extraIds);
 
   const dealById = new Map<string, Record<string, unknown>>();
-  for (const deal of liveDeals) {
+  for (const deal of [...syncedDeals, ...liveDeals]) {
     const fields = DealFields(deal);
     const id = IsUsableDidarId(fields.Id ?? fields.id ?? deal.Id ?? deal.id);
-    if (id && dealBelongsToContact(fields, contactId)) {
+    if (!id) {
+      continue;
+    }
+    if (dealBelongsToContact(fields, contactId) || localByDealId.has(id.toLowerCase())) {
       dealById.set(id.toLowerCase(), { ...fields, Id: id });
     }
   }
@@ -794,6 +795,19 @@ export type PurchaseRequestLive = {
   error: boolean;
 };
 
+async function loadDidarDealForCustomer(dealId: string): Promise<{ deal: Record<string, unknown>; live: boolean } | null> {
+  try {
+    const live = await GetDidarDealLive(dealId);
+    if (live) {
+      return { deal: live, live: true };
+    }
+  } catch {
+    /* fall back to the locally persisted copy */
+  }
+  const synced = await GetDidarDealSynced(dealId);
+  return synced ? { deal: synced, live: false } : null;
+}
+
 async function hydratePurchaseFromDidarDeal(
   row: Record<string, unknown>,
   deal: Record<string, unknown>,
@@ -812,9 +826,7 @@ async function hydratePurchaseFromDidarDeal(
         }),
     DidarPipelineTitle(String(fields.PipelineId ?? "")),
     dealId
-      ? purchaseLive
-        ? ListDidarDealDocuments(dealId, fields)
-        : ListDidarDealDocumentsSynced(dealId)
+      ? ListDidarDealDocuments(dealId, fields).catch(() => ListDidarDealDocumentsSynced(dealId))
       : Promise.resolve([] as DidarInvoiceView[]),
   ]);
   live.code = String(fields.Code ?? "").trim();
@@ -864,12 +876,11 @@ export async function GetPurchaseRequest(id: string, customerMongoId: string) {
   }
 
   try {
-    const purchaseLive = IsDebugSectionEnabledSync("purchase");
-    const deal = purchaseLive ? await GetDidarDealLive(dealId) : await GetDidarDealSynced(dealId);
-    if (!deal) {
+    const loaded = await loadDidarDealForCustomer(dealId);
+    if (!loaded) {
       return null;
     }
-    return hydratePurchaseFromDidarDeal(row as Record<string, unknown>, deal, purchaseLive);
+    return hydratePurchaseFromDidarDeal(row as Record<string, unknown>, loaded.deal, loaded.live);
   } catch {
     live.error = true;
     return { ...row, title: CustomerDealTitle(""), live, invoices: [] as DidarInvoiceView[] };
@@ -889,12 +900,11 @@ export async function GetPurchaseRequestByDealId(dealId: string, customerMongoId
   }
 
   try {
-    const purchaseLive = IsDebugSectionEnabledSync("purchase");
-    const deal = purchaseLive ? await GetDidarDealLive(id) : await GetDidarDealSynced(id);
-    if (!deal) {
+    const loaded = await loadDidarDealForCustomer(id);
+    if (!loaded) {
       return null;
     }
-    const fields = DealFields(deal);
+    const fields = DealFields(loaded.deal);
     if (!dealBelongsToContact(fields, contactId)) {
       return null;
     }
@@ -910,8 +920,8 @@ export async function GetPurchaseRequestByDealId(dealId: string, customerMongoId
         status: "Pending",
         pipelineStageTitle: "",
       },
-      deal,
-      purchaseLive
+      loaded.deal,
+      loaded.live
     );
   } catch {
     return null;
@@ -1019,13 +1029,12 @@ export async function SubmitCustomerPurchaseReview(
     throw new HttpError("حساب مشتری در دیدار مشخص نیست.", 400);
   }
 
-  const purchaseLive = IsDebugSectionEnabledSync("purchase");
-  const deal = purchaseLive ? await GetDidarDealLive(dealId) : await GetDidarDealSynced(dealId);
-  if (!deal) {
+  const loaded = await loadDidarDealForCustomer(dealId);
+  if (!loaded) {
     throw new HttpError("معامله در دیدار پیدا نشد.", 404);
   }
 
-  const fields = DealFields(deal);
+  const fields = DealFields(loaded.deal);
   if (!dealBelongsToContact(fields, contactId)) {
     throw new HttpError("دسترسی به این معامله مجاز نیست.", 403);
   }

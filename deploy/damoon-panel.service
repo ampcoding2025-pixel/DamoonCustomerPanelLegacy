@@ -1,0 +1,31 @@
+[Unit]
+Description=Damoon Customer Panel (Express)
+Documentation=https://github.com/ahmadreza-log/damoon-customer-panel
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ebrahimi
+Group=ebrahimi
+
+WorkingDirectory=/home/ebrahimi/panel
+
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/home/ebrahimi/panel/.env
+
+ExecStart=/usr/bin/node dist/server.js
+
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=60
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=damoon-panel
+
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,15 +1,26 @@
 import type { Request, Response } from "express";
 import AsyncHandler from "../../middleware/asyncHandler";
-import { WantsJson } from "@/helpers/http";
-import { StartDidarSync, GetDidarSyncProgress, type DidarSyncKind } from "../../utils/didar";
-import { GetErrorMessage } from "../../helpers/error";
+import { WantsJson, BodyValue } from "@/helpers/http";
+import { StartDidarSync, GetDidarSyncProgress, RunDidarSyncPage, type DidarSyncKind } from "../../utils/didar";
+import { GetErrorMessage, GetErrorStatus } from "../../helpers/error";
 import { SleepMs } from "./request";
 
-/** Factory for Didar sync POST handlers (JSON starts sync; HTML waits for completion). */
+/** Factory for Didar sync POST handlers (JSON pages 500 rows; HTML waits for completion). */
 export function DidarSyncPost(kind: DidarSyncKind, redirectTo: string, failMessage: string) {
   return AsyncHandler(async (req: Request, res: Response) => {
     if (WantsJson(req)) {
-      res.json({ ok: true, ...StartDidarSync(kind) });
+      const from = Math.max(0, Math.floor(Number(BodyValue(req, "from")) || 0));
+      try {
+        res.json({ ok: true, ...await RunDidarSyncPage(kind, from) });
+      } catch (err) {
+        const progress = GetDidarSyncProgress(kind);
+        res.status(GetErrorStatus(err)).json({
+          ok: false,
+          ...progress,
+          error: GetErrorMessage(err, failMessage),
+          message: GetErrorMessage(err, failMessage),
+        });
+      }
       return;
     }
 

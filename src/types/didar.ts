@@ -50,6 +50,9 @@ export type DidarSyncProgress = {
   running: boolean;
   upserted: number;
   total: number;
+  from: number;
+  nextFrom: number;
+  pageSize: number;
   message: string;
   error: string;
   done: boolean;

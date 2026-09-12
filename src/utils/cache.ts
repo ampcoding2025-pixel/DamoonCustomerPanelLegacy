@@ -208,7 +208,11 @@ export async function InvalidateDidarCustomerCache(contactId: string, dealId = "
   const contact = String(contactId || "").trim().toLowerCase();
   const deal = String(dealId || "").trim().toLowerCase();
   if (contact) {
-    await CacheInvalidate(`didar:deals:contact:${contact}`);
+    await Promise.all([
+      CacheInvalidate(`didar:deals:contact:${contact}`),
+      CacheInvalidate(`didar:deals:contact:v2:${contact}`),
+      CacheInvalidate(`didar:deals:contact:live:${contact}`),
+    ]);
   }
   if (deal) {
     await Promise.all([

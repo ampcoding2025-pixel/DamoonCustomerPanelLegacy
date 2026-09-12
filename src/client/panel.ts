@@ -27,6 +27,9 @@ import { WireDealWorkspace } from "./deal-workspace";
     running?: boolean;
     upserted?: number;
     total?: number;
+    from?: number;
+    nextFrom?: number;
+    pageSize?: number;
     message?: string;
     error?: string;
     done?: boolean;
@@ -225,14 +228,9 @@ import { WireDealWorkspace } from "./deal-workspace";
       return;
     }
 
-    if (!debugEnabled("sync")) {
-      return;
-    }
-
     const action = form.getAttribute("action") || "/developer/customers/sync";
     const idleLabel = button.textContent || "سینک کردن";
     const syncButton = button;
-    let timer = 0;
 
     function render(payload: DidarSyncStatus): void {
       const running = Boolean(payload.running);
@@ -254,44 +252,6 @@ import { WireDealWorkspace } from "./deal-workspace";
       }
     }
 
-    async function readStatus(): Promise<DidarSyncStatus> {
-      const res = await fetch(`${action}/status`, { headers: { Accept: "application/json" } });
-      return (await res.json()) as DidarSyncStatus;
-    }
-
-    function stopPoll(): void {
-      if (timer) {
-        window.clearInterval(timer);
-        timer = 0;
-      }
-    }
-
-    function startPoll(): void {
-      if (timer) {
-        return;
-      }
-
-      timer = window.setInterval(() => {
-        void (async () => {
-          try {
-            const payload = await readStatus();
-            render(payload);
-            if (!payload.running && payload.done) {
-              stopPoll();
-              if (!payload.error) {
-                window.setTimeout(() => {
-                  window.location.reload();
-                }, 700);
-              }
-            }
-          } catch {
-            stopPoll();
-            render({ done: true, error: "وضعیت سینک دریافت نشد.", message: "وضعیت سینک دریافت نشد." });
-          }
-        })();
-      }, 2000);
-    }
-
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (syncButton.disabled) {
@@ -299,28 +259,44 @@ import { WireDealWorkspace } from "./deal-workspace";
       }
 
       syncButton.disabled = true;
-      render({ running: true, message: "شروع سینک...", upserted: 0, total: 0 });
-      startPoll();
+      render({ running: true, message: "شروع سینک...", upserted: 0, total: 0, from: 0 });
 
       void (async () => {
+        let from = 0;
         try {
-          const res = await fetch(action, {
-            method: "POST",
-            headers: { Accept: "application/json" },
-          });
-          const payload = (await res.json()) as DidarSyncStatus;
-          render(payload);
-          if (payload.running) {
-            startPoll();
-          } else if (payload.done && !payload.error) {
-            stopPoll();
-            window.setTimeout(() => {
-              window.location.reload();
-            }, 700);
+          while (true) {
+            const res = await fetch(action, {
+              method: "POST",
+              headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ from }),
+            });
+            const payload = (await res.json()) as DidarSyncStatus;
+            render(payload);
+            if (!res.ok && res.status === 429) {
+              await new Promise((resolve) => window.setTimeout(resolve, 800));
+              continue;
+            }
+            if (payload.error || !res.ok) {
+              throw new Error(payload.error || payload.message || "سینک انجام نشد.");
+            }
+            if (payload.done) {
+              window.setTimeout(() => {
+                window.location.reload();
+              }, 700);
+              return;
+            }
+            const next = Number(payload.nextFrom);
+            if (!Number.isFinite(next) || next <= from) {
+              throw new Error("ادامه سینک از دیدار دریافت نشد.");
+            }
+            from = next;
           }
-        } catch {
-          stopPoll();
-          render({ done: true, error: "شروع سینک انجام نشد.", message: "شروع سینک انجام نشد." });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "شروع سینک انجام نشد.";
+          render({ done: true, error: message, message });
           syncButton.disabled = false;
           syncButton.textContent = idleLabel;
         }

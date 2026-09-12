@@ -7,7 +7,6 @@ import {
   ListDidarAccountingInvoices,
   UpsertDidarDocuments,
 } from "./didar";
-import { CacheRemember, DidarRevision } from "./cache";
 
 export type { DidarDocumentKind, DidarInvoiceView } from "@/types/didar";
 
@@ -271,16 +270,11 @@ export async function ListDidarDealDocuments(
     return [];
   }
 
-  const revision = DidarRevision(deal);
-  const rows = await CacheRemember(`didar:docs:${id.toLowerCase()}`, async () => {
-    const list = await ListDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
-    const next = await hydrateQuotes(list, id);
-    await DidarInvoice.deleteMany({ DealId: id }).catch(() => undefined);
-    await persist(next);
-    return next;
-  }, revision);
-
-  return rows.map((row) => PresentDidarInvoice(row));
+  const list = await ListDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
+  const next = await hydrateQuotes(list, id);
+  await DidarInvoice.deleteMany({ DealId: id }).catch(() => undefined);
+  await persist(next);
+  return next.map((row) => PresentDidarInvoice(row));
 }
 
 export async function ListDidarDealDocumentsSynced(dealId: string): Promise<DidarInvoiceView[]> {
