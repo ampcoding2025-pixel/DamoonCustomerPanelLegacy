@@ -1,4 +1,6 @@
-import { WirePurchaseForm, WirePurchaseReview } from "./purchase";
+import { WirePurchaseForm, WirePurchaseHistory, WirePurchaseReview } from "./purchase";
+import { WirePanelCart } from "./cart";
+import { WireCatalogPage } from "./catalog";
 import { WireDealWorkspace } from "./deal-workspace";
 
 (function () {
@@ -9,7 +11,27 @@ import { WireDealWorkspace } from "./deal-workspace";
   const emptyState = document.querySelector("[data-nav-empty]");
   const navItems = Array.from(document.querySelectorAll<HTMLElement>("[data-nav-item]"));
   const tabButtons = Array.from(document.querySelectorAll<HTMLElement>("[data-panel-tab]"));
+  const pinButton = document.querySelector<HTMLButtonElement>("[data-panel-pin]");
   const welcome = document.querySelector("[data-welcome]");
+  const DRAWER_PIN_KEY = "damoon.panel.drawer-pinned";
+
+  function applyDrawerPinned(pinned: boolean): void {
+    document.documentElement.classList.toggle("panel-nav-pinned", pinned);
+    pinButton?.setAttribute("aria-pressed", pinned ? "true" : "false");
+    pinButton?.classList.toggle("bg-white", pinned);
+    pinButton?.classList.toggle("text-brand", pinned);
+    pinButton?.classList.toggle("shadow-sm", pinned);
+    pinButton?.classList.toggle("text-white/70", !pinned);
+    pinButton?.setAttribute("title", pinned ? "بستن منوی ثابت" : "باز نگه داشتن منو");
+    pinButton?.setAttribute("aria-label", pinned ? "بستن منوی ثابت" : "باز نگه داشتن منو");
+  }
+
+  applyDrawerPinned(window.localStorage.getItem(DRAWER_PIN_KEY) === "1");
+  pinButton?.addEventListener("click", () => {
+    const next = !document.documentElement.classList.contains("panel-nav-pinned");
+    window.localStorage.setItem(DRAWER_PIN_KEY, next ? "1" : "0");
+    applyDrawerPinned(next);
+  });
 
   function debugEnabled(section: string): boolean {
     if (document.body.getAttribute("data-debug-master") !== "1") {
@@ -127,9 +149,9 @@ import { WireDealWorkspace } from "./deal-workspace";
     function appendPosts(posts: Array<{ id: number; title: string; excerpt: string; dateLabel: string; url: string; image: string }>): void {
       posts.forEach((post) => {
         const article = document.createElement("article");
-        article.className = "overflow-hidden rounded-2xl bg-brand-soft ring-1 ring-brand/10";
+        article.className = "overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/15";
         const link = document.createElement("a");
-        link.className = "block p-3 text-inherit no-underline hover:bg-white/50";
+        link.className = "block p-3 text-inherit no-underline hover:bg-white/10";
         link.href = post.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -142,17 +164,17 @@ import { WireDealWorkspace } from "./deal-workspace";
         }
         if (post.dateLabel) {
           const date = document.createElement("p");
-          date.className = "m-0 text-[11px] font-semibold text-brand";
+          date.className = "m-0 text-[11px] font-semibold text-white/80";
           date.textContent = post.dateLabel;
           link.appendChild(date);
         }
         const title = document.createElement("p");
-        title.className = "mt-1 mb-0 text-sm font-semibold leading-6";
+        title.className = "mt-1 mb-0 text-sm font-semibold leading-6 text-white";
         title.textContent = post.title;
         link.appendChild(title);
         if (post.excerpt) {
           const excerpt = document.createElement("p");
-          excerpt.className = "mt-1 mb-0 line-clamp-2 text-xs leading-5 text-muted";
+          excerpt.className = "mt-1 mb-0 line-clamp-2 text-xs leading-5 text-white/70";
           excerpt.textContent = post.excerpt;
           link.appendChild(excerpt);
         }
@@ -263,8 +285,9 @@ import { WireDealWorkspace } from "./deal-workspace";
 
       void (async () => {
         let from = 0;
-        try {
-          while (true) {
+        let last: DidarSyncStatus = { running: true, upserted: 0, total: 0, from: 0 };
+        while (true) {
+          try {
             const res = await fetch(action, {
               method: "POST",
               headers: {
@@ -274,11 +297,8 @@ import { WireDealWorkspace } from "./deal-workspace";
               body: JSON.stringify({ from }),
             });
             const payload = (await res.json()) as DidarSyncStatus;
-            render(payload);
-            if (!res.ok && res.status === 429) {
-              await new Promise((resolve) => window.setTimeout(resolve, 800));
-              continue;
-            }
+            last = { ...last, ...payload, from };
+            render({ ...payload, running: payload.done ? false : true });
             if (payload.error || !res.ok) {
               throw new Error(payload.error || payload.message || "سینک انجام نشد.");
             }
@@ -293,12 +313,17 @@ import { WireDealWorkspace } from "./deal-workspace";
               throw new Error("ادامه سینک از دیدار دریافت نشد.");
             }
             from = next;
+          } catch (err) {
+            const message = err instanceof Error ? err.message : "سینک انجام نشد.";
+            render({
+              ...last,
+              running: true,
+              error: "",
+              done: false,
+              message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}...`,
+            });
+            await new Promise((resolve) => window.setTimeout(resolve, 60_000));
           }
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "شروع سینک انجام نشد.";
-          render({ done: true, error: message, message });
-          syncButton.disabled = false;
-          syncButton.textContent = idleLabel;
         }
       })();
     });
@@ -1203,11 +1228,11 @@ import { WireDealWorkspace } from "./deal-workspace";
       const tab = button.getAttribute("data-panel-tab");
       tabButtons.forEach((item) => {
         const active = item === button;
-        item.classList.toggle("bg-brand", active);
-        item.classList.toggle("text-white", active);
+        item.classList.toggle("bg-white", active);
+        item.classList.toggle("text-brand", active);
         item.classList.toggle("shadow-sm", active);
         item.classList.toggle("font-semibold", active);
-        item.classList.toggle("text-brand/70", !active);
+        item.classList.toggle("text-white/70", !active);
       });
       document.querySelectorAll("[data-panel-pane]").forEach((pane) => {
         pane.classList.toggle("hidden", pane.getAttribute("data-panel-pane") !== tab);
@@ -1233,7 +1258,10 @@ import { WireDealWorkspace } from "./deal-workspace";
     document.querySelector("[data-welcome-steps]")?.classList.remove("hidden");
   });
 
+  WirePanelCart();
+  WireCatalogPage();
   WirePurchaseForm();
+  WirePurchaseHistory();
   WirePurchaseReview();
   WireDealWorkspace();
   WireNewsFeed();

@@ -35,7 +35,7 @@ async function RenderPanel(req: Request, res: Response): Promise<void> {
     }
 
     req.session.user = SerializeCustomer(customer);
-    res.redirect("/purchase-requests");
+    res.redirect("/products");
     return;
   }
 

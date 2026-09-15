@@ -1,3 +1,5 @@
+import { CART_CHANGED, CartMetaLine, ClearCart, FaNumber, ReadCart, WriteCart, type CartItem } from "./cart";
+
 type CatalogProduct = {
   id: string;
   title: string;
@@ -22,58 +24,6 @@ type PurchaseHistoryItem = {
   customerRating?: number | null;
 };
 
-type CartItem = {
-  id: string;
-  title: string;
-  quantity: number;
-  unitPrice: number;
-  unit: string;
-  code: string;
-};
-
-function storageKey(customerId: string): string {
-  return `damoon.purchase.cart:${customerId || "guest"}`;
-}
-
-function fa(value: number): string {
-  return Math.max(0, Math.round(value)).toLocaleString("fa-IR");
-}
-
-function readCart(customerId: string): CartItem[] {
-  try {
-    const raw = window.localStorage.getItem(storageKey(customerId));
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed
-      .map((row) => {
-        const record = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
-        const id = String(record.id || "").trim();
-        const title = String(record.title || "محصول").trim() || "محصول";
-        const quantity = Math.min(9999, Math.max(1, Math.floor(Number(record.quantity) || 0)));
-        if (!id || !quantity) {
-          return null;
-        }
-        return {
-          id,
-          title,
-          quantity,
-          unitPrice: Number(record.unitPrice) || 0,
-          unit: String(record.unit || ""),
-          code: String(record.code || ""),
-        };
-      })
-      .filter((item): item is CartItem => Boolean(item));
-  } catch {
-    return [];
-  }
-}
-
-function writeCart(customerId: string, items: CartItem[]): void {
-  window.localStorage.setItem(storageKey(customerId), JSON.stringify(items));
-}
-
 function productFromCard(card: HTMLElement): CatalogProduct | null {
   const id = card.getAttribute("data-product-id") || "";
   const title = card.getAttribute("data-product-title") || "محصول";
@@ -91,18 +41,7 @@ function productFromCard(card: HTMLElement): CatalogProduct | null {
 }
 
 function metaLine(item: { code?: string; unit?: string; unitPrice?: number; stock?: string }): string {
-  const parts: string[] = [];
-  if (item.code) {
-    parts.push(`کد ${item.code}`);
-  }
-  parts.push(item.unitPrice ? `${fa(item.unitPrice)} تومان` : "قیمت توافقی");
-  if (item.unit) {
-    parts.push(item.unit);
-  }
-  if (item.stock) {
-    parts.push(`موجودی ${item.stock}`);
-  }
-  return parts.join(" · ");
+  return CartMetaLine(item);
 }
 
 /** Binds purchase request form submit, catalog, cart, and file upload UI. */
@@ -131,15 +70,7 @@ export function WirePurchaseForm(): void {
   const captchaImage = document.querySelector<HTMLImageElement>("[data-captcha-image]");
   const captchaRefresh = document.querySelector<HTMLButtonElement>("[data-captcha-refresh]");
   const submits = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-purchase-submit]"));
-  const historyList = document.querySelector<HTMLElement>("[data-purchase-history-list]");
-  const historyEmpty = document.querySelector<HTMLElement>("[data-purchase-history-empty]");
-  const historyStatus = document.querySelector<HTMLElement>("[data-purchase-history-status]");
-  const historyPager = document.querySelector<HTMLElement>("[data-purchase-history-pager]");
-  const historyPageLabel = document.querySelector<HTMLElement>("[data-purchase-history-page-label]");
-  const historyPrev = document.querySelector<HTMLButtonElement>("[data-purchase-history-prev]");
-  const historyNext = document.querySelector<HTMLButtonElement>("[data-purchase-history-next]");
-  const historySection = document.querySelector<HTMLElement>("[data-purchase-history]");
-  if (!form || !hidden || !cart || !list) {
+  if (!form || !hidden || !cart) {
     return;
   }
 
@@ -149,9 +80,9 @@ export function WirePurchaseForm(): void {
   const listBox = list;
   const customerId = pageRoot?.getAttribute("data-customer-id") || "";
   const shouldReset = Boolean(pageRoot?.hasAttribute("data-purchase-reset"));
-  const items: CartItem[] = shouldReset ? [] : readCart(customerId);
+  const items: CartItem[] = shouldReset ? [] : ReadCart(customerId);
   if (shouldReset) {
-    window.localStorage.removeItem(storageKey(customerId));
+    ClearCart(customerId);
   }
 
   let page = 1;
@@ -160,9 +91,6 @@ export function WirePurchaseForm(): void {
   let loading = false;
   let loadSeq = 0;
   let timer = 0;
-  let historyPage = 1;
-  let historyPageCount = 1;
-  let historyTotal = 0;
   let submitting = false;
   let request: AbortController | null = null;
   const pendingFiles: File[] = [];
@@ -209,7 +137,7 @@ export function WirePurchaseForm(): void {
     minus.addEventListener("click", () => setQty(product, quantity - 1));
     const label = document.createElement("span");
     label.className = "min-w-8 text-center text-sm font-bold";
-    label.textContent = fa(quantity);
+    label.textContent = FaNumber(quantity);
     const plus = document.createElement("button");
     plus.type = "button";
     plus.className = "grid size-9 place-items-center rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark";
@@ -244,7 +172,7 @@ export function WirePurchaseForm(): void {
   }
 
   function paintList(): void {
-    listBox.querySelectorAll<HTMLElement>("[data-product-card]").forEach((card) => paintCard(card));
+    listBox?.querySelectorAll<HTMLElement>("[data-product-card]").forEach((card) => paintCard(card));
   }
 
   function canSubmit(): boolean {
@@ -264,7 +192,7 @@ export function WirePurchaseForm(): void {
 
   function renderCart(): void {
     itemsField.value = JSON.stringify(items.map((item) => ({ id: item.id, quantity: item.quantity })));
-    writeCart(customerId, items);
+    WriteCart(customerId, items);
     cartBox.replaceChildren();
     items.forEach((item) => {
       const row = document.createElement("div");
@@ -290,7 +218,7 @@ export function WirePurchaseForm(): void {
       bottom.className = "mt-3 flex items-center justify-between gap-3";
       const lineTotal = document.createElement("span");
       lineTotal.className = "text-xs font-semibold text-brand";
-      lineTotal.textContent = item.unitPrice ? `${fa(item.unitPrice * item.quantity)} تومان` : "قیمت توافقی";
+      lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} تومان` : "قیمت توافقی";
       bottom.append(stepper(item, item.quantity), lineTotal);
       row.append(top, bottom);
       cartBox.appendChild(row);
@@ -300,17 +228,17 @@ export function WirePurchaseForm(): void {
     const money = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     empty?.classList.toggle("hidden", items.length > 0);
     if (badge) {
-      badge.textContent = fa(countValue);
+      badge.textContent = FaNumber(countValue);
     }
     if (totalBox) {
       totalBox.classList.toggle("hidden", items.length === 0);
-      totalBox.textContent = money > 0 ? `جمع تقریبی: ${fa(money)} تومان` : items.length ? "قیمت این سفارش توافقی است." : "";
+      totalBox.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} تومان` : items.length ? "قیمت این سفارش توافقی است." : "";
     }
     if (dock) {
       dock.classList.toggle("hidden", items.length === 0);
     }
     if (dockLabel) {
-      dockLabel.textContent = items.length ? `${fa(items.length)} قلم · ${fa(countValue)} عدد` : "خالی";
+      dockLabel.textContent = items.length ? `${FaNumber(items.length)} قلم · ${FaNumber(countValue)} عدد` : "خالی";
     }
     updateSubmitState();
   }
@@ -321,6 +249,9 @@ export function WirePurchaseForm(): void {
   }
 
   function emptyCatalog(message: string, hint: string): void {
+    if (!listBox) {
+      return;
+    }
     const box = document.createElement("div");
     box.className = "rounded-[24px] bg-paper px-5 py-10 text-center";
     box.dataset.purchaseEmptyCatalog = "";
@@ -335,6 +266,9 @@ export function WirePurchaseForm(): void {
   }
 
   function appendProducts(products: CatalogProduct[]): void {
+    if (!listBox) {
+      return;
+    }
     listBox.querySelector("[data-purchase-empty-catalog]")?.remove();
     products.forEach((item) => {
       if (listBox.querySelector(`[data-product-card][data-product-id="${CSS.escape(item.id)}"]`)) {
@@ -379,12 +313,12 @@ export function WirePurchaseForm(): void {
       return;
     }
     count.textContent = query
-      ? `${fa(total)} محصول برای «${query}» پیدا شد.`
-      : `${fa(total)} محصول در فهرست است. نام یا کد را بنویسید.`;
+      ? `${FaNumber(total)} محصول برای «${query}» پیدا شد.`
+      : `${FaNumber(total)} محصول در فهرست است. نام یا کد را بنویسید.`;
   }
 
   async function loadPage(nextPage: number, replace: boolean): Promise<void> {
-    if (loading && !replace) {
+    if (!listBox || (loading && !replace)) {
       return;
     }
     request?.abort();
@@ -463,7 +397,7 @@ export function WirePurchaseForm(): void {
     }
   }
 
-  listBox.addEventListener("click", (event) => {
+  listBox?.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-add-product]");
     const card = button?.closest<HTMLElement>("[data-product-card]");
     if (!card) {
@@ -544,12 +478,16 @@ export function WirePurchaseForm(): void {
     fileError.classList.toggle("hidden", !message);
   }
 
-  function setFormError(message: string): void {
+  function setFormError(message: string, kind: "error" | "ok" = "error"): void {
     if (!formError) {
       return;
     }
     formError.textContent = message;
     formError.classList.toggle("hidden", !message);
+    formError.classList.toggle("bg-red-50", kind === "error");
+    formError.classList.toggle("text-red-700", kind === "error");
+    formError.classList.toggle("bg-emerald-50", kind === "ok");
+    formError.classList.toggle("text-emerald-800", kind === "ok");
   }
 
   function clearFiles(): void {
@@ -684,6 +622,115 @@ export function WirePurchaseForm(): void {
     updateSubmitState();
   });
 
+  formEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    if (!canSubmit()) {
+      setFormError("حداقل یک محصول، توضیح یا پیوست وارد کنید.");
+      return;
+    }
+
+    submitting = true;
+    const idleLabels = submits.map((button) => button.textContent || "ثبت سفارش");
+    submits.forEach((button) => {
+      button.disabled = true;
+      button.textContent = "در حال ارسال...";
+    });
+    setFormError("");
+
+    const body = new FormData();
+    body.set("items", itemsField.value);
+    body.set("note", noteField?.value || "");
+    body.set("captcha", captchaField?.value || "");
+    pendingFiles.forEach((file) => body.append("files", file, file.name));
+
+    void (async () => {
+      try {
+        const res = await fetch("/checkout", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body,
+        });
+        const payload = (await res.json()) as {
+          ok?: boolean;
+          message?: string;
+          captchaImage?: string;
+        };
+        if (!res.ok || !payload.ok) {
+          if (payload.captchaImage && captchaImage) {
+            captchaImage.src = payload.captchaImage;
+          } else {
+            await refreshCaptcha();
+          }
+          if (captchaField) {
+            captchaField.value = "";
+          }
+          throw new Error("fail");
+        }
+
+        ClearCart(customerId);
+        items.splice(0, items.length);
+        if (noteField) {
+          noteField.value = "";
+        }
+        if (captchaField) {
+          captchaField.value = "";
+        }
+        clearFiles();
+        renderFiles();
+        render();
+        await refreshCaptcha();
+        setFormError("سفارش شما ثبت شد و بزودی همکاران ما با شما تماس میگیرند.", "ok");
+      } catch {
+        setFormError("ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.");
+      } finally {
+        submitting = false;
+        submits.forEach((button, index) => {
+          button.textContent = idleLabels[index];
+        });
+        updateSubmitState();
+      }
+    })();
+  });
+
+  if (!formEl.id) {
+    formEl.id = "purchase-form";
+  }
+  submits.forEach((button) => {
+    if (button.hasAttribute("form")) {
+      button.setAttribute("form", formEl.id);
+    }
+  });
+
+  window.addEventListener(CART_CHANGED, () => {
+    const next = ReadCart(customerId);
+    items.splice(0, items.length, ...next);
+    render();
+  });
+
+  render();
+}
+
+/** Loads paged purchase history on the سوابق خرید page. */
+export function WirePurchaseHistory(): void {
+  const historyList = document.querySelector<HTMLElement>("[data-purchase-history-list]");
+  const historyEmpty = document.querySelector<HTMLElement>("[data-purchase-history-empty]");
+  const historyStatus = document.querySelector<HTMLElement>("[data-purchase-history-status]");
+  const historyPager = document.querySelector<HTMLElement>("[data-purchase-history-pager]");
+  const historyPageLabel = document.querySelector<HTMLElement>("[data-purchase-history-page-label]");
+  const historyPrev = document.querySelector<HTMLButtonElement>("[data-purchase-history-prev]");
+  const historyNext = document.querySelector<HTMLButtonElement>("[data-purchase-history-next]");
+  const historySection = document.querySelector<HTMLElement>("[data-purchase-history]");
+  if (!historyList) {
+    return;
+  }
+
+  let historyPage = Math.max(1, Number(historySection?.getAttribute("data-history-page") || 1) || 1);
+  let historyPageCount = Math.max(1, Number(historySection?.getAttribute("data-history-page-count") || 1) || 1);
+  let historyTotal = Math.max(0, Number(historySection?.getAttribute("data-history-total") || 0) || 0);
+
   function formatHistoryTime(value: string): string {
     if (!value) {
       return "";
@@ -733,7 +780,7 @@ export function WirePurchaseForm(): void {
     item.items.forEach((line) => {
       const row = document.createElement("li");
       row.className = "text-ink/80";
-      row.textContent = `${line.title} × ${fa(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`;
+      row.textContent = `${line.title} × ${FaNumber(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`;
       listEl.append(row);
     });
     if (item.items.length) {
@@ -752,7 +799,7 @@ export function WirePurchaseForm(): void {
     if (item.attachmentCount > 0) {
       const files = document.createElement("p");
       files.className = "mt-3 mb-0 text-xs font-semibold text-brand";
-      files.textContent = `${fa(item.attachmentCount)} پیوست — مشاهده در جزئیات`;
+      files.textContent = `${FaNumber(item.attachmentCount)} پیوست — مشاهده در جزئیات`;
       link.append(files);
     }
 
@@ -765,8 +812,8 @@ export function WirePurchaseForm(): void {
     historyTotal = total;
 
     if (historyPageLabel) {
-      const totalLabel = total ? ` · ${fa(total)} درخواست` : "";
-      historyPageLabel.textContent = `صفحه ${fa(page)} از ${fa(pageCount)}${totalLabel}`;
+      const totalLabel = total ? ` · ${FaNumber(total)} درخواست` : "";
+      historyPageLabel.textContent = `صفحه ${FaNumber(page)} از ${FaNumber(pageCount)}${totalLabel}`;
     }
 
     if (historyPager) {
@@ -781,9 +828,6 @@ export function WirePurchaseForm(): void {
   }
 
   function renderHistory(rows: PurchaseHistoryItem[], page = historyPage, pageCount = historyPageCount, total = historyTotal): void {
-    if (!historyList) {
-      return;
-    }
     historyList.replaceChildren();
     rows.forEach((item) => {
       historyList.append(buildHistoryItem(item));
@@ -793,10 +837,6 @@ export function WirePurchaseForm(): void {
   }
 
   async function loadHistory(page = historyPage): Promise<void> {
-    if (!historyList) {
-      return;
-    }
-
     setHistoryStatus("در حال بارگذاری سوابق...");
 
     try {
@@ -825,103 +865,19 @@ export function WirePurchaseForm(): void {
     }
   }
 
-  if (historyList) {
-    historyPage = Math.max(1, Number(historySection?.getAttribute("data-history-page") || 1) || 1);
-    historyPageCount = Math.max(1, Number(historySection?.getAttribute("data-history-page-count") || 1) || 1);
-    historyTotal = Math.max(0, Number(historySection?.getAttribute("data-history-total") || 0) || 0);
-    renderHistoryPager(historyPage, historyPageCount, historyTotal);
+  renderHistoryPager(historyPage, historyPageCount, historyTotal);
 
-    historyPrev?.addEventListener("click", () => {
-      if (historyPage > 1) {
-        void loadHistory(historyPage - 1);
-      }
-    });
-    historyNext?.addEventListener("click", () => {
-      if (historyPage < historyPageCount) {
-        void loadHistory(historyPage + 1);
-      }
-    });
-    void loadHistory();
-  }
-
-  formEl.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (submitting) {
-      return;
-    }
-    if (!canSubmit()) {
-      setFormError("حداقل یک محصول، توضیح یا پیوست وارد کنید.");
-      return;
-    }
-
-    submitting = true;
-    const idleLabels = submits.map((button) => button.textContent || "ارسال درخواست خرید");
-    submits.forEach((button) => {
-      button.disabled = true;
-      button.textContent = "در حال ارسال...";
-    });
-    setFormError("");
-
-    const body = new FormData();
-    body.set("items", itemsField.value);
-    body.set("note", noteField?.value || "");
-    body.set("captcha", captchaField?.value || "");
-    pendingFiles.forEach((file) => body.append("files", file, file.name));
-
-    void (async () => {
-      let redirected = false;
-      try {
-        const res = await fetch("/purchase-requests", {
-          method: "POST",
-          headers: { Accept: "application/json" },
-          body,
-        });
-        const payload = (await res.json()) as {
-          ok?: boolean;
-          message?: string;
-          redirect?: string;
-          requests?: PurchaseHistoryItem[];
-          captchaImage?: string;
-        };
-        if (!res.ok || !payload.ok) {
-          if (payload.captchaImage && captchaImage) {
-            captchaImage.src = payload.captchaImage;
-          } else {
-            await refreshCaptcha();
-          }
-          if (captchaField) {
-            captchaField.value = "";
-          }
-          throw new Error(payload.message || "ثبت درخواست خرید انجام نشد.");
-        }
-
-        window.localStorage.removeItem(storageKey(customerId));
-        redirected = true;
-        window.location.assign(payload.redirect || "/purchase-requests");
-      } catch (err) {
-        setFormError(err instanceof Error ? err.message : "ثبت درخواست خرید انجام نشد.");
-      } finally {
-        if (!redirected) {
-          submitting = false;
-          submits.forEach((button, index) => {
-            button.textContent = idleLabels[index];
-          });
-          updateSubmitState();
-        }
-      }
-    })();
-  });
-
-  if (!formEl.id) {
-    formEl.id = "purchase-form";
-  }
-  submits.forEach((button) => {
-    if (button.hasAttribute("form")) {
-      button.setAttribute("form", formEl.id);
+  historyPrev?.addEventListener("click", () => {
+    if (historyPage > 1) {
+      void loadHistory(historyPage - 1);
     }
   });
-
-  render();
+  historyNext?.addEventListener("click", () => {
+    if (historyPage < historyPageCount) {
+      void loadHistory(historyPage + 1);
+    }
+  });
+  void loadHistory();
 }
 
 /** Binds customer star-rating and review form on purchase detail pages. */

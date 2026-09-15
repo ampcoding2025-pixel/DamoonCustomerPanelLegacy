@@ -10,6 +10,7 @@ export interface SessionUser {
   mobile: string | null;
   email: string | null;
   role: Role;
+  joinedAt?: string | null;
 }
 
 export interface FlashMessage {

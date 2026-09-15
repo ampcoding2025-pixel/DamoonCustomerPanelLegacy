@@ -28,7 +28,7 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
     }
 
     req.session.flash = { type: "error", message };
-    res.redirect("/purchase-requests");
+    res.redirect("/checkout");
   });
 }
 
@@ -41,17 +41,14 @@ export function FinishPurchase(
   extra: Record<string, unknown> = {}
 ): void {
   if (WantsJson(req)) {
-    if (ok) {
-      req.session.flash = { type: "ok", message };
-    }
     req.session.save(() => {
-      res.status(ok ? 200 : 400).json({ ok, message, redirect: ok ? "/purchase-requests" : "", ...extra });
+      res.status(ok ? 200 : 400).json({ ok, message, ...extra });
     });
     return;
   }
 
   req.session.flash = { type: ok ? "ok" : "error", message };
-  res.redirect("/purchase-requests");
+  res.redirect(ok ? "/purchase-requests" : "/checkout");
 }
 
 /** Finishes a deal workspace action with JSON or redirect + flash. */

@@ -5,6 +5,7 @@ import type { SessionUser } from "../types/user";
 import { EXPERT_ROLE } from "../types/user";
 import { HashPassword, ComparePassword, NormalizeMobile, ToEnglishDigits } from "./password";
 import { IsDidarActive } from "./didar-view";
+import { JoinedAtFromRecord } from "./member-since";
 
 export const EXPERT_LOCAL_KEYS = ["password", "passwordHash", "lastPanelLogin", "baleChatId"] as const;
 
@@ -136,6 +137,7 @@ export function SerializeExpert(doc: unknown): SessionUser {
     mobile: stringField(record, "MobilePhone") || null,
     email: loginId.includes("@") ? loginId : ExpertEmail(record) || null,
     role: EXPERT_ROLE,
+    joinedAt: JoinedAtFromRecord(record),
   };
 }
 

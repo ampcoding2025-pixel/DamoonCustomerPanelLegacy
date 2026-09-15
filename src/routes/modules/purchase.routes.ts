@@ -53,23 +53,40 @@ export function CreatePurchaseRoutes(): Router {
       }
 
       req.session.user = SerializeCustomer(customer);
-      const catalog = await ListCatalog("", 1);
 
       res.render("purchase-requests", {
-        title: "درخواست خرید",
+        title: "سوابق خرید",
         page: "purchase-requests",
-        products: catalog.products,
-        catalogTotal: catalog.total,
-        catalogDone: catalog.done,
         customerId: sessionUser.id,
-        requests: [],
-        historyTotal: 0,
-        historyPage: 1,
-        historyPageCount: 1,
+      });
+    })
+  );
+
+  router.get(
+    "/checkout",
+    RequireCustomer,
+    asyncHandler(async (req, res) => {
+      const sessionUser = req.session.user;
+      if (!sessionUser) {
+        res.redirect("/login");
+        return;
+      }
+
+      const customer = await LoadPanelCustomer(sessionUser.id);
+      if (!customer) {
+        req.session.destroy(() => {
+          res.redirect("/login");
+        });
+        return;
+      }
+
+      req.session.user = SerializeCustomer(customer);
+
+      res.render("purchase-checkout", {
+        title: "ثبت سفارش خرید",
+        page: "checkout",
+        customerId: sessionUser.id,
         captchaImage: AttachCaptcha(req),
-        DealStatusLabel,
-        DealStatusClass,
-        FaNumber,
       });
     })
   );
@@ -108,7 +125,7 @@ export function CreatePurchaseRoutes(): Router {
   );
 
   router.post(
-    "/purchase-requests",
+    "/checkout",
     RequireCustomer,
     AcceptPurchaseFiles,
     asyncHandler(async (req, res) => {
@@ -140,12 +157,12 @@ export function CreatePurchaseRoutes(): Router {
           const captchaImage = AttachCaptcha(req);
           if (WantsJson(req)) {
             req.session.save(() => {
-              res.status(400).json({ ok: false, message: "کپچا درست نیست.", captchaImage });
+            res.status(400).json({ ok: false, message: "ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.", captchaImage });
             });
             return;
           }
           req.session.flash = { type: "error", message: "کپچا درست نیست." };
-          res.redirect("/purchase-requests");
+          res.redirect("/checkout");
           return;
         }
 
@@ -158,10 +175,10 @@ export function CreatePurchaseRoutes(): Router {
           PanelBaseUrl(req)
         );
         const history = await ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1);
-        FinishPurchase(req, res, true, "درخواست خرید ثبت شد و برای تیم فروش ارسال گردید.", history);
+        FinishPurchase(req, res, true, "سفارش شما ثبت شد و بزودی همکاران ما با شما تماس میگیرند.", history);
       } catch (err) {
         const captchaImage = AttachCaptcha(req);
-        const message = GetErrorMessage(err, "ثبت درخواست خرید انجام نشد.");
+        const message = "ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.";
         if (WantsJson(req)) {
           req.session.save(() => {
             res.status(400).json({ ok: false, message, captchaImage });
@@ -169,7 +186,7 @@ export function CreatePurchaseRoutes(): Router {
           return;
         }
         req.session.flash = { type: "error", message };
-        res.redirect("/purchase-requests");
+        res.redirect("/checkout");
       }
     })
   );

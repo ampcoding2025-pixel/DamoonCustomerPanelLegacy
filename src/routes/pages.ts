@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { CreateAuthRoutes } from "./modules/auth.routes";
 import { CreatePanelRoutes } from "./modules/panel.routes";
+import { CreateCatalogRoutes } from "./modules/catalog.routes";
 import { CreatePurchaseRoutes } from "./modules/purchase.routes";
 import { CreateAccountRoutes } from "./modules/account.routes";
 import { CreateExpertRoutes } from "./modules/expert.routes";
@@ -19,6 +20,7 @@ router.use(CreateSmsRoutes());
 router.use(CreateDocsRoutes());
 router.use(CreateAuthRoutes());
 router.use(CreatePanelRoutes());
+router.use(CreateCatalogRoutes());
 router.use(CreatePurchaseRoutes());
 router.use(CreateAccountRoutes());
 router.use(CreateExpertRoutes());

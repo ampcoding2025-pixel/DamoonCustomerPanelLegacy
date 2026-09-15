@@ -5,7 +5,7 @@ import { StartDidarSync, GetDidarSyncProgress, RunDidarSyncPage, type DidarSyncK
 import { GetErrorMessage, GetErrorStatus } from "../../helpers/error";
 import { SleepMs } from "./request";
 
-/** Factory for Didar sync POST handlers (JSON pages 500 rows; HTML waits for completion). */
+/** Factory for Didar sync POST handlers (JSON pages of 100 rows; HTML waits for completion). */
 export function DidarSyncPost(kind: DidarSyncKind, redirectTo: string, failMessage: string) {
   return AsyncHandler(async (req: Request, res: Response) => {
     if (WantsJson(req)) {

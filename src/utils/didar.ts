@@ -16,10 +16,17 @@ import { CacheRemember } from "./cache";
 import { SyncPurchaseRequestsAfterDealSync } from "./purchase-sync";
 
 const DIDAR_API_BASE = "https://app.didar.me/api";
-export const DIDAR_SYNC_PAGE_SIZE = 500;
+export const DIDAR_SYNC_PAGE_SIZE = 100;
+const DIDAR_SYNC_ERROR_BREAK_MS = 60_000;
 const SYNC_REQUEST_TIMEOUT_MS = 120_000;
 const PRODUCT_LIST_TIMEOUT_MS = 90000;
 const FETCH_TIMEOUT_MS = 25000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 const DEAL_SEARCH_PATHS = ["deal/search_v2", "Deal/Search_v2", "deal/search", "Deal/Search"] as const;
 
 let cachedDealSearchPath: (typeof DEAL_SEARCH_PATHS)[number] | null = null;
@@ -250,12 +257,6 @@ async function UpsertDidarDocuments(
   );
 
   return docs.length;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 }
 
 async function requireDidarApiKey(): Promise<string> {
@@ -1566,17 +1567,26 @@ export function StartDidarSync(kind: DidarSyncKind): DidarSyncProgress {
   job.ids = [];
 
   void (async () => {
+    let from = 0;
     try {
-      let from = 0;
       while (true) {
-        const page = await executeSyncPage(kind, from);
-        if (page.done || page.error) {
-          break;
+        try {
+          const page = await executeSyncPage(kind, from);
+          if (page.done) {
+            break;
+          }
+          from = page.nextFrom;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : `سینک ${syncKindSpec(kind).noun} با دیدار انجام نشد.`;
+          setSyncProgress(kind, {
+            running: true,
+            done: false,
+            error: "",
+            message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}...`,
+          });
+          await sleep(DIDAR_SYNC_ERROR_BREAK_MS);
         }
-        from = page.nextFrom;
       }
-    } catch {
-      /* progress already contains the error */
     } finally {
       job.busy = false;
     }
@@ -1589,11 +1599,15 @@ async function runDidarSync(kind: DidarSyncKind): Promise<{ count: number }> {
   let from = 0;
   let last = GetDidarSyncProgress(kind);
   while (true) {
-    last = await RunDidarSyncPage(kind, from);
-    if (last.done || last.error) {
-      return { count: last.upserted };
+    try {
+      last = await RunDidarSyncPage(kind, from);
+      if (last.done) {
+        return { count: last.upserted };
+      }
+      from = last.nextFrom;
+    } catch {
+      await sleep(DIDAR_SYNC_ERROR_BREAK_MS);
     }
-    from = last.nextFrom;
   }
 }
 

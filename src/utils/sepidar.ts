@@ -9,8 +9,8 @@ import {
   RecordDidarProductSync,
 } from "./settings";
 
-const PAGE_SIZE = 500;
-const PAGE_DELAY_MS = 15_000;
+const PAGE_SIZE = 100;
+const SYNC_ERROR_BREAK_MS = 60_000;
 const FETCH_TIMEOUT_MS = 60_000;
 const MAX_PAGES = 2000;
 
@@ -346,8 +346,6 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
     done: false,
   });
 
-  const delaySeconds = Math.round(PAGE_DELAY_MS / 1000).toLocaleString("fa-IR");
-
   try {
     const { token, password, apiUrl } = await requireSepidarCredentials();
     const syncedAt = new Date();
@@ -355,44 +353,48 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
     let upserted = 0;
 
     while (offset <= MAX_PAGES) {
-      if (offset > 1) {
+      try {
         setProgress({
-          message: `توقف ${delaySeconds} ثانیه‌ای — ${upserted.toLocaleString("fa-IR")} محصول ذخیره شد.`,
+          message: offset === 1 ? "در حال دریافت اولین دسته از سپیدار..." : `در حال دریافت صفحه ${offset.toLocaleString("fa-IR")}...`,
         });
-        await sleep(PAGE_DELAY_MS);
+
+        const items = await fetchItemList({
+          apiUrl,
+          token,
+          password,
+          limit: PAGE_SIZE,
+          offset,
+        });
+
+        const { count, failed } = await upsertSepidarProducts(items, syncedAt);
+        upserted += count;
+
+        let message = `صفحه ${offset.toLocaleString("fa-IR")}: ${items.length.toLocaleString("fa-IR")} دریافت شد — ${upserted.toLocaleString("fa-IR")} محصول ذخیره شد.`;
+        if (failed) {
+          message += ` ${failed.toLocaleString("fa-IR")} مورد بدون کد کالا رد شد.`;
+        }
+
+        setProgress({
+          upserted,
+          total: upserted,
+          message,
+        });
+
+        if (!items.length || items.length < PAGE_SIZE) {
+          break;
+        }
+
+        offset += 1;
+      } catch (err) {
+        const fail = err instanceof Error ? sanitizeSepidarText(err.message) : "سینک محصولات با سپیدار انجام نشد.";
+        setProgress({
+          running: true,
+          done: false,
+          error: "",
+          message: `${fail} یک دقیقه وقفه، ادامه از صفحه ${offset.toLocaleString("fa-IR")}...`,
+        });
+        await sleep(SYNC_ERROR_BREAK_MS);
       }
-
-      setProgress({
-        message: offset === 1 ? "در حال دریافت اولین دسته از سپیدار..." : `در حال دریافت صفحه ${offset.toLocaleString("fa-IR")}...`,
-      });
-
-      const items = await fetchItemList({
-        apiUrl,
-        token,
-        password,
-        limit: PAGE_SIZE,
-        offset,
-      });
-
-      const { count, failed } = await upsertSepidarProducts(items, syncedAt);
-      upserted += count;
-
-      let message = `صفحه ${offset.toLocaleString("fa-IR")}: ${items.length.toLocaleString("fa-IR")} دریافت شد — ${upserted.toLocaleString("fa-IR")} محصول ذخیره شد.`;
-      if (failed) {
-        message += ` ${failed.toLocaleString("fa-IR")} مورد بدون کد کالا رد شد.`;
-      }
-
-      setProgress({
-        upserted,
-        total: upserted,
-        message,
-      });
-
-      if (!items.length || items.length < PAGE_SIZE) {
-        break;
-      }
-
-      offset += 1;
     }
 
     await RecordDidarProductSync(upserted);

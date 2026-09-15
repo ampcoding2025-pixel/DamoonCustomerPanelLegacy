@@ -1,8 +1,9 @@
 import crypto from "crypto";
 import type { Request } from "express";
 import config from "../config";
+import { ToEnglishDigits } from "./password";
 
-const CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 const CAPTCHA_LENGTH = 6;
 const CAPTCHA_TTL_MS = 2 * 60 * 1000;
 const MAX_FAILS = 6;
@@ -27,9 +28,13 @@ function randomText(): string {
   return text;
 }
 
+function normalizeCaptcha(text: string): string {
+  return ToEnglishDigits(text).replace(/\s+/g, "").trim().toLocaleUpperCase("en-US");
+}
+
 /** HMAC hash of captcha text so the answer is never stored in session. */
 function hashCaptcha(text: string): string {
-  return crypto.createHmac("sha256", config.sessionSecret).update(String(text).trim().toUpperCase()).digest("hex");
+  return crypto.createHmac("sha256", config.sessionSecret).update(normalizeCaptcha(text)).digest("hex");
 }
 
 function safeEqual(a: string, b: string): boolean {

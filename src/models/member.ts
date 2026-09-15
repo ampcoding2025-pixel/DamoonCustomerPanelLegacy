@@ -62,7 +62,9 @@ export type MemberModel = Model<MemberAttrs>;
 
 export const Member = (mongoose.models.Member || mongoose.model("Member", MemberSchema)) as MemberModel;
 
-export function SerializeMember(member: Pick<MemberAttrs, "fullName" | "username" | "mobile" | "email" | "role"> & { _id: unknown }): SessionUser {
+export function SerializeMember(
+  member: Pick<MemberAttrs, "fullName" | "username" | "mobile" | "email" | "role"> & { _id: unknown; createdAt?: Date }
+): SessionUser {
   const email = member.email ?? null;
   return {
     id: String(member._id),
@@ -71,6 +73,7 @@ export function SerializeMember(member: Pick<MemberAttrs, "fullName" | "username
     mobile: member.mobile ?? null,
     email,
     role: member.role as Role,
+    joinedAt: member.createdAt ? new Date(member.createdAt).toISOString() : null,
   };
 }
 

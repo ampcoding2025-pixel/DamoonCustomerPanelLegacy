@@ -7,6 +7,7 @@ import { EmptyDebugSectionFlags } from "../types/debug";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { CustomerHasPanelAccess } from "../utils/customer-access";
 import { ExpertHasPanelAccess } from "../utils/expert-access";
+import { LookupJoinedAt, MemberSinceLabel } from "../utils/member-since";
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/captcha", "/logout"]);
 
@@ -118,11 +119,21 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   const flash = req.session.flash || null;
   delete req.session.flash;
 
+  if (sessionUser && sessionUser.joinedAt === undefined) {
+    try {
+      sessionUser.joinedAt = await LookupJoinedAt(sessionUser);
+      req.session.user = sessionUser;
+    } catch {
+      sessionUser.joinedAt = null;
+    }
+  }
+
   res.locals.currentUser = req.session.user || null;
   res.locals.isDeveloper = IsDeveloper(req.session.user);
   res.locals.flash = flash;
   res.locals.homePath = HomePathFor(req.session.user);
   res.locals.userInitials = req.session.user ? Initials(req.session.user.fullName) : "";
+  res.locals.memberSinceLabel = MemberSinceLabel(req.session.user?.joinedAt);
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;

@@ -1,0 +1,63 @@
+<%- include("partials/panel-start") %>
+
+<section class="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row" data-catalog-page>
+  <aside class="catalog-sidebar w-full shrink-0 overflow-hidden rounded-[28px] bg-white shadow-sm lg:w-72 lg:self-start">
+    <div class="border-b border-brand/10 px-5 py-4">
+      <p class="m-0 text-[11px] font-bold tracking-[0.18em] text-brand/55">دسته‌بندی</p>
+      <h2 class="mt-1 mb-0 text-lg font-bold text-brand">محصولات</h2>
+    </div>
+    <nav class="max-h-[min(70vh,36rem)] space-y-1 overflow-y-auto p-3" data-catalog-nav>
+      <button
+        class="flex w-full items-center justify-between rounded-2xl bg-brand-soft px-3 py-2.5 text-right text-sm font-semibold text-brand hover:bg-brand/10"
+        type="button"
+        data-catalog-all
+      >
+        همه محصولات
+      </button>
+      <% categories.forEach((category) => { %>
+      <div data-catalog-group data-parent-id="<%= category.id %>">
+        <button
+          class="flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-right text-sm font-semibold text-brand hover:bg-brand/10"
+          type="button"
+          data-catalog-parent
+          data-id="<%= category.id %>"
+          data-title="<%= category.title %>"
+          aria-expanded="false"
+        >
+          <span><%= category.title %></span>
+          <span class="catalog-caret grid size-6 place-items-center rounded-full bg-brand-soft text-xs text-brand" aria-hidden="true">▾</span>
+        </button>
+        <div class="mt-1 hidden space-y-1 pr-3" data-catalog-children>
+          <% category.children.forEach((child) => { %>
+          <button
+            class="flex w-full rounded-2xl px-3 py-2 text-right text-[13px] text-brand hover:bg-brand/10"
+            type="button"
+            data-catalog-child
+            data-id="<%= child.id %>"
+            data-parent-id="<%= category.id %>"
+            data-title="<%= child.title %>"
+          >
+            <%= child.title %>
+          </button>
+          <% }) %>
+        </div>
+      </div>
+      <% }) %>
+    </nav>
+  </aside>
+
+  <div class="min-w-0 flex-1">
+    <div class="page-hero mb-4">
+      <p class="m-0 text-sm font-medium text-white/70">کاتالوگ دمو</p>
+      <h1 class="mt-2 mb-1 text-2xl font-bold" data-catalog-heading>همه محصولات</h1>
+      <p class="mt-0 mb-0 text-sm text-white/75">این فهرست نمونه است و بعداً به داده واقعی وصل می‌شود.</p>
+    </div>
+    <p class="mb-4 text-sm text-muted" data-catalog-count></p>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-catalog-grid></div>
+    <p class="hidden rounded-[24px] bg-white px-5 py-10 text-center text-sm text-muted" data-catalog-empty>در این دسته محصولی نیست.</p>
+  </div>
+</section>
+
+<script type="application/json" data-catalog-json><%- JSON.stringify(products) %></script>
+
+<%- include("partials/panel-end") %>

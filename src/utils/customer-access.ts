@@ -4,6 +4,7 @@ import { DidarCustomer } from "../models/didar-customer";
 import type { DidarRecord } from "../models/didar-user";
 import type { SessionUser } from "../types/user";
 import { CUSTOMER_ROLE } from "../types/user";
+import { JoinedAtFromRecord } from "./member-since";
 import { HashPassword, ComparePassword, NormalizeMobile, ToEnglishDigits } from "./password";
 import { IsDidarTrue, type CustomerPanelAccess } from "./didar-view";
 
@@ -118,6 +119,7 @@ export function SerializeCustomer(doc: unknown): SessionUser {
     mobile: account.mobile || null,
     email: account.email || null,
     role: CUSTOMER_ROLE,
+    joinedAt: JoinedAtFromRecord(record),
   };
 }
 

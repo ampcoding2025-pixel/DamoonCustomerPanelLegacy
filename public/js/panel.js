@@ -1,1 +1,2702 @@
-"use strict";(()=>{function je(f){return`damoon.purchase.cart:${f||"guest"}`}function ce(f){return Math.max(0,Math.round(f)).toLocaleString("fa-IR")}function Ke(f){try{let N=window.localStorage.getItem(je(f)),z=N?JSON.parse(N):[];return Array.isArray(z)?z.map(P=>{let G=P&&typeof P=="object"?P:{},O=String(G.id||"").trim(),ee=String(G.title||"\u0645\u062D\u0635\u0648\u0644").trim()||"\u0645\u062D\u0635\u0648\u0644",B=Math.min(9999,Math.max(1,Math.floor(Number(G.quantity)||0)));return!O||!B?null:{id:O,title:ee,quantity:B,unitPrice:Number(G.unitPrice)||0,unit:String(G.unit||""),code:String(G.code||"")}}).filter(P=>!!P):[]}catch{return[]}}function Ve(f,N){window.localStorage.setItem(je(f),JSON.stringify(N))}function We(f){let N=f.getAttribute("data-product-id")||"",z=f.getAttribute("data-product-title")||"\u0645\u062D\u0635\u0648\u0644";return N?{id:N,title:z,code:f.getAttribute("data-product-code")||"",unit:f.getAttribute("data-product-unit")||"",unitPrice:Number(f.getAttribute("data-product-price")||0)||0,stock:""}:null}function Je(f){let N=[];return f.code&&N.push(`\u06A9\u062F ${f.code}`),N.push(f.unitPrice?`${ce(f.unitPrice)} \u062A\u0648\u0645\u0627\u0646`:"\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC"),f.unit&&N.push(f.unit),f.stock&&N.push(`\u0645\u0648\u062C\u0648\u062F\u06CC ${f.stock}`),N.join(" \xB7 ")}function ze(){let f=document.querySelector("[data-purchase-page]"),N=document.querySelector("[data-purchase-form]"),z=document.querySelector("[data-purchase-items]"),P=document.querySelector("[data-purchase-cart]"),G=document.querySelector("[data-purchase-empty]"),O=document.querySelector("[data-purchase-list]"),ee=document.querySelector("[data-purchase-search]"),B=document.querySelector("[data-purchase-more]"),ae=document.querySelector("[data-purchase-count]"),re=document.querySelector("[data-purchase-badge]"),de=document.querySelector("[data-purchase-total]"),W=document.querySelector("[data-purchase-dock]"),oe=document.querySelector("[data-purchase-dock-label]"),fe=document.querySelector("[data-purchase-dock-open]"),Z=document.querySelector("[data-purchase-files]"),K=document.querySelector("[data-purchase-files-pick]"),s=document.querySelector("[data-purchase-file-preview]"),l=document.querySelector("[data-purchase-file-error]"),m=document.querySelector("[data-purchase-form-error]"),g=document.querySelector("#note"),$=document.querySelector("#purchase-captcha"),E=document.querySelector("[data-captcha-image]"),c=document.querySelector("[data-captcha-refresh]"),p=Array.from(document.querySelectorAll("[data-purchase-submit]")),C=document.querySelector("[data-purchase-history-list]"),v=document.querySelector("[data-purchase-history-empty]"),S=document.querySelector("[data-purchase-history-status]"),J=document.querySelector("[data-purchase-history-pager]"),F=document.querySelector("[data-purchase-history-page-label]"),_=document.querySelector("[data-purchase-history-prev]"),H=document.querySelector("[data-purchase-history-next]"),T=document.querySelector("[data-purchase-history]");if(!N||!z||!P||!O)return;let se=N,M=z,pe=P,o=O,d=f?.getAttribute("data-customer-id")||"",x=!!f?.hasAttribute("data-purchase-reset"),u=x?[]:Ke(d);x&&window.localStorage.removeItem(je(d));let L=1,w="",I=B?.classList.contains("hidden")??!0,Q=!1,j=0,te=0,R=1,ue=1,ie=0,ke=!1,le=null,ye=[],D=new Map;function Re(e){return u.find(a=>a.id===e)?.quantity||0}function Se(e,a){let n=Math.min(9999,Math.max(0,Math.floor(a))),r=u.findIndex(y=>y.id===e.id);n<1?r>=0&&u.splice(r,1):r>=0?(u[r].quantity=n,u[r].title=e.title||u[r].title,u[r].unitPrice=e.unitPrice||u[r].unitPrice,u[r].unit=e.unit||u[r].unit,u[r].code=e.code||u[r].code):u.push({id:e.id,title:e.title,quantity:n,unitPrice:e.unitPrice,unit:e.unit,code:e.code}),Ne()}function Ae(e,a){let n=document.createElement("div");n.className="flex items-center gap-1";let r=document.createElement("button");r.type="button",r.className="grid size-9 place-items-center rounded-full bg-white text-lg font-bold text-brand shadow-sm hover:bg-brand-soft",r.setAttribute("aria-label","\u06A9\u0645 \u06A9\u0631\u062F\u0646"),r.textContent="\u2212",r.addEventListener("click",()=>Se(e,a-1));let y=document.createElement("span");y.className="min-w-8 text-center text-sm font-bold",y.textContent=ce(a);let q=document.createElement("button");return q.type="button",q.className="grid size-9 place-items-center rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark",q.setAttribute("aria-label","\u0627\u0641\u0632\u0648\u062F\u0646"),q.textContent="+",q.addEventListener("click",()=>Se(e,a+1)),n.append(r,y,q),n}function Ue(e){let a=document.createElement("button");return a.type="button",a.className="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark",a.textContent="\u0627\u0641\u0632\u0648\u062F\u0646",a.addEventListener("click",()=>Se(e,1)),a}function Pe(e){let a=We(e),n=e.querySelector("[data-product-actions]");if(!a||!n)return;let r=Re(a.id);e.classList.toggle("ring-1",r>0),e.classList.toggle("ring-brand/20",r>0),e.classList.toggle("bg-brand-soft",r>0),e.classList.toggle("bg-paper",r<1),n.replaceChildren(r>0?Ae(a,r):Ue(a))}function ve(){o.querySelectorAll("[data-product-card]").forEach(e=>Pe(e))}function Be(){let e=(g?.value||"").trim();return u.length>0||e.length>0||ye.length>0}function Le(){let e=Be();p.forEach(a=>{a.hasAttribute("form")&&!a.getAttribute("form")&&a.setAttribute("form",se.id||"purchase-form"),a.disabled=!e})}function xe(){M.value=JSON.stringify(u.map(n=>({id:n.id,quantity:n.quantity}))),Ve(d,u),pe.replaceChildren(),u.forEach(n=>{let r=document.createElement("div");r.className="rounded-2xl bg-paper px-3 py-3";let y=document.createElement("div");y.className="flex items-start justify-between gap-3";let q=document.createElement("div");q.className="min-w-0";let A=document.createElement("p");A.className="m-0 text-sm font-semibold",A.textContent=n.title;let Y=document.createElement("p");Y.className="mt-1 mb-0 text-xs text-muted",Y.textContent=Je(n),q.append(A,Y);let Ee=document.createElement("button");Ee.type="button",Ee.className="text-xs font-semibold text-red-600 hover:text-red-700",Ee.textContent="\u062D\u0630\u0641",Ee.addEventListener("click",()=>Se(n,0)),y.append(q,Ee);let qe=document.createElement("div");qe.className="mt-3 flex items-center justify-between gap-3";let ne=document.createElement("span");ne.className="text-xs font-semibold text-brand",ne.textContent=n.unitPrice?`${ce(n.unitPrice*n.quantity)} \u062A\u0648\u0645\u0627\u0646`:"\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC",qe.append(Ae(n,n.quantity),ne),r.append(y,qe),pe.appendChild(r)});let e=u.reduce((n,r)=>n+r.quantity,0),a=u.reduce((n,r)=>n+r.unitPrice*r.quantity,0);G?.classList.toggle("hidden",u.length>0),re&&(re.textContent=ce(e)),de&&(de.classList.toggle("hidden",u.length===0),de.textContent=a>0?`\u062C\u0645\u0639 \u062A\u0642\u0631\u06CC\u0628\u06CC: ${ce(a)} \u062A\u0648\u0645\u0627\u0646`:u.length?"\u0642\u06CC\u0645\u062A \u0627\u06CC\u0646 \u0633\u0641\u0627\u0631\u0634 \u062A\u0648\u0627\u0641\u0642\u06CC \u0627\u0633\u062A.":""),W&&W.classList.toggle("hidden",u.length===0),oe&&(oe.textContent=u.length?`${ce(u.length)} \u0642\u0644\u0645 \xB7 ${ce(e)} \u0639\u062F\u062F`:"\u062E\u0627\u0644\u06CC"),Le()}function Ne(){xe(),ve()}function Te(e,a){let n=document.createElement("div");n.className="rounded-[24px] bg-paper px-5 py-10 text-center",n.dataset.purchaseEmptyCatalog="";let r=document.createElement("p");r.className="m-0 font-semibold",r.textContent=e;let y=document.createElement("p");y.className="mt-2 mb-0 text-sm text-muted",y.textContent=a,n.append(r,y),o.replaceChildren(n)}function Ie(e){o.querySelector("[data-purchase-empty-catalog]")?.remove(),e.forEach(a=>{if(o.querySelector(`[data-product-card][data-product-id="${CSS.escape(a.id)}"]`))return;let n=document.createElement("article");n.className="flex flex-wrap items-center gap-3 rounded-3xl bg-paper px-4 py-3",n.dataset.productCard="",n.dataset.productId=a.id,n.dataset.productTitle=a.title,n.dataset.productCode=a.code,n.dataset.productUnit=a.unit,n.dataset.productPrice=String(a.unitPrice||0);let r=document.createElement("div");r.className="min-w-0 flex-1";let y=document.createElement("p");y.className="m-0 font-semibold",y.textContent=a.title;let q=document.createElement("p");q.className="mt-1 mb-0 text-xs text-muted",q.textContent=Je(a),r.append(y,q);let A=document.createElement("div");A.className="flex shrink-0 items-center",A.dataset.productActions="",n.append(r,A),o.appendChild(n),Pe(n)})}function ge(e,a){if(ae){if(a){ae.textContent="\u062F\u0631 \u062D\u0627\u0644 \u062C\u0633\u062A\u062C\u0648...";return}if(!e){ae.textContent=w?"\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.":"\u0627\u06AF\u0631 \u0641\u0647\u0631\u0633\u062A \u062E\u0627\u0644\u06CC \u0627\u0633\u062A\u060C \u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631 \u0628\u062E\u0634 \u062A\u0648\u0633\u0639\u0647\u200C\u062F\u0647\u0646\u062F\u0647 \u0633\u06CC\u0646\u06A9 \u0634\u0648\u0646\u062F.";return}ae.textContent=w?`${ce(e)} \u0645\u062D\u0635\u0648\u0644 \u0628\u0631\u0627\u06CC \xAB${w}\xBB \u067E\u06CC\u062F\u0627 \u0634\u062F.`:`${ce(e)} \u0645\u062D\u0635\u0648\u0644 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0627\u0633\u062A. \u0646\u0627\u0645 \u06CC\u0627 \u06A9\u062F \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F.`}}async function Me(e,a){if(Q&&!a)return;le?.abort();let n=j+=1;Q=!0;let r=new AbortController;le=r,a&&ge(0,!0),B&&(B.disabled=!0,B.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...");try{let y=new URLSearchParams;w&&y.set("q",w),y.set("page",String(e));let q=await fetch(`/purchase-requests/catalog?${y.toString()}`,{headers:{Accept:"application/json"},signal:r.signal}),A=await q.json();if(n!==j)return;if(!q.ok||!A.ok)throw new Error(A.message||"\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");L=Number(A.page)||e,I=!!A.done;let Y=A.products||[];a&&o.replaceChildren(),!Y.length&&(a||!o.querySelector("[data-product-card]"))?Te(w?"\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F":"\u0645\u062D\u0635\u0648\u0644\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F",w?"\u0639\u0628\u0627\u0631\u062A \u062F\u06CC\u06AF\u0631\u06CC \u0627\u0645\u062A\u062D\u0627\u0646 \u06A9\u0646\u06CC\u062F \u06CC\u0627 \u06A9\u062F \u0645\u062D\u0635\u0648\u0644 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F.":"\u0627\u06AF\u0631 \u0641\u0647\u0631\u0633\u062A \u062E\u0627\u0644\u06CC \u0627\u0633\u062A\u060C \u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631 \u0628\u062E\u0634 \u062A\u0648\u0633\u0639\u0647\u200C\u062F\u0647\u0646\u062F\u0647 \u0633\u06CC\u0646\u06A9 \u0634\u0648\u0646\u062F."):Ie(Y),ge(Number(A.total)||0,!1),ve(),B&&(B.classList.toggle("hidden",I),B.disabled=!1,B.textContent="\u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0628\u06CC\u0634\u062A\u0631")}catch(y){if(y.name==="AbortError"||n!==j)return;ge(0,!1),a&&Te("\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F",y instanceof Error?y.message:"\u0628\u0639\u062F\u0627\u064B \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F."),B&&(B.disabled=!1,B.textContent="\u062A\u0644\u0627\u0634 \u062F\u0648\u0628\u0627\u0631\u0647")}finally{n===j&&(Q=!1)}}o.addEventListener("click",e=>{let n=e.target?.closest("[data-add-product]")?.closest("[data-product-card]");if(!n)return;let r=We(n);r&&Se(r,1)}),ee?.addEventListener("input",()=>{te&&window.clearTimeout(te),te=window.setTimeout(()=>{w=(ee.value||"").trim(),L=1,I=!1,Me(1,!0)},280)}),ee?.addEventListener("keydown",e=>{e.key==="Enter"&&(e.preventDefault(),te&&window.clearTimeout(te),w=(ee.value||"").trim(),L=1,I=!1,Me(1,!0))}),B?.addEventListener("click",()=>{I||Me(L+1,!1)}),fe?.addEventListener("click",()=>{document.getElementById("purchase-form")?.scrollIntoView({behavior:"smooth",block:"start"})});let $e=1,Fe=5*1024*1024,be=new Set(["image/jpeg","image/jpg","image/png","image/webp","application/pdf"]);async function t(){if(E)try{let e=await fetch("/captcha",{headers:{Accept:"application/json"}});if(!e.ok)return;let a=await e.json();a.image&&(E.src=a.image)}catch{}}c?.addEventListener("click",()=>{t()});function i(e){l&&(l.textContent=e,l.classList.toggle("hidden",!e))}function b(e){m&&(m.textContent=e,m.classList.toggle("hidden",!e))}function h(){ye.splice(0,ye.length),D.forEach(e=>URL.revokeObjectURL(e)),D.clear()}function k(){if(!s){Le();return}s.replaceChildren();let e=ye[0];if(s.classList.toggle("hidden",!e),!e){Le();return}let a=U(e),n=document.createElement("div");if(n.className="p-3",e.type.startsWith("image/")||a.startsWith("image/")){let A=document.createElement("img"),Y=D.get(e);Y||(Y=URL.createObjectURL(e),D.set(e,Y)),A.src=Y,A.alt=e.name,A.className="mx-auto max-h-56 w-full rounded-xl object-contain",n.appendChild(A)}else if(e.type==="application/pdf"||a==="application/pdf"){let A=D.get(e);A||(A=URL.createObjectURL(e),D.set(e,A));let Y=document.createElement("iframe");Y.src=A,Y.title=e.name,Y.className="h-56 w-full rounded-xl border-0 bg-white",n.appendChild(Y)}let r=document.createElement("div");r.className="mt-3 flex items-center justify-between gap-3";let y=document.createElement("span");y.className="min-w-0 truncate text-xs font-medium",y.textContent=e.name;let q=document.createElement("button");q.type="button",q.className="shrink-0 text-xs font-semibold text-red-600 hover:text-red-700",q.textContent="\u062D\u0630\u0641",q.addEventListener("click",()=>{h(),k(),Z&&(Z.value="")}),r.append(y,q),n.append(r),s.append(n),Le()}function U(e){let a=e.type.toLowerCase();if(a)return a;let n=e.name.split(".").pop()?.toLowerCase()||"";return n==="jpg"||n==="jpeg"?"image/jpeg":n==="png"?"image/png":n==="webp"?"image/webp":n==="pdf"?"application/pdf":""}function X(e){i("");let a=Array.from(e);if(!a.length)return;let n=a[0],r=U(n);if(!be.has(r)){i("\u0641\u0642\u0637 \u06CC\u06A9 \u062A\u0635\u0648\u06CC\u0631 (JPEG\u060C JPG\u060C PNG\u060C WEBP) \u06CC\u0627 PDF \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.");return}if(n.size>Fe){i("\u062D\u062C\u0645 \u0641\u0627\u06CC\u0644 \u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0627\u0633\u062A.");return}a.length>$e&&i("\u0641\u0642\u0637 \u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u06CC\u062F \u067E\u06CC\u0648\u0633\u062A \u06A9\u0646\u06CC\u062F."),h(),ye.push(n),k(),Z&&(Z.value="")}K?.addEventListener("click",()=>Z?.click()),Z?.addEventListener("change",()=>{Z.files?.length&&X(Z.files)}),g?.addEventListener("input",()=>{Le()});function me(e){if(!e)return"";let a=new Date(e);return Number.isNaN(a.getTime())?"":a.toLocaleString("fa-IR")}function V(e){S&&(S.textContent=e,S.classList.toggle("hidden",!e))}function he(e){let a=document.createElement("a");a.className="block rounded-3xl border border-transparent bg-paper px-4 py-4 text-inherit no-underline hover:border-brand/20 hover:bg-brand-soft",a.href=e.detailPath;let n=document.createElement("div");n.className="flex flex-wrap items-start justify-between gap-3";let r=document.createElement("div"),y=document.createElement("p");y.className="m-0 font-semibold",y.textContent=e.title;let q=document.createElement("p");q.className="mt-1 mb-0 text-xs text-muted";let A=Number(e.customerRating)||0,Y=A>=1&&A<=5?` \xB7 ${"\u2605".repeat(A)}${"\u2606".repeat(5-A)}`:"";q.textContent=`${me(e.createdAt)}${e.didarDealId?" \xB7 \u062F\u06CC\u062F\u0627\u0631":""}${Y}`,r.append(y,q);let Ee=document.createElement("span");Ee.className=`inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold ${e.statusClass}`,Ee.textContent=e.statusLabel,n.append(r,Ee);let qe=document.createElement("ul");if(qe.className="mt-3 mb-0 list-none space-y-1 p-0 text-sm",e.items.forEach(ne=>{let Oe=document.createElement("li");Oe.className="text-ink/80",Oe.textContent=`${ne.title} \xD7 ${ce(ne.quantity)}${ne.unit?` ${ne.unit}`:""}`,qe.append(Oe)}),e.items.length?a.append(n,qe):a.append(n),e.note){let ne=document.createElement("p");ne.className="mt-3 mb-0 text-sm text-muted",ne.textContent=e.note,a.append(ne)}if(e.attachmentCount>0){let ne=document.createElement("p");ne.className="mt-3 mb-0 text-xs font-semibold text-brand",ne.textContent=`${ce(e.attachmentCount)} \u067E\u06CC\u0648\u0633\u062A \u2014 \u0645\u0634\u0627\u0647\u062F\u0647 \u062F\u0631 \u062C\u0632\u0626\u06CC\u0627\u062A`,a.append(ne)}return a}function we(e,a,n){if(R=e,ue=a,ie=n,F){let r=n?` \xB7 ${ce(n)} \u062F\u0631\u062E\u0648\u0627\u0633\u062A`:"";F.textContent=`\u0635\u0641\u062D\u0647 ${ce(e)} \u0627\u0632 ${ce(a)}${r}`}J&&J.classList.toggle("hidden",a<=1),_&&(_.disabled=e<=1),H&&(H.disabled=e>=a)}function He(e,a=R,n=ue,r=ie){C&&(C.replaceChildren(),e.forEach(y=>{C.append(he(y))}),v?.classList.toggle("hidden",e.length>0),we(a,n,r))}async function De(e=R){if(C){V("\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0633\u0648\u0627\u0628\u0642...");try{let a=new URLSearchParams({page:String(e)}),n=await fetch(`/purchase-requests/history?${a.toString()}`,{headers:{Accept:"application/json"}}),r=await n.json();if(!n.ok||!r.ok||!Array.isArray(r.requests))throw new Error(r.message||"\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");He(r.requests,Number(r.page)||e,Number(r.pageCount)||1,Number(r.total)||r.requests.length),V("")}catch(a){V(a instanceof Error?a.message:"\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}}}C&&(R=Math.max(1,Number(T?.getAttribute("data-history-page")||1)||1),ue=Math.max(1,Number(T?.getAttribute("data-history-page-count")||1)||1),ie=Math.max(0,Number(T?.getAttribute("data-history-total")||0)||0),we(R,ue,ie),_?.addEventListener("click",()=>{R>1&&De(R-1)}),H?.addEventListener("click",()=>{R<ue&&De(R+1)}),De()),se.addEventListener("submit",e=>{if(e.preventDefault(),ke)return;if(!Be()){b("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0645\u062D\u0635\u0648\u0644\u060C \u062A\u0648\u0636\u06CC\u062D \u06CC\u0627 \u067E\u06CC\u0648\u0633\u062A \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");return}ke=!0;let a=p.map(r=>r.textContent||"\u0627\u0631\u0633\u0627\u0644 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062E\u0631\u06CC\u062F");p.forEach(r=>{r.disabled=!0,r.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0627\u0631\u0633\u0627\u0644..."}),b("");let n=new FormData;n.set("items",M.value),n.set("note",g?.value||""),n.set("captcha",$?.value||""),ye.forEach(r=>n.append("files",r,r.name)),(async()=>{let r=!1;try{let y=await fetch("/purchase-requests",{method:"POST",headers:{Accept:"application/json"},body:n}),q=await y.json();if(!y.ok||!q.ok)throw q.captchaImage&&E?E.src=q.captchaImage:await t(),$&&($.value=""),new Error(q.message||"\u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062E\u0631\u06CC\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");window.localStorage.removeItem(je(d)),r=!0,window.location.assign(q.redirect||"/purchase-requests")}catch(y){b(y instanceof Error?y.message:"\u062B\u0628\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062E\u0631\u06CC\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{r||(ke=!1,p.forEach((y,q)=>{y.textContent=a[q]}),Le())}})()}),se.id||(se.id="purchase-form"),p.forEach(e=>{e.hasAttribute("form")&&e.setAttribute("form",se.id)}),Ne()}function _e(){let f=document.querySelector("[data-purchase-review]");if(!f)return;let N=String(f.dataset.reviewEndpoint||"").trim(),z=f.querySelector("[data-review-form]"),P=f.querySelector("[data-review-done]"),G=f.querySelector("[data-review-rating]"),O=f.querySelector("[data-review-comment]"),ee=f.querySelector("[data-review-submit]"),B=f.querySelector("[data-review-status]"),ae=Array.from(f.querySelectorAll("[data-review-star]"));if(!N||!z||!P||!G||!ee)return;let re=G,de=ee,W=0,oe=!1;function fe(K,s){B&&(B.textContent=K,B.classList.toggle("hidden",!K),B.dataset.kind=s)}function Z(){ae.forEach(K=>{let s=Number(K.dataset.reviewStar)||0,l=s>0&&s<=W;K.dataset.active=l?"true":"false",K.setAttribute("aria-checked",l?"true":"false")}),re.value=W>0?String(W):"",de.disabled=oe||W<1}ae.forEach(K=>{K.addEventListener("click",()=>{W=Number(K.dataset.reviewStar)||0,Z(),fe("","")})}),z.addEventListener("submit",K=>{K.preventDefault(),!(oe||W<1)&&(oe=!0,Z(),fe("",""),de.textContent="\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A...",(async()=>{try{let s=await fetch(N,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({rating:W,review:O?.value.trim()||""})}),l=await s.json().catch(()=>null);if(!s.ok||!l?.ok)throw new Error(l?.message||"\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");let m=Number(l.rating)||W,g=String(l.review||O?.value||"").trim(),$=P.querySelector("p.text-2xl");$&&($.textContent="\u2605".repeat(m)+"\u2606".repeat(5-m));let E=P.querySelector("p.text-sm.font-semibold");E&&(E.textContent=`${m.toLocaleString("fa-IR")} \u0627\u0632 \u06F5`);let c=P.querySelector("[data-review-text]");if(g){if(!c){c=document.createElement("p"),c.className="mt-3 mb-0 whitespace-pre-wrap text-sm leading-6 text-ink/80",c.dataset.reviewText="true";let p=P.querySelector("p.text-xs.text-muted");P.insertBefore(c,p)}c.textContent=g}else c&&c.remove();z.classList.add("hidden"),P.classList.remove("hidden"),fe(l.message||"\u0627\u0645\u062A\u06CC\u0627\u0632 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F.","success")}catch(s){fe(s instanceof Error?s.message:"\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.","error")}finally{oe=!1,de.textContent="\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632",Z()}})())}),Z()}function Ce(f){return Math.max(0,Math.round(f)).toLocaleString("fa-IR")}function Xe(){let f=document.querySelector("[data-deal-items]");if(!f)return[];try{let N=JSON.parse(f.textContent||"[]");return Array.isArray(N)?N.map(z=>{let P=z&&typeof z=="object"?z:{},G=String(P.id||"").trim(),O=Math.min(9999,Math.max(1,Math.floor(Number(P.quantity)||0)));return!G||!O?null:{id:G,title:String(P.title||"\u0645\u062D\u0635\u0648\u0644").trim()||"\u0645\u062D\u0635\u0648\u0644",quantity:O,unitPrice:Number(P.unitPrice)||0,unit:String(P.unit||""),code:String(P.code||"")}}).filter(z=>!!z):[]}catch{return[]}}function Qe(f){return f.map(N=>({id:N.id,quantity:N.quantity}))}function Ge(){let f=document.querySelector("[data-deal-page]");if(!f)return;let N=f.getAttribute("data-catalog-url")||"/staff/catalog",z=f.getAttribute("data-items-action")||"",P=f.getAttribute("data-invoice-action")||"",G=document.querySelector("[data-deal-editor]"),O=document.querySelector("[data-deal-catalog]"),ee=document.querySelector("[data-deal-cart]"),B=document.querySelector("[data-deal-empty]"),ae=document.querySelector("[data-deal-total]"),re=document.querySelector("[data-deal-catalog-count]"),de=document.querySelector("[data-deal-search]"),W=document.querySelector("[data-deal-more]"),oe=document.querySelector("[data-deal-save]"),fe=document.querySelector("[data-deal-note]"),Z=document.querySelector("[data-deal-expire]"),K=document.querySelector("[data-deal-error]"),s=Xe(),l=1,m="",g=!1,$=!1,E=0,c=0,p=null;function C(o){K&&(K.textContent=o,K.classList.toggle("hidden",!o))}function v(){G?.classList.remove("hidden"),document.body.classList.add("overflow-hidden"),O?.childElementCount||M(1,!0),_()}function S(){G?.classList.add("hidden"),document.body.classList.remove("overflow-hidden"),C("")}function J(o){return s.find(d=>d.id===o)?.quantity||0}function F(o,d){let x=Math.min(9999,Math.max(0,Math.floor(d))),u=s.findIndex(L=>L.id===o.id);x<1?u>=0&&s.splice(u,1):u>=0?s[u]={...s[u],...o,quantity:x}:s.push({...o,quantity:x}),_()}function _(){if(!(!ee||!B)){if(ee.replaceChildren(),!s.length)B.classList.remove("hidden"),ae?.classList.add("hidden");else{B.classList.add("hidden");let o=s.reduce((d,x)=>d+(Number(x.unitPrice)||0)*x.quantity,0);ae&&(ae.textContent=`\u062C\u0645\u0639: ${Ce(o)} \u062A\u0648\u0645\u0627\u0646`,ae.classList.remove("hidden"));for(let d of s){let x=document.createElement("div");x.className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2";let u=document.createElement("div");u.className="min-w-0 flex-1";let L=document.createElement("p");L.className="m-0 text-sm font-semibold",L.textContent=d.title;let w=document.createElement("p");w.className="mt-1 mb-0 text-xs text-muted",w.textContent=[d.code?`\u06A9\u062F ${d.code}`:"",d.unitPrice?`${Ce(d.unitPrice)} \u062A\u0648\u0645\u0627\u0646`:"\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC",d.unit].filter(Boolean).join(" \xB7 "),u.append(L,w);let I=document.createElement("div");I.className="flex items-center gap-1";let Q=document.createElement("button");Q.type="button",Q.className="grid size-8 place-items-center rounded-full bg-paper text-brand",Q.textContent="\u2212",Q.addEventListener("click",()=>F(d,d.quantity-1));let j=document.createElement("span");j.className="min-w-7 text-center text-sm font-bold",j.textContent=Ce(d.quantity);let te=document.createElement("button");te.type="button",te.className="grid size-8 place-items-center rounded-full bg-brand text-white",te.textContent="+",te.addEventListener("click",()=>F(d,d.quantity+1)),I.append(Q,j,te),x.append(u,I),ee.appendChild(x)}}oe&&(oe.disabled=!s.length),O?.querySelectorAll("[data-deal-product]").forEach(o=>{let d=o.getAttribute("data-product-id")||"",x=J(d),u=o.querySelector("[data-deal-product-actions]");if(u)if(u.replaceChildren(),x>0){let L=document.createElement("div");L.className="flex items-center gap-1";let w=document.createElement("button");w.type="button",w.className="grid size-8 place-items-center rounded-full bg-white text-brand shadow-sm",w.textContent="\u2212",w.addEventListener("click",()=>{let j=H(o);j&&F(j,x-1)});let I=document.createElement("span");I.className="min-w-7 text-center text-xs font-bold",I.textContent=Ce(x);let Q=document.createElement("button");Q.type="button",Q.className="grid size-8 place-items-center rounded-full bg-brand text-white",Q.textContent="+",Q.addEventListener("click",()=>{let j=H(o);j&&F(j,x+1)}),L.append(w,I,Q),u.appendChild(L)}else{let L=document.createElement("button");L.type="button",L.className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-white",L.textContent="\u0627\u0641\u0632\u0648\u062F\u0646",L.addEventListener("click",()=>{let w=H(o);w&&F(w,1)}),u.appendChild(L)}})}}function H(o){let d=o.getAttribute("data-product-id")||"";return d?{id:d,title:o.getAttribute("data-product-title")||"\u0645\u062D\u0635\u0648\u0644",code:o.getAttribute("data-product-code")||"",unit:o.getAttribute("data-product-unit")||"",unitPrice:Number(o.getAttribute("data-product-price")||0)||0}:null}function T(o){if(O){if(O.replaceChildren(),!o.length){let d=document.createElement("p");d.className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted",d.textContent=m?"\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.":"\u0645\u062D\u0635\u0648\u0644\u06CC \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0646\u06CC\u0633\u062A.",O.appendChild(d);return}se(o)}}function se(o){if(O){O.querySelector("[data-deal-catalog-empty]")?.remove();for(let d of o){if(O.querySelector(`[data-deal-product][data-product-id="${CSS.escape(d.id)}"]`))continue;let x=document.createElement("article");x.className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-3 py-2",x.dataset.dealProduct="",x.dataset.productId=d.id,x.dataset.productTitle=d.title,x.dataset.productCode=d.code,x.dataset.productUnit=d.unit,x.dataset.productPrice=String(d.unitPrice||0);let u=document.createElement("div");u.className="min-w-0 flex-1";let L=document.createElement("p");L.className="m-0 text-sm font-semibold",L.textContent=d.title;let w=document.createElement("p");w.className="mt-1 mb-0 text-xs text-muted",w.textContent=[d.code?`\u06A9\u062F ${d.code}`:"",d.unitPrice?`${Ce(d.unitPrice)} \u062A\u0648\u0645\u0627\u0646`:"\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC",d.unit].filter(Boolean).join(" \xB7 "),u.append(L,w);let I=document.createElement("div");I.dataset.dealProductActions="",x.append(u,I),O.appendChild(x)}_()}}async function M(o,d){if($)return;p?.abort();let x=E+=1;$=!0;let u=new AbortController;p=u,re&&d&&(re.textContent="\u062F\u0631 \u062D\u0627\u0644 \u062C\u0633\u062A\u062C\u0648..."),W&&(W.disabled=!0,W.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...");try{let L=new URLSearchParams;m&&L.set("q",m),L.set("page",String(o));let w=await fetch(`${N}?${L.toString()}`,{headers:{Accept:"application/json"},signal:u.signal}),I=await w.json();if(x!==E)return;if(!w.ok||I.ok===!1)throw new Error(I.message||"\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");l=Number(I.page)||o,g=!!I.done,d&&O?.replaceChildren();let Q=Array.isArray(I.products)?I.products:[];if(!Q.length&&(d||!O?.querySelector("[data-deal-product]"))?T([]):se(Q),re){let j=Number(I.total)||0;re.textContent=m?`${Ce(j)} \u0645\u062D\u0635\u0648\u0644 \u0628\u0631\u0627\u06CC \xAB${m}\xBB`:`${Ce(j)} \u0645\u062D\u0635\u0648\u0644 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A`}W&&(W.classList.toggle("hidden",g),W.disabled=!1,W.textContent="\u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0628\u06CC\u0634\u062A\u0631")}catch(L){if(L.name==="AbortError")return;re&&d&&(re.textContent="\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F."),W&&(W.disabled=!1,W.textContent="\u062A\u0644\u0627\u0634 \u062F\u0648\u0628\u0627\u0631\u0647")}finally{x===E&&($=!1)}}async function pe(o,d,x){if(!o)throw new Error("\u0645\u0633\u06CC\u0631 \u0639\u0645\u0644\u06CC\u0627\u062A \u0645\u0634\u062E\u0635 \u0646\u06CC\u0633\u062A.");let u=x?.textContent||"";x&&(x.disabled=!0),C("");try{let L=await fetch(o,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(d)}),w=await L.json();if(!L.ok||!w.ok)throw new Error(w.message||"\u0639\u0645\u0644\u06CC\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");window.location.assign(w.redirect||window.location.pathname)}catch(L){C(L instanceof Error?L.message:"\u0639\u0645\u0644\u06CC\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F."),x&&(x.disabled=!1,x.textContent=u)}}document.querySelectorAll("[data-deal-edit]").forEach(o=>{o.addEventListener("click",v)}),document.querySelectorAll("[data-deal-editor-close]").forEach(o=>{o.addEventListener("click",S)}),de?.addEventListener("input",()=>{c&&window.clearTimeout(c),c=window.setTimeout(()=>{m=(de.value||"").trim(),l=1,g=!1,M(1,!0)},280)}),W?.addEventListener("click",()=>{g||M(l+1,!1)}),oe?.addEventListener("click",()=>{!s.length||!z||(oe.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0630\u062E\u06CC\u0631\u0647...",pe(z,{items:Qe(s)},oe))}),document.querySelectorAll("[data-deal-issue]").forEach(o=>{o.addEventListener("click",()=>{let d=o.getAttribute("data-deal-issue")||"proforma",x=o.textContent||"";o.disabled=!0,o.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0635\u062F\u0648\u0631...";let u={kind:d,note:fe?.value||"",expireDays:Number(Z?.value||0)||7};s.length&&(u.items=Qe(s)),pe(P,u,o).finally(()=>{o.textContent=x})})})}(function(){let f=document.querySelector("[data-panel-drawer]"),N=document.querySelector("[data-panel-backdrop]"),z=document.querySelector("[data-panel-open]"),P=document.querySelector("[data-panel-search]"),G=document.querySelector("[data-nav-empty]"),O=Array.from(document.querySelectorAll("[data-nav-item]")),ee=Array.from(document.querySelectorAll("[data-panel-tab]")),B=document.querySelector("[data-welcome]");function ae(s){return document.body.getAttribute("data-debug-master")!=="1"?!1:document.body.getAttribute(`data-debug-${s}`)==="1"}function re(s){document.body.classList.toggle("panel-nav-open",s)}function de(){if(!ae("news"))return;let s=document.querySelector("[data-news-pane]"),l=document.querySelector("[data-news-list]"),m=document.querySelector("[data-news-status]"),g=document.querySelector("[data-news-sentinel]");if(!s||!l||!g)return;let $=s,E=l,c=g,p=0,C=!1,v=!1;function S(H,T=!1){m&&(m.textContent=H,m.classList.toggle("hidden",!H),m.classList.toggle("text-red-600",T),m.classList.toggle("text-muted",!T))}function J(H){H.forEach(T=>{let se=document.createElement("article");se.className="overflow-hidden rounded-2xl bg-brand-soft ring-1 ring-brand/10";let M=document.createElement("a");if(M.className="block p-3 text-inherit no-underline hover:bg-white/50",M.href=T.url,M.target="_blank",M.rel="noopener noreferrer",T.image){let o=document.createElement("img");o.src=T.image,o.alt="",o.className="mb-2 h-24 w-full rounded-xl object-cover",M.appendChild(o)}if(T.dateLabel){let o=document.createElement("p");o.className="m-0 text-[11px] font-semibold text-brand",o.textContent=T.dateLabel,M.appendChild(o)}let pe=document.createElement("p");if(pe.className="mt-1 mb-0 text-sm font-semibold leading-6",pe.textContent=T.title,M.appendChild(pe),T.excerpt){let o=document.createElement("p");o.className="mt-1 mb-0 line-clamp-2 text-xs leading-5 text-muted",o.textContent=T.excerpt,M.appendChild(o)}se.appendChild(M),E.appendChild(se)})}async function F(){if(!(C||v)){C=!0,S(p===0?"\u062F\u0631 \u062D\u0627\u0644 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u062E\u0628\u0627\u0631...":"\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0628\u06CC\u0634\u062A\u0631...");try{let H=await fetch(`/news?page=${p+1}`,{headers:{Accept:"application/json"}}),T=await H.json();if(!H.ok||!T.ok)throw new Error(T.message||"\u0627\u062E\u0628\u0627\u0631 \u062F\u0627\u0645\u0648\u0646 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");p=Number(T.page)||p+1,J(T.posts||[]),v=!!T.done||!(T.posts||[]).length,E.children.length?(S(v?"\u0647\u0645\u0647 \u0627\u062E\u0628\u0627\u0631 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0634\u062F.":""),!v&&c.getBoundingClientRect().bottom<=$.getBoundingClientRect().bottom+80&&window.requestAnimationFrame(()=>{F()})):S("\u062E\u0628\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A.")}catch(H){S(H instanceof Error?H.message:"\u0627\u062E\u0628\u0627\u0631 \u062F\u0627\u0645\u0648\u0646 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.",!0)}finally{C=!1}}}new IntersectionObserver(H=>{H.some(T=>T.isIntersecting)&&!$.classList.contains("hidden")&&F()},{root:$,rootMargin:"80px",threshold:.01}).observe(c),window.addEventListener("damoon-news-open",()=>{!p&&!C&&F()})}function W(){let s=document.querySelector("[data-didar-sync]"),l=document.querySelector("[data-didar-sync-button]"),m=document.querySelector("[data-didar-sync-panel]"),g=document.querySelector("[data-didar-sync-fill]"),$=document.querySelector("[data-didar-sync-status]");if(!s||!l)return;let E=s.getAttribute("action")||"/developer/customers/sync",c=l.textContent||"\u0633\u06CC\u0646\u06A9 \u06A9\u0631\u062F\u0646",p=l;function C(v){let S=!!v.running,J=Number(v.total)||0,F=Number(v.upserted)||0,_=J>0?Math.min(100,Math.round(F/J*100)):S?8:v.done?100:0;p.disabled=S||p.hasAttribute("data-sync-locked"),p.textContent=S?"\u062F\u0631 \u062D\u0627\u0644 \u0633\u06CC\u0646\u06A9...":c,m?.classList.toggle("hidden",!S&&!v.done&&!v.error),g&&(g.style.width=`${_}%`,g.classList.toggle("animate-pulse",S&&J===0)),$&&($.textContent=v.error||v.message||"",$.classList.toggle("text-red-600",!!v.error),$.classList.toggle("text-muted",!v.error))}s.addEventListener("submit",v=>{v.preventDefault(),!p.disabled&&(p.disabled=!0,C({running:!0,message:"\u0634\u0631\u0648\u0639 \u0633\u06CC\u0646\u06A9...",upserted:0,total:0,from:0}),(async()=>{let S=0;try{for(;;){let J=await fetch(E,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({from:S})}),F=await J.json();if(C(F),!J.ok&&J.status===429){await new Promise(H=>window.setTimeout(H,800));continue}if(F.error||!J.ok)throw new Error(F.error||F.message||"\u0633\u06CC\u0646\u06A9 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");if(F.done){window.setTimeout(()=>{window.location.reload()},700);return}let _=Number(F.nextFrom);if(!Number.isFinite(_)||_<=S)throw new Error("\u0627\u062F\u0627\u0645\u0647 \u0633\u06CC\u0646\u06A9 \u0627\u0632 \u062F\u06CC\u062F\u0627\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");S=_}}catch(J){let F=J instanceof Error?J.message:"\u0634\u0631\u0648\u0639 \u0633\u06CC\u0646\u06A9 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.";C({done:!0,error:F,message:F}),p.disabled=!1,p.textContent=c}})())})}function oe(){if(!ae("developer"))return;let s=Array.from(document.querySelectorAll("[data-live-stat]")),l=document.querySelector("[data-live-metrics-canvas]");if(!s.length&&!l)return;let m=[],g=24;function $(c){if(!l)return;let p=l.getContext("2d");if(!p)return;let C=l.clientWidth||320,v=l.clientHeight||120;l.width!==C&&(l.width=C),l.height!==v&&(l.height=v),m.push(c),m.length>g&&m.shift(),p.clearRect(0,0,C,v),p.fillStyle="#f4f7fb",p.fillRect(0,0,C,v);let S=Math.max(...m,1),J=C/Math.max(m.length-1,1);p.strokeStyle="#0f4c81",p.lineWidth=2,p.beginPath(),m.forEach((F,_)=>{let H=_*J,T=v-F/S*(v-12)-6;_===0?p.moveTo(H,T):p.lineTo(H,T)}),p.stroke()}async function E(){try{let c=await fetch("/developer/live-stats",{headers:{Accept:"application/json"}}),p=await c.json();if(!c.ok||!p.ok||!p.stats)return;for(let[C,v]of Object.entries(p.stats)){let S=document.querySelector(`[data-live-stat="${C}"]`);S&&(S.textContent=Number(v||0).toLocaleString("fa-IR"))}$(Number(p.stats.members)||0)}catch{}}E(),window.setInterval(()=>{E()},1e4)}function fe(){if(!document.querySelector("[data-bale-page]"))return;let l=document.querySelector("[data-bale-send-form]"),m=document.querySelector("[data-bale-sync-form]"),g=document.querySelector("[data-bale-filter-form]"),$=document.querySelector("[data-bale-filter-reset]"),E=document.querySelector("[data-bale-send-button]"),c=document.querySelector("[data-bale-sync-button]"),p=document.querySelector("[data-bale-filter-button]"),C=document.querySelector("[data-bale-list]"),v=document.querySelector("[data-bale-empty]"),S=document.querySelector("[data-bale-feedback]"),J=document.querySelector("[data-bale-summary]"),F=document.querySelector("[data-bale-pagination]"),_=document.querySelector("[data-bale-page-prev]"),H=document.querySelector("[data-bale-page-next]"),T=document.querySelector("[data-bale-page-label]"),se=document.querySelector("#bale-text"),M=document.querySelector("[data-bale-users-filter-form]"),pe=document.querySelector("[data-bale-users-filter-reset]"),o=document.querySelector("[data-bale-users-filter-button]"),d=document.querySelector("[data-bale-users-list]"),x=document.querySelector("[data-bale-users-empty]"),u=document.querySelector("[data-bale-users-summary]"),L=document.querySelector("[data-bale-users-pagination]"),w=document.querySelector("[data-bale-users-page-prev]"),I=document.querySelector("[data-bale-users-page-next]"),Q=document.querySelector("[data-bale-users-page-label]"),j=document.querySelector("[data-bale-hide-commands]"),te="damoon-bale-hide-commands",R={direction:g?.querySelector('[name="direction"]')?.value||"",status:g?.querySelector('[name="status"]')?.value||"",chatId:g?.querySelector('[name="chatId"]')?.value.trim()||"",q:g?.querySelector('[name="q"]')?.value.trim()||"",hideCommands:j?.checked??!0,page:1,limit:10},ue=new URLSearchParams(window.location.search);if(R.page=Math.max(1,Number(ue.get("page"))||1),R.limit=Math.min(50,Math.max(5,Number(ue.get("limit"))||10)),ue.has("hideCommands"))R.hideCommands=ue.get("hideCommands")!=="0";else{let t=window.localStorage.getItem(te);R.hideCommands=t==null?!0:t==="1"}j&&(j.checked=R.hideCommands);let ie={q:M?.querySelector('[name="q"]')?.value.trim()||"",phone:M?.querySelector('[name="phone"]')?.value.trim()||"",chatId:M?.querySelector('[name="chatId"]')?.value.trim()||"",step:M?.querySelector('[name="step"]')?.value||"",page:Math.max(1,Number(ue.get("usersPage"))||1),limit:Math.min(50,Math.max(5,Number(ue.get("usersLimit"))||10))};function ke(){return{direction:g?.querySelector('[name="direction"]')?.value||"",status:g?.querySelector('[name="status"]')?.value||"",chatId:g?.querySelector('[name="chatId"]')?.value.trim()||"",q:g?.querySelector('[name="q"]')?.value.trim()||"",hideCommands:j?.checked??!0,page:R.page,limit:R.limit}}function le(t,i){!S||!i||(S.textContent=i,S.classList.remove("hidden","bg-red-50","text-red-700","bg-emerald-50","text-emerald-800"),S.classList.add(t?"bg-emerald-50":"bg-red-50",t?"text-emerald-800":"text-red-700"))}function ye(t){let i=t instanceof Date?t:new Date(t);return Number.isNaN(i.getTime())?"":i.toLocaleString("fa-IR")}function D(t){return Math.max(0,Number(t)||0).toLocaleString("fa-IR")}function Re(t){let i=document.createElement("article"),b=t.direction==="out";i.className=b?"rounded-2xl bg-brand-soft px-4 py-4 ring-1 ring-brand/25":"rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-200/80",i.dataset.baleItem="",i.dataset.id=t.id,i.dataset.direction=t.direction;let h=document.createElement("div");h.className="flex flex-wrap items-start justify-between gap-3";let k=document.createElement("div");k.className="min-w-0";let U=document.createElement("p");U.className="m-0 text-sm font-bold",U.dataset.baleTitle="",U.textContent=b?`\u0627\u0631\u0633\u0627\u0644 \u0628\u0647 ${t.chatTitle||t.chatId}`:`\u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0632 ${t.senderLabel||t.senderName||t.chatTitle||t.chatId}`;let X=document.createElement("p");X.className="mt-1 mb-0 text-sm leading-6 text-ink/80",X.dataset.baleText="",X.textContent=t.text,k.append(U,X);let me=document.createElement("span");me.className=b?"shrink-0 rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-bold text-white":"shrink-0 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white",me.dataset.baleBadge="",me.textContent=b?"\u0627\u0631\u0633\u0627\u0644\u06CC":"\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC",h.append(k,me);let V=document.createElement("p");if(V.className="mt-2 mb-0 text-[11px] text-muted",V.dataset.baleMeta="",b&&t.status==="failed"){let He=document.createElement("span");He.className="font-semibold text-red-600",He.dataset.baleError="",He.textContent=t.error||"\u0627\u0631\u0633\u0627\u0644 \u0646\u0627\u0645\u0648\u0641\u0642",V.append(He,document.createTextNode(" \xB7 "))}let he=document.createElement("span");he.dir="ltr",he.textContent=`chat_id: ${t.chatId}`,V.append(he,document.createTextNode(" \xB7 "));let we=document.createElement("time");return we.dateTime=String(t.createdAt||""),we.textContent=ye(t.createdAt),V.append(we),i.append(h,V),i}function Se(t){let i=document.createElement("article");i.className="rounded-2xl bg-paper px-4 py-4",i.dataset.baleUserItem="",i.dataset.id=t.id;let b=document.createElement("div");b.className="flex flex-wrap items-start justify-between gap-3";let h=document.createElement("div");h.className="min-w-0";let k=document.createElement("p");k.className="m-0 text-sm font-bold",k.dataset.baleUserName="",k.textContent=t.displayName||t.baleUserId;let U=document.createElement("p");U.className="mt-1 mb-0 text-sm leading-6 text-ink/80",U.dataset.baleUserMeta="";let X=t.phoneNumber||"\u0634\u0645\u0627\u0631\u0647 \u062B\u0628\u062A \u0646\u0634\u062F\u0647",me=t.username?` \xB7 ${t.username.startsWith("@")?t.username:`@${t.username}`}`:"";U.innerHTML=`<span dir="ltr">${X}</span>${me}`,h.append(k,U);let V=document.createElement("span");V.className=t.onboardingStep==="done"?"shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800":"shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800",V.dataset.baleUserStep="",V.textContent=t.onboardingLabel||t.onboardingStep,b.append(h,V);let he=document.createElement("p");he.className="mt-2 mb-0 text-[11px] text-muted",he.dataset.baleUserFoot="";let we=t.lastMessageAt?` \xB7 \u0622\u062E\u0631\u06CC\u0646 \u067E\u06CC\u0627\u0645 ${ye(t.lastMessageAt)}`:"";return he.innerHTML=`<span dir="ltr">user_id: ${t.baleUserId}</span> \xB7 <span dir="ltr">chat_id: ${t.chatId}</span> \xB7 ${D(t.messageCount)} \u067E\u06CC\u0627\u0645${we}`,i.append(b,he),i}function Ae(t){let i=Array.isArray(t.users)?t.users:[],b=Number(t.total)||0,h=Number(t.page)||1,k=Number(t.limit)||ie.limit,U=Math.max(1,Number(t.pageCount)||1);ie.page=h,ie.limit=k,d&&(d.replaceChildren(),i.forEach(V=>{d.append(Se(V))})),x?.classList.toggle("hidden",b>0);let X=b===0?0:(h-1)*k+1,me=Math.min(h*k,b);u&&(u.innerHTML=b>0?`<span>\u0646\u0645\u0627\u06CC\u0634 ${D(X)} \u062A\u0627 ${D(me)} \u0627\u0632 ${D(b)} \u06A9\u0627\u0631\u0628\u0631</span><span>\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}</span>`:`<span>\u06A9\u0627\u0631\u0628\u0631\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A</span><span>\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}</span>`),L?.classList.toggle("hidden",U<=1),Q&&(Q.textContent=`\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}`),w&&(w.disabled=h<=1),I&&(I.disabled=h>=U)}function Ue(){return{q:M?.querySelector('[name="q"]')?.value.trim()||"",phone:M?.querySelector('[name="phone"]')?.value.trim()||"",chatId:M?.querySelector('[name="chatId"]')?.value.trim()||"",step:M?.querySelector('[name="step"]')?.value||"",page:ie.page,limit:ie.limit}}function Pe(t){let i=new URLSearchParams;return t.q&&i.set("q",t.q),t.phone&&i.set("phone",t.phone),t.chatId&&i.set("chatId",t.chatId),t.step&&i.set("step",t.step),i.set("page",String(t.page)),i.set("limit",String(t.limit)),i.toString()}async function ve(t={}){Object.assign(ie,t);let b=`/developer/bale-messenger/users?${Pe(ie)}`;o&&(o.disabled=!0),w?.setAttribute("disabled","true"),I?.setAttribute("disabled","true");try{let h=await fetch(b,{headers:{Accept:"application/json"}}),k=await h.json();if(!h.ok||!k.ok)throw new Error(k.message||"\u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");Ae(k)}catch(h){le(!1,h instanceof Error?h.message:"\u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{o&&(o.disabled=!1)}}function Be(t){let i=Array.isArray(t.messages)?t.messages:[],b=Number(t.total)||0,h=Number(t.page)||1,k=Number(t.limit)||R.limit,U=Math.max(1,Number(t.pageCount)||1);R.page=h,R.limit=k,C&&(C.replaceChildren(),i.forEach(V=>{C.append(Re(V))})),v?.classList.toggle("hidden",b>0);let X=b===0?0:(h-1)*k+1,me=Math.min(h*k,b);J&&(J.innerHTML=b>0?`<span>\u0646\u0645\u0627\u06CC\u0634 ${D(X)} \u062A\u0627 ${D(me)} \u0627\u0632 ${D(b)} \u067E\u06CC\u0627\u0645</span><span>\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}</span>`:`<span>\u067E\u06CC\u0627\u0645\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0641\u06CC\u0644\u062A\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F</span><span>\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}</span>`),F?.classList.toggle("hidden",U<=1),T&&(T.textContent=`\u0635\u0641\u062D\u0647 ${D(h)} \u0627\u0632 ${D(U)}`),_&&(_.disabled=h<=1),H&&(H.disabled=h>=U)}function Le(t){let i=new URLSearchParams;return t.direction&&i.set("direction",t.direction),t.status&&i.set("status",t.status),t.chatId&&i.set("chatId",t.chatId),t.q&&i.set("q",t.q),i.set("hideCommands",t.hideCommands?"1":"0"),i.set("page",String(t.page)),i.set("limit",String(t.limit)),i.toString()}async function xe(t={}){Object.assign(R,t),window.localStorage.setItem(te,R.hideCommands?"1":"0"),j&&(j.checked=R.hideCommands);let i=Le(R),b=`/developer/bale-messenger/messages?${i}`;p&&(p.disabled=!0),_?.setAttribute("disabled","true"),H?.setAttribute("disabled","true");try{let h=await fetch(b,{headers:{Accept:"application/json"}}),k=await h.json();if(!h.ok||!k.ok)throw new Error(k.message||"\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");Be(k);let U=i?`/developer/bale-messenger?${i}`:"/developer/bale-messenger";window.history.replaceState(null,"",U)}catch(h){le(!1,h instanceof Error?h.message:"\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{p&&(p.disabled=!1)}}function Ne(t){let i=new URLSearchParams;for(let[b,h]of new FormData(t).entries())typeof h=="string"&&i.append(b,h);return i}async function Te(t){return await(await fetch(t.action,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:Ne(t)})).json()}g?.addEventListener("submit",t=>{t.preventDefault();let i=ke();xe({...i,page:1})}),$?.addEventListener("click",()=>{g&&(g.querySelector('[name="q"]').value="",g.querySelector('[name="chatId"]').value="",g.querySelector('[name="direction"]').value="",g.querySelector('[name="status"]').value="",j&&(j.checked=!0),window.localStorage.setItem(te,"1"),xe({direction:"",status:"",chatId:"",q:"",hideCommands:!0,page:1}))}),j?.addEventListener("change",()=>{let t=j.checked;window.localStorage.setItem(te,t?"1":"0"),xe({hideCommands:t,page:1})}),_?.addEventListener("click",()=>{R.page<=1||xe({page:R.page-1})}),H?.addEventListener("click",()=>{xe({page:R.page+1})}),M?.addEventListener("submit",t=>{t.preventDefault();let i=Ue();ve({...i,page:1})}),pe?.addEventListener("click",()=>{M&&(M.querySelector('[name="q"]').value="",M.querySelector('[name="phone"]').value="",M.querySelector('[name="chatId"]').value="",M.querySelector('[name="step"]').value="",ve({q:"",phone:"",chatId:"",step:"",page:1}))}),w?.addEventListener("click",()=>{ie.page<=1||ve({page:ie.page-1})}),I?.addEventListener("click",()=>{ve({page:ie.page+1})}),l?.addEventListener("submit",t=>{if(t.preventDefault(),E?.disabled)return;let i=E?.textContent||"\u0627\u0631\u0633\u0627\u0644 \u062F\u0631 \u0628\u0644\u0647";E&&(E.disabled=!0,E.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0627\u0631\u0633\u0627\u0644..."),(async()=>{try{let b=await Te(l);le(!!b.ok,b.message||(b.ok?"\u067E\u06CC\u0627\u0645 \u0627\u0631\u0633\u0627\u0644 \u0634\u062F.":"\u0627\u0631\u0633\u0627\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")),b.ok&&(se&&(se.value=""),xe({page:1}))}catch{le(!1,"\u0627\u0631\u0633\u0627\u0644 \u067E\u06CC\u0627\u0645 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{E&&(E.disabled=!1,E.textContent=i)}})()}),m?.addEventListener("submit",t=>{if(t.preventDefault(),c?.disabled)return;let i=c?.textContent||"\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646";c&&(c.disabled=!0,c.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC..."),(async()=>{try{let b=await Te(m);le(!!b.ok,b.message||(b.ok?"\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F.":"\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")),b.ok&&(xe({page:1}),ve({page:1}))}catch{le(!1,"\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{c&&(c.disabled=!1,c.textContent=i)}})()});let Ie=document.querySelector("[data-bale-support-form]"),ge=document.querySelector("[data-bale-support-save]"),Me=document.querySelector("[data-bale-support-clear]"),$e=document.querySelector("#bale-support-chat-id"),Fe=document.querySelector("[data-bale-webhook-form]"),be=document.querySelector("[data-bale-webhook-button]");Ie?.addEventListener("submit",t=>{t.preventDefault();let b=t.submitter?.name==="clear",h=ge?.textContent||"\u0630\u062E\u06CC\u0631\u0647";ge&&(ge.disabled=!0,ge.textContent="\u062F\u0631 \u062D\u0627\u0644 \u0630\u062E\u06CC\u0631\u0647..."),Me?.setAttribute("disabled","true"),(async()=>{try{let k=Ne(Ie);b&&k.set("clear","1");let X=await(await fetch(Ie.action,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:k})).json();le(!!X.ok,X.message||(X.ok?"\u0630\u062E\u06CC\u0631\u0647 \u0634\u062F.":"\u0630\u062E\u06CC\u0631\u0647 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")),X.ok&&$e&&($e.value=String(X.supportChatId||""),window.location.reload())}catch{le(!1,"\u0630\u062E\u06CC\u0631\u0647 \u0622\u06CC\u062F\u06CC \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{ge&&(ge.disabled=!1,ge.textContent=h),Me?.removeAttribute("disabled")}})()}),Fe?.addEventListener("submit",t=>{if(t.preventDefault(),be?.disabled)return;let i=be?.textContent||"\u062B\u0628\u062A \u0645\u062C\u062F\u062F Webhook";be&&(be.disabled=!0,be.textContent="\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A..."),(async()=>{try{let b=await Te(Fe);le(!!b.ok,b.message||(b.ok?"Webhook \u062B\u0628\u062A \u0634\u062F.":"\u062B\u0628\u062A webhook \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")),b.ok&&window.location.reload()}catch{le(!1,"\u062B\u0628\u062A webhook \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.")}finally{be&&(be.disabled=!1,be.textContent=i)}})()})}z?.addEventListener("click",()=>re(!0)),N?.addEventListener("click",()=>re(!1)),document.addEventListener("keydown",s=>{s.key==="Escape"&&re(!1)}),W(),oe(),fe();function Z(){let s=document.querySelector("[data-webhook-logs-page]");if(!s)return;let l=s.querySelector("[data-webhook-copy-feedback]"),m=0;function g(E,c=!0){l&&(l.textContent=E,l.classList.remove("hidden","bg-emerald-50","text-emerald-800","bg-red-50","text-red-700"),l.classList.add(c?"bg-emerald-50":"bg-red-50",c?"text-emerald-800":"text-red-700"),m&&window.clearTimeout(m),m=window.setTimeout(()=>{l.classList.add("hidden")},2600))}async function $(E){if(navigator.clipboard?.writeText)return await navigator.clipboard.writeText(E),!0;let c=document.createElement("textarea");c.value=E,c.setAttribute("readonly","true"),c.style.position="fixed",c.style.left="-9999px",document.body.appendChild(c),c.select();let p=document.execCommand("copy");return c.remove(),p}s.addEventListener("click",E=>{let c=E.target?.closest("[data-webhook-log-copy]");if(!c||c.disabled)return;let p=String(c.getAttribute("data-webhook-log-copy")||"").trim();if(!p)return;let C=c.textContent||"\u06A9\u067E\u06CC \u0644\u0627\u06AF";c.disabled=!0,c.textContent="\u062F\u0631 \u062D\u0627\u0644 \u06A9\u067E\u06CC...",(async()=>{try{let v=await fetch(`/developer/webhook-logs/${encodeURIComponent(p)}`,{headers:{Accept:"application/json"}}),S=await v.json();if(!v.ok||!S.ok||!S.copyText)throw new Error(S.message||"\u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u0627\u06AF \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");if(!await $(S.copyText))throw new Error("\u06A9\u067E\u06CC \u062F\u0631 \u06A9\u0644\u06CC\u067E\u200C\u0628\u0648\u0631\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");g("\u0644\u0627\u06AF \u06A9\u067E\u06CC \u0634\u062F \u2014 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u06CC\u062F \u062F\u0631 \u0686\u062A \u0628\u0686\u0633\u0628\u0627\u0646\u06CC\u062F.",!0)}catch(v){g(v instanceof Error?v.message:"\u06A9\u067E\u06CC \u0644\u0627\u06AF \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.",!1)}finally{c.disabled=!1,c.textContent=C}})()})}Z();function K(){let s=document.querySelector("[data-developer-docs]");if(!s)return;let l=s.querySelector("[data-docs-copy-feedback]"),m=0;s.addEventListener("click",g=>{let $=g.target?.closest("[data-docs-copy]");if(!$)return;let E=String($.getAttribute("data-docs-copy")||"").trim();E&&(async()=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(E);else{let c=document.createElement("textarea");c.value=E,c.setAttribute("readonly","true"),c.style.position="fixed",c.style.left="-9999px",document.body.appendChild(c),c.select(),document.execCommand("copy"),c.remove()}l&&(l.textContent="\u06A9\u067E\u06CC \u0634\u062F.",l.classList.remove("hidden","bg-red-50","text-red-700"),l.classList.add("bg-emerald-50","text-emerald-800"),m&&window.clearTimeout(m),m=window.setTimeout(()=>{l.classList.add("hidden")},2200))}catch{l&&(l.textContent="\u06A9\u067E\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.",l.classList.remove("hidden","bg-emerald-50","text-emerald-800"),l.classList.add("bg-red-50","text-red-700"))}})()})}K(),document.querySelector("[data-panel-search-form]")?.addEventListener("submit",s=>{s.preventDefault()}),P?.addEventListener("input",()=>{let s=P.value.trim(),l=0;O.forEach(m=>{let g=!s||String(m.dataset.navLabel||"").includes(s);m.classList.toggle("hidden",!g),g&&(l+=1)}),G?.classList.toggle("hidden",!!(l||!s))}),ee.forEach(s=>{s.addEventListener("click",()=>{let l=s.getAttribute("data-panel-tab");ee.forEach(m=>{let g=m===s;m.classList.toggle("bg-brand",g),m.classList.toggle("text-white",g),m.classList.toggle("shadow-sm",g),m.classList.toggle("font-semibold",g),m.classList.toggle("text-brand/70",!g)}),document.querySelectorAll("[data-panel-pane]").forEach(m=>{m.classList.toggle("hidden",m.getAttribute("data-panel-pane")!==l)}),l==="news"&&window.dispatchEvent(new Event("damoon-news-open"))})}),B&&window.localStorage.getItem("damoon-panel-welcome-hidden")==="1"&&(B.classList.add("hidden"),document.querySelector("[data-stats-grid]")?.classList.add("xl:col-span-12")),document.querySelector("[data-welcome-hide]")?.addEventListener("click",()=>{B?.classList.add("hidden"),document.querySelector("[data-stats-grid]")?.classList.add("xl:col-span-12"),window.localStorage.setItem("damoon-panel-welcome-hidden","1")}),document.querySelector("[data-welcome-start]")?.addEventListener("click",()=>{document.querySelector("[data-welcome-steps]")?.classList.remove("hidden")}),ze(),_e(),Ge(),de()})();})();
+"use strict";
+(() => {
+  // src/client/cart.ts
+  var CART_CHANGED = "damoon-cart-changed";
+  function CartStorageKey(customerId) {
+    return `damoon.purchase.cart:${customerId || "guest"}`;
+  }
+  function FaNumber(value) {
+    return Math.max(0, Math.round(value)).toLocaleString("fa-IR");
+  }
+  var FA_DIGITS = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
+  var AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+  function ParseToman(label) {
+    let normalized = "";
+    for (const char of label) {
+      const fa2 = FA_DIGITS.indexOf(char);
+      const ar = AR_DIGITS.indexOf(char);
+      normalized += fa2 >= 0 ? String(fa2) : ar >= 0 ? String(ar) : char;
+    }
+    return Number(normalized.replace(/[^\d]/g, "")) || 0;
+  }
+  function CartMetaLine(item) {
+    const parts = [];
+    if (item.code) {
+      parts.push(`\u06A9\u062F ${item.code}`);
+    }
+    parts.push(item.unitPrice ? `${FaNumber(item.unitPrice)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC");
+    if (item.unit) {
+      parts.push(item.unit);
+    }
+    if (item.stock) {
+      parts.push(`\u0645\u0648\u062C\u0648\u062F\u06CC ${item.stock}`);
+    }
+    return parts.join(" \xB7 ");
+  }
+  function ReadCart(customerId) {
+    try {
+      const raw = window.localStorage.getItem(CartStorageKey(customerId));
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed.map((row) => {
+        const record = row && typeof row === "object" ? row : {};
+        const id = String(record.id || "").trim();
+        const title = String(record.title || "\u0645\u062D\u0635\u0648\u0644").trim() || "\u0645\u062D\u0635\u0648\u0644";
+        const quantity = Math.min(9999, Math.max(1, Math.floor(Number(record.quantity) || 0)));
+        if (!id || !quantity) {
+          return null;
+        }
+        return {
+          id,
+          title,
+          quantity,
+          unitPrice: Number(record.unitPrice) || 0,
+          unit: String(record.unit || ""),
+          code: String(record.code || "")
+        };
+      }).filter((item) => Boolean(item));
+    } catch {
+      return [];
+    }
+  }
+  function WriteCart(customerId, items) {
+    const key = CartStorageKey(customerId);
+    const next = JSON.stringify(items);
+    if (window.localStorage.getItem(key) === next) {
+      return;
+    }
+    window.localStorage.setItem(key, next);
+    window.dispatchEvent(new Event(CART_CHANGED));
+  }
+  function ClearCart(customerId) {
+    const key = CartStorageKey(customerId);
+    if (!window.localStorage.getItem(key)) {
+      return;
+    }
+    window.localStorage.removeItem(key);
+    window.dispatchEvent(new Event(CART_CHANGED));
+  }
+  function SetCartQty(customerId, product, quantity) {
+    const items = ReadCart(customerId);
+    const next = Math.min(9999, Math.max(0, Math.floor(quantity)));
+    const index = items.findIndex((item) => item.id === product.id);
+    if (next < 1) {
+      if (index >= 0) {
+        items.splice(index, 1);
+      }
+    } else if (index >= 0) {
+      items[index].quantity = next;
+      items[index].title = product.title || items[index].title;
+      items[index].unitPrice = product.unitPrice || items[index].unitPrice;
+      items[index].unit = product.unit || items[index].unit;
+      items[index].code = product.code || items[index].code;
+    } else {
+      items.push({
+        id: product.id,
+        title: product.title,
+        quantity: next,
+        unitPrice: product.unitPrice,
+        unit: product.unit,
+        code: product.code
+      });
+    }
+    WriteCart(customerId, items);
+  }
+  function stepper(customerId, item) {
+    const wrap = document.createElement("div");
+    wrap.className = "flex items-center gap-1";
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.className = "grid size-8 place-items-center rounded-full bg-brand-soft text-base font-bold text-brand hover:bg-line";
+    minus.setAttribute("aria-label", "\u06A9\u0645 \u06A9\u0631\u062F\u0646");
+    minus.textContent = "\u2212";
+    minus.addEventListener("click", (event) => {
+      event.stopPropagation();
+      SetCartQty(customerId, item, item.quantity - 1);
+    });
+    const label = document.createElement("span");
+    label.className = "min-w-7 text-center text-sm font-bold text-brand";
+    label.textContent = FaNumber(item.quantity);
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "grid size-8 place-items-center rounded-full bg-brand text-base font-bold text-white hover:bg-brand-dark";
+    plus.setAttribute("aria-label", "\u0627\u0641\u0632\u0648\u062F\u0646");
+    plus.textContent = "+";
+    plus.addEventListener("click", (event) => {
+      event.stopPropagation();
+      SetCartQty(customerId, item, item.quantity + 1);
+    });
+    wrap.append(minus, label, plus);
+    return wrap;
+  }
+  function CartAddControl(customerId, product) {
+    const current = ReadCart(customerId).find((item) => item.id === product.id);
+    if (!current) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark";
+      button.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F \u062E\u0631\u06CC\u062F";
+      button.addEventListener("click", () => {
+        SetCartQty(customerId, product, 1);
+      });
+      return button;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "mt-4 flex items-center justify-between gap-3";
+    const note = document.createElement("span");
+    note.className = "text-xs font-semibold text-brand";
+    note.textContent = "\u062F\u0631 \u0633\u0628\u062F";
+    wrap.append(note, stepper(customerId, current));
+    return wrap;
+  }
+  function WirePanelCart() {
+    const root = document.querySelector("[data-panel-cart]");
+    const toggle = document.querySelector("[data-panel-cart-toggle]");
+    const panel = document.querySelector("[data-panel-cart-panel]");
+    const list = document.querySelector("[data-panel-cart-list]");
+    const empty = document.querySelector("[data-panel-cart-empty]");
+    const badge = document.querySelector("[data-panel-cart-badge]");
+    const total = document.querySelector("[data-panel-cart-total]");
+    const checkoutWrap = document.querySelector("[data-panel-cart-checkout-wrap]");
+    if (!root || !toggle || !panel || !list) {
+      return;
+    }
+    const customerId = root.getAttribute("data-customer-id") || "";
+    function isOpen() {
+      return !panel.classList.contains("hidden");
+    }
+    function setOpen(open) {
+      panel.classList.toggle("hidden", !open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    function render() {
+      const items = ReadCart(customerId);
+      const count = items.reduce((sum, item) => sum + item.quantity, 0);
+      const money = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      if (badge) {
+        badge.textContent = FaNumber(count);
+        badge.classList.toggle("hidden", count < 1);
+      }
+      list.replaceChildren();
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "rounded-2xl bg-brand-soft px-3 py-3";
+        const top = document.createElement("div");
+        top.className = "flex items-start justify-between gap-3";
+        const copy = document.createElement("div");
+        copy.className = "min-w-0";
+        const title = document.createElement("p");
+        title.className = "m-0 text-sm font-semibold text-brand";
+        title.textContent = item.title;
+        const meta = document.createElement("p");
+        meta.className = "mt-1 mb-0 text-xs text-brand/65";
+        meta.textContent = CartMetaLine(item);
+        copy.append(title, meta);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "text-xs font-semibold text-red-600 hover:text-red-700";
+        remove.textContent = "\u062D\u0630\u0641";
+        remove.addEventListener("click", (event) => {
+          event.stopPropagation();
+          SetCartQty(customerId, item, 0);
+        });
+        top.append(copy, remove);
+        const bottom = document.createElement("div");
+        bottom.className = "mt-3 flex items-center justify-between gap-3";
+        const lineTotal = document.createElement("span");
+        lineTotal.className = "text-xs font-semibold text-brand";
+        lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC";
+        bottom.append(stepper(customerId, item), lineTotal);
+        row.append(top, bottom);
+        list.appendChild(row);
+      });
+      empty?.classList.toggle("hidden", items.length > 0);
+      checkoutWrap?.classList.toggle("hidden", items.length === 0);
+      if (total) {
+        total.classList.toggle("hidden", items.length === 0);
+        total.textContent = money > 0 ? `\u062C\u0645\u0639 \u062A\u0642\u0631\u06CC\u0628\u06CC: ${FaNumber(money)} \u062A\u0648\u0645\u0627\u0646` : items.length ? "\u0642\u06CC\u0645\u062A \u0627\u06CC\u0646 \u0633\u0641\u0627\u0631\u0634 \u062A\u0648\u0627\u0641\u0642\u06CC \u0627\u0633\u062A." : "";
+      }
+    }
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setOpen(!isOpen());
+    });
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target)) {
+        setOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    });
+    window.addEventListener(CART_CHANGED, render);
+    window.addEventListener("storage", (event) => {
+      if (event.key === CartStorageKey(customerId)) {
+        render();
+      }
+    });
+    render();
+  }
+
+  // src/client/purchase.ts
+  function productFromCard(card) {
+    const id = card.getAttribute("data-product-id") || "";
+    const title = card.getAttribute("data-product-title") || "\u0645\u062D\u0635\u0648\u0644";
+    if (!id) {
+      return null;
+    }
+    return {
+      id,
+      title,
+      code: card.getAttribute("data-product-code") || "",
+      unit: card.getAttribute("data-product-unit") || "",
+      unitPrice: Number(card.getAttribute("data-product-price") || 0) || 0,
+      stock: ""
+    };
+  }
+  function metaLine(item) {
+    return CartMetaLine(item);
+  }
+  function WirePurchaseForm() {
+    const pageRoot = document.querySelector("[data-purchase-page]");
+    const form = document.querySelector("[data-purchase-form]");
+    const hidden = document.querySelector("[data-purchase-items]");
+    const cart = document.querySelector("[data-purchase-cart]");
+    const empty = document.querySelector("[data-purchase-empty]");
+    const list = document.querySelector("[data-purchase-list]");
+    const search = document.querySelector("[data-purchase-search]");
+    const more = document.querySelector("[data-purchase-more]");
+    const count = document.querySelector("[data-purchase-count]");
+    const badge = document.querySelector("[data-purchase-badge]");
+    const totalBox = document.querySelector("[data-purchase-total]");
+    const dock = document.querySelector("[data-purchase-dock]");
+    const dockLabel = document.querySelector("[data-purchase-dock-label]");
+    const dockOpen = document.querySelector("[data-purchase-dock-open]");
+    const fileInput = document.querySelector("[data-purchase-files]");
+    const filePick = document.querySelector("[data-purchase-files-pick]");
+    const filePreview = document.querySelector("[data-purchase-file-preview]");
+    const fileError = document.querySelector("[data-purchase-file-error]");
+    const formError = document.querySelector("[data-purchase-form-error]");
+    const noteField = document.querySelector("#note");
+    const captchaField = document.querySelector("#purchase-captcha");
+    const captchaImage = document.querySelector("[data-captcha-image]");
+    const captchaRefresh = document.querySelector("[data-captcha-refresh]");
+    const submits = Array.from(document.querySelectorAll("[data-purchase-submit]"));
+    if (!form || !hidden || !cart) {
+      return;
+    }
+    const formEl = form;
+    const itemsField = hidden;
+    const cartBox = cart;
+    const listBox = list;
+    const customerId = pageRoot?.getAttribute("data-customer-id") || "";
+    const shouldReset = Boolean(pageRoot?.hasAttribute("data-purchase-reset"));
+    const items = shouldReset ? [] : ReadCart(customerId);
+    if (shouldReset) {
+      ClearCart(customerId);
+    }
+    let page = 1;
+    let query = "";
+    let done = more?.classList.contains("hidden") ?? true;
+    let loading = false;
+    let loadSeq = 0;
+    let timer = 0;
+    let submitting = false;
+    let request = null;
+    const pendingFiles = [];
+    const fileUrls = /* @__PURE__ */ new Map();
+    function qtyOf(id) {
+      return items.find((item) => item.id === id)?.quantity || 0;
+    }
+    function setQty(product, quantity) {
+      const next = Math.min(9999, Math.max(0, Math.floor(quantity)));
+      const index = items.findIndex((item) => item.id === product.id);
+      if (next < 1) {
+        if (index >= 0) {
+          items.splice(index, 1);
+        }
+      } else if (index >= 0) {
+        items[index].quantity = next;
+        items[index].title = product.title || items[index].title;
+        items[index].unitPrice = product.unitPrice || items[index].unitPrice;
+        items[index].unit = product.unit || items[index].unit;
+        items[index].code = product.code || items[index].code;
+      } else {
+        items.push({
+          id: product.id,
+          title: product.title,
+          quantity: next,
+          unitPrice: product.unitPrice,
+          unit: product.unit,
+          code: product.code
+        });
+      }
+      render();
+    }
+    function stepper2(product, quantity) {
+      const wrap = document.createElement("div");
+      wrap.className = "flex items-center gap-1";
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "grid size-9 place-items-center rounded-full bg-white text-lg font-bold text-brand shadow-sm hover:bg-brand-soft";
+      minus.setAttribute("aria-label", "\u06A9\u0645 \u06A9\u0631\u062F\u0646");
+      minus.textContent = "\u2212";
+      minus.addEventListener("click", () => setQty(product, quantity - 1));
+      const label = document.createElement("span");
+      label.className = "min-w-8 text-center text-sm font-bold";
+      label.textContent = FaNumber(quantity);
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "grid size-9 place-items-center rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark";
+      plus.setAttribute("aria-label", "\u0627\u0641\u0632\u0648\u062F\u0646");
+      plus.textContent = "+";
+      plus.addEventListener("click", () => setQty(product, quantity + 1));
+      wrap.append(minus, label, plus);
+      return wrap;
+    }
+    function addButton(product) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark";
+      button.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646";
+      button.addEventListener("click", () => setQty(product, 1));
+      return button;
+    }
+    function paintCard(card) {
+      const product = productFromCard(card);
+      const actions = card.querySelector("[data-product-actions]");
+      if (!product || !actions) {
+        return;
+      }
+      const quantity = qtyOf(product.id);
+      card.classList.toggle("ring-1", quantity > 0);
+      card.classList.toggle("ring-brand/20", quantity > 0);
+      card.classList.toggle("bg-brand-soft", quantity > 0);
+      card.classList.toggle("bg-paper", quantity < 1);
+      actions.replaceChildren(quantity > 0 ? stepper2(product, quantity) : addButton(product));
+    }
+    function paintList() {
+      listBox?.querySelectorAll("[data-product-card]").forEach((card) => paintCard(card));
+    }
+    function canSubmit() {
+      const note = (noteField?.value || "").trim();
+      return items.length > 0 || note.length > 0 || pendingFiles.length > 0;
+    }
+    function updateSubmitState() {
+      const allowed = canSubmit();
+      submits.forEach((button) => {
+        if (button.hasAttribute("form") && !button.getAttribute("form")) {
+          button.setAttribute("form", formEl.id || "purchase-form");
+        }
+        button.disabled = !allowed;
+      });
+    }
+    function renderCart() {
+      itemsField.value = JSON.stringify(items.map((item) => ({ id: item.id, quantity: item.quantity })));
+      WriteCart(customerId, items);
+      cartBox.replaceChildren();
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "rounded-2xl bg-paper px-3 py-3";
+        const top = document.createElement("div");
+        top.className = "flex items-start justify-between gap-3";
+        const copy = document.createElement("div");
+        copy.className = "min-w-0";
+        const title = document.createElement("p");
+        title.className = "m-0 text-sm font-semibold";
+        title.textContent = item.title;
+        const meta = document.createElement("p");
+        meta.className = "mt-1 mb-0 text-xs text-muted";
+        meta.textContent = metaLine(item);
+        copy.append(title, meta);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "text-xs font-semibold text-red-600 hover:text-red-700";
+        remove.textContent = "\u062D\u0630\u0641";
+        remove.addEventListener("click", () => setQty(item, 0));
+        top.append(copy, remove);
+        const bottom = document.createElement("div");
+        bottom.className = "mt-3 flex items-center justify-between gap-3";
+        const lineTotal = document.createElement("span");
+        lineTotal.className = "text-xs font-semibold text-brand";
+        lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC";
+        bottom.append(stepper2(item, item.quantity), lineTotal);
+        row.append(top, bottom);
+        cartBox.appendChild(row);
+      });
+      const countValue = items.reduce((sum, item) => sum + item.quantity, 0);
+      const money = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      empty?.classList.toggle("hidden", items.length > 0);
+      if (badge) {
+        badge.textContent = FaNumber(countValue);
+      }
+      if (totalBox) {
+        totalBox.classList.toggle("hidden", items.length === 0);
+        totalBox.textContent = money > 0 ? `\u062C\u0645\u0639 \u062A\u0642\u0631\u06CC\u0628\u06CC: ${FaNumber(money)} \u062A\u0648\u0645\u0627\u0646` : items.length ? "\u0642\u06CC\u0645\u062A \u0627\u06CC\u0646 \u0633\u0641\u0627\u0631\u0634 \u062A\u0648\u0627\u0641\u0642\u06CC \u0627\u0633\u062A." : "";
+      }
+      if (dock) {
+        dock.classList.toggle("hidden", items.length === 0);
+      }
+      if (dockLabel) {
+        dockLabel.textContent = items.length ? `${FaNumber(items.length)} \u0642\u0644\u0645 \xB7 ${FaNumber(countValue)} \u0639\u062F\u062F` : "\u062E\u0627\u0644\u06CC";
+      }
+      updateSubmitState();
+    }
+    function render() {
+      renderCart();
+      paintList();
+    }
+    function emptyCatalog(message, hint) {
+      if (!listBox) {
+        return;
+      }
+      const box = document.createElement("div");
+      box.className = "rounded-[24px] bg-paper px-5 py-10 text-center";
+      box.dataset.purchaseEmptyCatalog = "";
+      const title = document.createElement("p");
+      title.className = "m-0 font-semibold";
+      title.textContent = message;
+      const body = document.createElement("p");
+      body.className = "mt-2 mb-0 text-sm text-muted";
+      body.textContent = hint;
+      box.append(title, body);
+      listBox.replaceChildren(box);
+    }
+    function appendProducts(products) {
+      if (!listBox) {
+        return;
+      }
+      listBox.querySelector("[data-purchase-empty-catalog]")?.remove();
+      products.forEach((item) => {
+        if (listBox.querySelector(`[data-product-card][data-product-id="${CSS.escape(item.id)}"]`)) {
+          return;
+        }
+        const card = document.createElement("article");
+        card.className = "flex flex-wrap items-center gap-3 rounded-3xl bg-paper px-4 py-3";
+        card.dataset.productCard = "";
+        card.dataset.productId = item.id;
+        card.dataset.productTitle = item.title;
+        card.dataset.productCode = item.code;
+        card.dataset.productUnit = item.unit;
+        card.dataset.productPrice = String(item.unitPrice || 0);
+        const copy = document.createElement("div");
+        copy.className = "min-w-0 flex-1";
+        const title = document.createElement("p");
+        title.className = "m-0 font-semibold";
+        title.textContent = item.title;
+        const meta = document.createElement("p");
+        meta.className = "mt-1 mb-0 text-xs text-muted";
+        meta.textContent = metaLine(item);
+        copy.append(title, meta);
+        const actions = document.createElement("div");
+        actions.className = "flex shrink-0 items-center";
+        actions.dataset.productActions = "";
+        card.append(copy, actions);
+        listBox.appendChild(card);
+        paintCard(card);
+      });
+    }
+    function setCount(total, searching) {
+      if (!count) {
+        return;
+      }
+      if (searching) {
+        count.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062C\u0633\u062A\u062C\u0648...";
+        return;
+      }
+      if (!total) {
+        count.textContent = query ? "\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." : "\u0627\u06AF\u0631 \u0641\u0647\u0631\u0633\u062A \u062E\u0627\u0644\u06CC \u0627\u0633\u062A\u060C \u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631 \u0628\u062E\u0634 \u062A\u0648\u0633\u0639\u0647\u200C\u062F\u0647\u0646\u062F\u0647 \u0633\u06CC\u0646\u06A9 \u0634\u0648\u0646\u062F.";
+        return;
+      }
+      count.textContent = query ? `${FaNumber(total)} \u0645\u062D\u0635\u0648\u0644 \u0628\u0631\u0627\u06CC \xAB${query}\xBB \u067E\u06CC\u062F\u0627 \u0634\u062F.` : `${FaNumber(total)} \u0645\u062D\u0635\u0648\u0644 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0627\u0633\u062A. \u0646\u0627\u0645 \u06CC\u0627 \u06A9\u062F \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F.`;
+    }
+    async function loadPage(nextPage, replace) {
+      if (!listBox || loading && !replace) {
+        return;
+      }
+      request?.abort();
+      const seq = loadSeq += 1;
+      loading = true;
+      const controller = new AbortController();
+      request = controller;
+      if (replace) {
+        setCount(0, true);
+      }
+      if (more) {
+        more.disabled = true;
+        more.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...";
+      }
+      try {
+        const params = new URLSearchParams();
+        if (query) {
+          params.set("q", query);
+        }
+        params.set("page", String(nextPage));
+        const res = await fetch(`/purchase-requests/catalog?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+          signal: controller.signal
+        });
+        const payload = await res.json();
+        if (seq !== loadSeq) {
+          return;
+        }
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.message || "\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+        }
+        page = Number(payload.page) || nextPage;
+        done = Boolean(payload.done);
+        const products = payload.products || [];
+        if (replace) {
+          listBox.replaceChildren();
+        }
+        if (!products.length && (replace || !listBox.querySelector("[data-product-card]"))) {
+          emptyCatalog(
+            query ? "\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F" : "\u0645\u062D\u0635\u0648\u0644\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F",
+            query ? "\u0639\u0628\u0627\u0631\u062A \u062F\u06CC\u06AF\u0631\u06CC \u0627\u0645\u062A\u062D\u0627\u0646 \u06A9\u0646\u06CC\u062F \u06CC\u0627 \u06A9\u062F \u0645\u062D\u0635\u0648\u0644 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F." : "\u0627\u06AF\u0631 \u0641\u0647\u0631\u0633\u062A \u062E\u0627\u0644\u06CC \u0627\u0633\u062A\u060C \u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631 \u0628\u062E\u0634 \u062A\u0648\u0633\u0639\u0647\u200C\u062F\u0647\u0646\u062F\u0647 \u0633\u06CC\u0646\u06A9 \u0634\u0648\u0646\u062F."
+          );
+        } else {
+          appendProducts(products);
+        }
+        setCount(Number(payload.total) || 0, false);
+        paintList();
+        if (more) {
+          more.classList.toggle("hidden", done);
+          more.disabled = false;
+          more.textContent = "\u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0628\u06CC\u0634\u062A\u0631";
+        }
+      } catch (err) {
+        if (err.name === "AbortError" || seq !== loadSeq) {
+          return;
+        }
+        setCount(0, false);
+        if (replace) {
+          emptyCatalog("\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F", err instanceof Error ? err.message : "\u0628\u0639\u062F\u0627\u064B \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        }
+        if (more) {
+          more.disabled = false;
+          more.textContent = "\u062A\u0644\u0627\u0634 \u062F\u0648\u0628\u0627\u0631\u0647";
+        }
+      } finally {
+        if (seq === loadSeq) {
+          loading = false;
+        }
+      }
+    }
+    listBox?.addEventListener("click", (event) => {
+      const button = event.target?.closest("[data-add-product]");
+      const card = button?.closest("[data-product-card]");
+      if (!card) {
+        return;
+      }
+      const product = productFromCard(card);
+      if (product) {
+        setQty(product, 1);
+      }
+    });
+    search?.addEventListener("input", () => {
+      if (timer) {
+        window.clearTimeout(timer);
+      }
+      timer = window.setTimeout(() => {
+        query = (search.value || "").trim();
+        page = 1;
+        done = false;
+        void loadPage(1, true);
+      }, 280);
+    });
+    search?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (timer) {
+          window.clearTimeout(timer);
+        }
+        query = (search.value || "").trim();
+        page = 1;
+        done = false;
+        void loadPage(1, true);
+      }
+    });
+    more?.addEventListener("click", () => {
+      if (!done) {
+        void loadPage(page + 1, false);
+      }
+    });
+    dockOpen?.addEventListener("click", () => {
+      document.getElementById("purchase-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    const MAX_FILES = 1;
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const ALLOWED = /* @__PURE__ */ new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"]);
+    async function refreshCaptcha() {
+      if (!captchaImage) {
+        return;
+      }
+      try {
+        const response = await fetch("/captcha", { headers: { Accept: "application/json" } });
+        if (!response.ok) {
+          return;
+        }
+        const data = await response.json();
+        if (data.image) {
+          captchaImage.src = data.image;
+        }
+      } catch {
+      }
+    }
+    captchaRefresh?.addEventListener("click", () => {
+      void refreshCaptcha();
+    });
+    function setFileError(message) {
+      if (!fileError) {
+        return;
+      }
+      fileError.textContent = message;
+      fileError.classList.toggle("hidden", !message);
+    }
+    function setFormError(message, kind = "error") {
+      if (!formError) {
+        return;
+      }
+      formError.textContent = message;
+      formError.classList.toggle("hidden", !message);
+      formError.classList.toggle("bg-red-50", kind === "error");
+      formError.classList.toggle("text-red-700", kind === "error");
+      formError.classList.toggle("bg-emerald-50", kind === "ok");
+      formError.classList.toggle("text-emerald-800", kind === "ok");
+    }
+    function clearFiles() {
+      pendingFiles.splice(0, pendingFiles.length);
+      fileUrls.forEach((url) => URL.revokeObjectURL(url));
+      fileUrls.clear();
+    }
+    function renderFiles() {
+      if (!filePreview) {
+        updateSubmitState();
+        return;
+      }
+      filePreview.replaceChildren();
+      const file = pendingFiles[0];
+      filePreview.classList.toggle("hidden", !file);
+      if (!file) {
+        updateSubmitState();
+        return;
+      }
+      const mime = fileMime(file);
+      const card = document.createElement("div");
+      card.className = "p-3";
+      if (file.type.startsWith("image/") || mime.startsWith("image/")) {
+        const img = document.createElement("img");
+        let url = fileUrls.get(file);
+        if (!url) {
+          url = URL.createObjectURL(file);
+          fileUrls.set(file, url);
+        }
+        img.src = url;
+        img.alt = file.name;
+        img.className = "mx-auto max-h-56 w-full rounded-xl object-contain";
+        card.appendChild(img);
+      } else if (file.type === "application/pdf" || mime === "application/pdf") {
+        let url = fileUrls.get(file);
+        if (!url) {
+          url = URL.createObjectURL(file);
+          fileUrls.set(file, url);
+        }
+        const embed = document.createElement("iframe");
+        embed.src = url;
+        embed.title = file.name;
+        embed.className = "h-56 w-full rounded-xl border-0 bg-white";
+        card.appendChild(embed);
+      }
+      const meta = document.createElement("div");
+      meta.className = "mt-3 flex items-center justify-between gap-3";
+      const name = document.createElement("span");
+      name.className = "min-w-0 truncate text-xs font-medium";
+      name.textContent = file.name;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "shrink-0 text-xs font-semibold text-red-600 hover:text-red-700";
+      remove.textContent = "\u062D\u0630\u0641";
+      remove.addEventListener("click", () => {
+        clearFiles();
+        renderFiles();
+        if (fileInput) {
+          fileInput.value = "";
+        }
+      });
+      meta.append(name, remove);
+      card.append(meta);
+      filePreview.append(card);
+      updateSubmitState();
+    }
+    function fileMime(file) {
+      const mime = file.type.toLowerCase();
+      if (mime) {
+        return mime;
+      }
+      const ext = file.name.split(".").pop()?.toLowerCase() || "";
+      if (ext === "jpg" || ext === "jpeg") {
+        return "image/jpeg";
+      }
+      if (ext === "png") {
+        return "image/png";
+      }
+      if (ext === "webp") {
+        return "image/webp";
+      }
+      if (ext === "pdf") {
+        return "application/pdf";
+      }
+      return "";
+    }
+    function addFiles(list2) {
+      setFileError("");
+      const incoming = Array.from(list2);
+      if (!incoming.length) {
+        return;
+      }
+      const file = incoming[0];
+      const mime = fileMime(file);
+      if (!ALLOWED.has(mime)) {
+        setFileError("\u0641\u0642\u0637 \u06CC\u06A9 \u062A\u0635\u0648\u06CC\u0631 (JPEG\u060C JPG\u060C PNG\u060C WEBP) \u06CC\u0627 PDF \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.");
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        setFileError("\u062D\u062C\u0645 \u0641\u0627\u06CC\u0644 \u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0627\u0633\u062A.");
+        return;
+      }
+      if (incoming.length > MAX_FILES) {
+        setFileError("\u0641\u0642\u0637 \u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u06CC\u062F \u067E\u06CC\u0648\u0633\u062A \u06A9\u0646\u06CC\u062F.");
+      }
+      clearFiles();
+      pendingFiles.push(file);
+      renderFiles();
+      if (fileInput) {
+        fileInput.value = "";
+      }
+    }
+    filePick?.addEventListener("click", () => fileInput?.click());
+    fileInput?.addEventListener("change", () => {
+      if (fileInput.files?.length) {
+        addFiles(fileInput.files);
+      }
+    });
+    noteField?.addEventListener("input", () => {
+      updateSubmitState();
+    });
+    formEl.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (submitting) {
+        return;
+      }
+      if (!canSubmit()) {
+        setFormError("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0645\u062D\u0635\u0648\u0644\u060C \u062A\u0648\u0636\u06CC\u062D \u06CC\u0627 \u067E\u06CC\u0648\u0633\u062A \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+        return;
+      }
+      submitting = true;
+      const idleLabels = submits.map((button) => button.textContent || "\u062B\u0628\u062A \u0633\u0641\u0627\u0631\u0634");
+      submits.forEach((button) => {
+        button.disabled = true;
+        button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0627\u0631\u0633\u0627\u0644...";
+      });
+      setFormError("");
+      const body = new FormData();
+      body.set("items", itemsField.value);
+      body.set("note", noteField?.value || "");
+      body.set("captcha", captchaField?.value || "");
+      pendingFiles.forEach((file) => body.append("files", file, file.name));
+      void (async () => {
+        try {
+          const res = await fetch("/checkout", {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body
+          });
+          const payload = await res.json();
+          if (!res.ok || !payload.ok) {
+            if (payload.captchaImage && captchaImage) {
+              captchaImage.src = payload.captchaImage;
+            } else {
+              await refreshCaptcha();
+            }
+            if (captchaField) {
+              captchaField.value = "";
+            }
+            throw new Error("fail");
+          }
+          ClearCart(customerId);
+          items.splice(0, items.length);
+          if (noteField) {
+            noteField.value = "";
+          }
+          if (captchaField) {
+            captchaField.value = "";
+          }
+          clearFiles();
+          renderFiles();
+          render();
+          await refreshCaptcha();
+          setFormError("\u0633\u0641\u0627\u0631\u0634 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F \u0648 \u0628\u0632\u0648\u062F\u06CC \u0647\u0645\u06A9\u0627\u0631\u0627\u0646 \u0645\u0627 \u0628\u0627 \u0634\u0645\u0627 \u062A\u0645\u0627\u0633 \u0645\u06CC\u06AF\u06CC\u0631\u0646\u062F.", "ok");
+        } catch {
+          setFormError("\u062B\u0628\u062A \u0633\u0641\u0627\u0631\u0634 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F \u0644\u0637\u0641\u0627 \u062F\u0642\u0627\u06CC\u0642\u06CC \u062F\u06CC\u06AF\u0631 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        } finally {
+          submitting = false;
+          submits.forEach((button, index) => {
+            button.textContent = idleLabels[index];
+          });
+          updateSubmitState();
+        }
+      })();
+    });
+    if (!formEl.id) {
+      formEl.id = "purchase-form";
+    }
+    submits.forEach((button) => {
+      if (button.hasAttribute("form")) {
+        button.setAttribute("form", formEl.id);
+      }
+    });
+    window.addEventListener(CART_CHANGED, () => {
+      const next = ReadCart(customerId);
+      items.splice(0, items.length, ...next);
+      render();
+    });
+    render();
+  }
+  function WirePurchaseHistory() {
+    const historyList = document.querySelector("[data-purchase-history-list]");
+    const historyEmpty = document.querySelector("[data-purchase-history-empty]");
+    const historyStatus = document.querySelector("[data-purchase-history-status]");
+    const historyPager = document.querySelector("[data-purchase-history-pager]");
+    const historyPageLabel = document.querySelector("[data-purchase-history-page-label]");
+    const historyPrev = document.querySelector("[data-purchase-history-prev]");
+    const historyNext = document.querySelector("[data-purchase-history-next]");
+    const historySection = document.querySelector("[data-purchase-history]");
+    if (!historyList) {
+      return;
+    }
+    let historyPage = Math.max(1, Number(historySection?.getAttribute("data-history-page") || 1) || 1);
+    let historyPageCount = Math.max(1, Number(historySection?.getAttribute("data-history-page-count") || 1) || 1);
+    let historyTotal = Math.max(0, Number(historySection?.getAttribute("data-history-total") || 0) || 0);
+    function formatHistoryTime(value) {
+      if (!value) {
+        return "";
+      }
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fa-IR");
+    }
+    function setHistoryStatus(message) {
+      if (!historyStatus) {
+        return;
+      }
+      historyStatus.textContent = message;
+      historyStatus.classList.toggle("hidden", !message);
+    }
+    function buildHistoryItem(item) {
+      const link = document.createElement("a");
+      link.className = "block rounded-3xl border border-transparent bg-paper px-4 py-4 text-inherit no-underline hover:border-brand/20 hover:bg-brand-soft";
+      link.href = item.detailPath;
+      const top = document.createElement("div");
+      top.className = "flex flex-wrap items-start justify-between gap-3";
+      const body = document.createElement("div");
+      const title = document.createElement("p");
+      title.className = "m-0 font-semibold";
+      title.textContent = item.title;
+      const meta = document.createElement("p");
+      meta.className = "mt-1 mb-0 text-xs text-muted";
+      const rating = Number(item.customerRating) || 0;
+      const ratingLabel = rating >= 1 && rating <= 5 ? ` \xB7 ${"\u2605".repeat(rating)}${"\u2606".repeat(5 - rating)}` : "";
+      meta.textContent = `${formatHistoryTime(item.createdAt)}${item.didarDealId ? " \xB7 \u062F\u06CC\u062F\u0627\u0631" : ""}${ratingLabel}`;
+      body.append(title, meta);
+      const badge = document.createElement("span");
+      badge.className = `inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold ${item.statusClass}`;
+      badge.textContent = item.statusLabel;
+      top.append(body, badge);
+      const listEl = document.createElement("ul");
+      listEl.className = "mt-3 mb-0 list-none space-y-1 p-0 text-sm";
+      item.items.forEach((line) => {
+        const row = document.createElement("li");
+        row.className = "text-ink/80";
+        row.textContent = `${line.title} \xD7 ${FaNumber(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`;
+        listEl.append(row);
+      });
+      if (item.items.length) {
+        link.append(top, listEl);
+      } else {
+        link.append(top);
+      }
+      if (item.note) {
+        const note = document.createElement("p");
+        note.className = "mt-3 mb-0 text-sm text-muted";
+        note.textContent = item.note;
+        link.append(note);
+      }
+      if (item.attachmentCount > 0) {
+        const files = document.createElement("p");
+        files.className = "mt-3 mb-0 text-xs font-semibold text-brand";
+        files.textContent = `${FaNumber(item.attachmentCount)} \u067E\u06CC\u0648\u0633\u062A \u2014 \u0645\u0634\u0627\u0647\u062F\u0647 \u062F\u0631 \u062C\u0632\u0626\u06CC\u0627\u062A`;
+        link.append(files);
+      }
+      return link;
+    }
+    function renderHistoryPager(page, pageCount, total) {
+      historyPage = page;
+      historyPageCount = pageCount;
+      historyTotal = total;
+      if (historyPageLabel) {
+        const totalLabel = total ? ` \xB7 ${FaNumber(total)} \u062F\u0631\u062E\u0648\u0627\u0633\u062A` : "";
+        historyPageLabel.textContent = `\u0635\u0641\u062D\u0647 ${FaNumber(page)} \u0627\u0632 ${FaNumber(pageCount)}${totalLabel}`;
+      }
+      if (historyPager) {
+        historyPager.classList.toggle("hidden", pageCount <= 1);
+      }
+      if (historyPrev) {
+        historyPrev.disabled = page <= 1;
+      }
+      if (historyNext) {
+        historyNext.disabled = page >= pageCount;
+      }
+    }
+    function renderHistory(rows, page = historyPage, pageCount = historyPageCount, total = historyTotal) {
+      historyList.replaceChildren();
+      rows.forEach((item) => {
+        historyList.append(buildHistoryItem(item));
+      });
+      historyEmpty?.classList.toggle("hidden", rows.length > 0);
+      renderHistoryPager(page, pageCount, total);
+    }
+    async function loadHistory(page = historyPage) {
+      setHistoryStatus("\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0633\u0648\u0627\u0628\u0642...");
+      try {
+        const params = new URLSearchParams({ page: String(page) });
+        const res = await fetch(`/purchase-requests/history?${params.toString()}`, { headers: { Accept: "application/json" } });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok || !Array.isArray(payload.requests)) {
+          throw new Error(payload.message || "\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        }
+        renderHistory(
+          payload.requests,
+          Number(payload.page) || page,
+          Number(payload.pageCount) || 1,
+          Number(payload.total) || payload.requests.length
+        );
+        setHistoryStatus("");
+      } catch (err) {
+        setHistoryStatus(err instanceof Error ? err.message : "\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+      }
+    }
+    renderHistoryPager(historyPage, historyPageCount, historyTotal);
+    historyPrev?.addEventListener("click", () => {
+      if (historyPage > 1) {
+        void loadHistory(historyPage - 1);
+      }
+    });
+    historyNext?.addEventListener("click", () => {
+      if (historyPage < historyPageCount) {
+        void loadHistory(historyPage + 1);
+      }
+    });
+    void loadHistory();
+  }
+  function WirePurchaseReview() {
+    const root = document.querySelector("[data-purchase-review]");
+    if (!root) {
+      return;
+    }
+    const endpoint = String(root.dataset.reviewEndpoint || "").trim();
+    const form = root.querySelector("[data-review-form]");
+    const done = root.querySelector("[data-review-done]");
+    const ratingInput = root.querySelector("[data-review-rating]");
+    const commentField = root.querySelector("[data-review-comment]");
+    const submitButton = root.querySelector("[data-review-submit]");
+    const statusEl = root.querySelector("[data-review-status]");
+    const starButtons = Array.from(root.querySelectorAll("[data-review-star]"));
+    if (!endpoint || !form || !done || !ratingInput || !submitButton) {
+      return;
+    }
+    const ratingField = ratingInput;
+    const submitBtn = submitButton;
+    let selectedRating = 0;
+    let submitting = false;
+    function setStatus(message, kind) {
+      if (!statusEl) {
+        return;
+      }
+      statusEl.textContent = message;
+      statusEl.classList.toggle("hidden", !message);
+      statusEl.dataset.kind = kind;
+    }
+    function renderStars() {
+      starButtons.forEach((button) => {
+        const value = Number(button.dataset.reviewStar) || 0;
+        const active = value > 0 && value <= selectedRating;
+        button.dataset.active = active ? "true" : "false";
+        button.setAttribute("aria-checked", active ? "true" : "false");
+      });
+      ratingField.value = selectedRating > 0 ? String(selectedRating) : "";
+      submitBtn.disabled = submitting || selectedRating < 1;
+    }
+    starButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedRating = Number(button.dataset.reviewStar) || 0;
+        renderStars();
+        setStatus("", "");
+      });
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (submitting || selectedRating < 1) {
+        return;
+      }
+      submitting = true;
+      renderStars();
+      setStatus("", "");
+      submitBtn.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A...";
+      void (async () => {
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              rating: selectedRating,
+              review: commentField?.value.trim() || ""
+            })
+          });
+          const payload = await res.json().catch(() => null);
+          if (!res.ok || !payload?.ok) {
+            throw new Error(payload?.message || "\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          }
+          const rating = Number(payload.rating) || selectedRating;
+          const review = String(payload.review || commentField?.value || "").trim();
+          const starsHost = done.querySelector("p.text-2xl");
+          if (starsHost) {
+            starsHost.textContent = "\u2605".repeat(rating) + "\u2606".repeat(5 - rating);
+          }
+          const scoreHost = done.querySelector("p.text-sm.font-semibold");
+          if (scoreHost) {
+            scoreHost.textContent = `${rating.toLocaleString("fa-IR")} \u0627\u0632 \u06F5`;
+          }
+          let reviewParagraph = done.querySelector("[data-review-text]");
+          if (review) {
+            if (!reviewParagraph) {
+              reviewParagraph = document.createElement("p");
+              reviewParagraph.className = "mt-3 mb-0 whitespace-pre-wrap text-sm leading-6 text-ink/80";
+              reviewParagraph.dataset.reviewText = "true";
+              const hint = done.querySelector("p.text-xs.text-muted");
+              done.insertBefore(reviewParagraph, hint);
+            }
+            reviewParagraph.textContent = review;
+          } else if (reviewParagraph) {
+            reviewParagraph.remove();
+          }
+          form.classList.add("hidden");
+          done.classList.remove("hidden");
+          setStatus(payload.message || "\u0627\u0645\u062A\u06CC\u0627\u0632 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F.", "success");
+        } catch (err) {
+          setStatus(err instanceof Error ? err.message : "\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.", "error");
+        } finally {
+          submitting = false;
+          submitBtn.textContent = "\u062B\u0628\u062A \u0627\u0645\u062A\u06CC\u0627\u0632";
+          renderStars();
+        }
+      })();
+    });
+    renderStars();
+  }
+
+  // src/client/catalog.ts
+  function cartProduct(item) {
+    return {
+      id: item.id,
+      title: item.title,
+      code: item.code,
+      unit: item.unit,
+      unitPrice: ParseToman(item.priceLabel)
+    };
+  }
+  function WireCatalogPage() {
+    const root = document.querySelector("[data-catalog-page]");
+    const grid = document.querySelector("[data-catalog-grid]");
+    const empty = document.querySelector("[data-catalog-empty]");
+    const count = document.querySelector("[data-catalog-count]");
+    const heading = document.querySelector("[data-catalog-heading]");
+    const jsonNode = document.querySelector("[data-catalog-json]");
+    if (!root || !grid || !jsonNode) {
+      return;
+    }
+    const customerId = document.querySelector("[data-panel-cart]")?.getAttribute("data-customer-id") || "";
+    let products = [];
+    try {
+      products = JSON.parse(jsonNode.textContent || "[]");
+    } catch {
+      products = [];
+    }
+    let selected = {
+      type: "all",
+      id: "",
+      title: "\u0647\u0645\u0647 \u0645\u062D\u0635\u0648\u0644\u0627\u062A"
+    };
+    function fa2(value) {
+      return value.toLocaleString("fa-IR");
+    }
+    function filtered() {
+      if (selected.type === "all") {
+        return products;
+      }
+      if (selected.type === "parent") {
+        return products.filter((item) => item.parentId === selected.id);
+      }
+      return products.filter((item) => item.categoryId === selected.id);
+    }
+    function paint() {
+      const rows = filtered();
+      if (heading) {
+        heading.textContent = selected.title;
+      }
+      if (count) {
+        count.textContent = rows.length ? `${fa2(rows.length)} \u0645\u062D\u0635\u0648\u0644 \u062F\u0631 \u0627\u06CC\u0646 \u0641\u0647\u0631\u0633\u062A` : "";
+      }
+      grid.replaceChildren();
+      rows.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "club-card p-5";
+        const code = document.createElement("p");
+        code.className = "m-0 text-[11px] font-bold tracking-[0.14em] text-brand/55";
+        code.textContent = item.code;
+        const title = document.createElement("h3");
+        title.className = "mt-2 mb-1 text-base font-bold text-brand";
+        title.textContent = item.title;
+        const summary = document.createElement("p");
+        summary.className = "mt-0 mb-4 text-sm leading-6 text-muted";
+        summary.textContent = item.summary;
+        const foot = document.createElement("div");
+        foot.className = "flex items-end justify-between gap-3";
+        const price = document.createElement("strong");
+        price.className = "text-sm text-brand";
+        price.textContent = item.priceLabel;
+        const unit = document.createElement("span");
+        unit.className = "text-xs text-muted";
+        unit.textContent = item.unit;
+        foot.append(price, unit);
+        card.append(code, title, summary, foot);
+        if (customerId) {
+          card.append(CartAddControl(customerId, cartProduct(item)));
+        }
+        grid.appendChild(card);
+      });
+      empty?.classList.toggle("hidden", rows.length > 0);
+      grid.classList.toggle("hidden", rows.length === 0);
+    }
+    function markActive() {
+      root.querySelectorAll("[data-catalog-all], [data-catalog-parent], [data-catalog-child]").forEach((node) => {
+        node.classList.remove("bg-brand-soft", "bg-brand/10", "font-semibold");
+      });
+      if (selected.type === "all") {
+        root.querySelector("[data-catalog-all]")?.classList.add("bg-brand-soft", "font-semibold");
+        return;
+      }
+      const selector = selected.type === "parent" ? `[data-catalog-parent][data-id="${selected.id}"]` : `[data-catalog-child][data-id="${selected.id}"]`;
+      root.querySelector(selector)?.classList.add("bg-brand-soft", "font-semibold");
+    }
+    root.querySelector("[data-catalog-all]")?.addEventListener("click", () => {
+      selected = { type: "all", id: "", title: "\u0647\u0645\u0647 \u0645\u062D\u0635\u0648\u0644\u0627\u062A" };
+      markActive();
+      paint();
+    });
+    root.querySelectorAll("[data-catalog-group]").forEach((group) => {
+      const parent = group.querySelector("[data-catalog-parent]");
+      const children = group.querySelector("[data-catalog-children]");
+      const caret = group.querySelector(".catalog-caret");
+      if (!parent || !children) {
+        return;
+      }
+      parent.addEventListener("click", () => {
+        const open = parent.getAttribute("aria-expanded") === "true";
+        const nextOpen = !open;
+        root.querySelectorAll("[data-catalog-group]").forEach((other) => {
+          if (other === group) {
+            return;
+          }
+          other.querySelector("[data-catalog-parent]")?.setAttribute("aria-expanded", "false");
+          other.querySelector("[data-catalog-children]")?.classList.add("hidden");
+          other.querySelector(".catalog-caret")?.classList.remove("rotate-180");
+        });
+        parent.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        children.classList.toggle("hidden", !nextOpen);
+        caret?.classList.toggle("rotate-180", nextOpen);
+        selected = {
+          type: "parent",
+          id: parent.getAttribute("data-id") || "",
+          title: parent.getAttribute("data-title") || "\u062F\u0633\u062A\u0647"
+        };
+        markActive();
+        paint();
+      });
+    });
+    root.querySelectorAll("[data-catalog-child]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selected = {
+          type: "child",
+          id: button.getAttribute("data-id") || "",
+          title: button.getAttribute("data-title") || "\u0632\u06CC\u0631\u062F\u0633\u062A\u0647"
+        };
+        const group = button.closest("[data-catalog-group]");
+        group?.querySelector("[data-catalog-parent]")?.setAttribute("aria-expanded", "true");
+        group?.querySelector("[data-catalog-children]")?.classList.remove("hidden");
+        markActive();
+        paint();
+      });
+    });
+    markActive();
+    paint();
+    window.addEventListener(CART_CHANGED, paint);
+  }
+
+  // src/client/deal-workspace.ts
+  function fa(value) {
+    return Math.max(0, Math.round(value)).toLocaleString("fa-IR");
+  }
+  function readInitialItems() {
+    const node = document.querySelector("[data-deal-items]");
+    if (!node) {
+      return [];
+    }
+    try {
+      const parsed = JSON.parse(node.textContent || "[]");
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed.map((row) => {
+        const record = row && typeof row === "object" ? row : {};
+        const id = String(record.id || "").trim();
+        const quantity = Math.min(9999, Math.max(1, Math.floor(Number(record.quantity) || 0)));
+        if (!id || !quantity) {
+          return null;
+        }
+        return {
+          id,
+          title: String(record.title || "\u0645\u062D\u0635\u0648\u0644").trim() || "\u0645\u062D\u0635\u0648\u0644",
+          quantity,
+          unitPrice: Number(record.unitPrice) || 0,
+          unit: String(record.unit || ""),
+          code: String(record.code || "")
+        };
+      }).filter((item) => Boolean(item));
+    } catch {
+      return [];
+    }
+  }
+  function itemsPayload(items) {
+    return items.map((item) => ({ id: item.id, quantity: item.quantity }));
+  }
+  function WireDealWorkspace() {
+    const root = document.querySelector("[data-deal-page]");
+    if (!root) {
+      return;
+    }
+    const catalogUrl = root.getAttribute("data-catalog-url") || "/staff/catalog";
+    const itemsAction = root.getAttribute("data-items-action") || "";
+    const invoiceAction = root.getAttribute("data-invoice-action") || "";
+    const editor = document.querySelector("[data-deal-editor]");
+    const catalogBox = document.querySelector("[data-deal-catalog]");
+    const cartBox = document.querySelector("[data-deal-cart]");
+    const emptyBox = document.querySelector("[data-deal-empty]");
+    const totalBox = document.querySelector("[data-deal-total]");
+    const countBox = document.querySelector("[data-deal-catalog-count]");
+    const searchInput = document.querySelector("[data-deal-search]");
+    const moreButton = document.querySelector("[data-deal-more]");
+    const saveButton = document.querySelector("[data-deal-save]");
+    const noteField = document.querySelector("[data-deal-note]");
+    const expireField = document.querySelector("[data-deal-expire]");
+    const errorBox = document.querySelector("[data-deal-error]");
+    const items = readInitialItems();
+    let page = 1;
+    let query = "";
+    let done = false;
+    let loading = false;
+    let loadSeq = 0;
+    let timer = 0;
+    let request = null;
+    function setError(message) {
+      if (!errorBox) {
+        return;
+      }
+      errorBox.textContent = message;
+      errorBox.classList.toggle("hidden", !message);
+    }
+    function openEditor() {
+      editor?.classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+      if (!catalogBox?.childElementCount) {
+        void loadCatalog(1, true);
+      }
+      render();
+    }
+    function closeEditor() {
+      editor?.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+      setError("");
+    }
+    function qtyOf(id) {
+      return items.find((item) => item.id === id)?.quantity || 0;
+    }
+    function setQty(product, quantity) {
+      const next = Math.min(9999, Math.max(0, Math.floor(quantity)));
+      const index = items.findIndex((item) => item.id === product.id);
+      if (next < 1) {
+        if (index >= 0) {
+          items.splice(index, 1);
+        }
+      } else if (index >= 0) {
+        items[index] = { ...items[index], ...product, quantity: next };
+      } else {
+        items.push({ ...product, quantity: next });
+      }
+      render();
+    }
+    function render() {
+      if (!cartBox || !emptyBox) {
+        return;
+      }
+      cartBox.replaceChildren();
+      if (!items.length) {
+        emptyBox.classList.remove("hidden");
+        totalBox?.classList.add("hidden");
+      } else {
+        emptyBox.classList.add("hidden");
+        const total = items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.quantity, 0);
+        if (totalBox) {
+          totalBox.textContent = `\u062C\u0645\u0639: ${fa(total)} \u062A\u0648\u0645\u0627\u0646`;
+          totalBox.classList.remove("hidden");
+        }
+        for (const item of items) {
+          const row = document.createElement("div");
+          row.className = "flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2";
+          const copy = document.createElement("div");
+          copy.className = "min-w-0 flex-1";
+          const title = document.createElement("p");
+          title.className = "m-0 text-sm font-semibold";
+          title.textContent = item.title;
+          const meta = document.createElement("p");
+          meta.className = "mt-1 mb-0 text-xs text-muted";
+          meta.textContent = [item.code ? `\u06A9\u062F ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC", item.unit].filter(Boolean).join(" \xB7 ");
+          copy.append(title, meta);
+          const actions = document.createElement("div");
+          actions.className = "flex items-center gap-1";
+          const minus = document.createElement("button");
+          minus.type = "button";
+          minus.className = "grid size-8 place-items-center rounded-full bg-paper text-brand";
+          minus.textContent = "\u2212";
+          minus.addEventListener("click", () => setQty(item, item.quantity - 1));
+          const label = document.createElement("span");
+          label.className = "min-w-7 text-center text-sm font-bold";
+          label.textContent = fa(item.quantity);
+          const plus = document.createElement("button");
+          plus.type = "button";
+          plus.className = "grid size-8 place-items-center rounded-full bg-brand text-white";
+          plus.textContent = "+";
+          plus.addEventListener("click", () => setQty(item, item.quantity + 1));
+          actions.append(minus, label, plus);
+          row.append(copy, actions);
+          cartBox.appendChild(row);
+        }
+      }
+      if (saveButton) {
+        saveButton.disabled = !items.length;
+      }
+      catalogBox?.querySelectorAll("[data-deal-product]").forEach((card) => {
+        const id = card.getAttribute("data-product-id") || "";
+        const quantity = qtyOf(id);
+        const actions = card.querySelector("[data-deal-product-actions]");
+        if (!actions) {
+          return;
+        }
+        actions.replaceChildren();
+        if (quantity > 0) {
+          const wrap = document.createElement("div");
+          wrap.className = "flex items-center gap-1";
+          const minus = document.createElement("button");
+          minus.type = "button";
+          minus.className = "grid size-8 place-items-center rounded-full bg-white text-brand shadow-sm";
+          minus.textContent = "\u2212";
+          minus.addEventListener("click", () => {
+            const product = productFromCard2(card);
+            if (product) {
+              setQty(product, quantity - 1);
+            }
+          });
+          const label = document.createElement("span");
+          label.className = "min-w-7 text-center text-xs font-bold";
+          label.textContent = fa(quantity);
+          const plus = document.createElement("button");
+          plus.type = "button";
+          plus.className = "grid size-8 place-items-center rounded-full bg-brand text-white";
+          plus.textContent = "+";
+          plus.addEventListener("click", () => {
+            const product = productFromCard2(card);
+            if (product) {
+              setQty(product, quantity + 1);
+            }
+          });
+          wrap.append(minus, label, plus);
+          actions.appendChild(wrap);
+        } else {
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-white";
+          add.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646";
+          add.addEventListener("click", () => {
+            const product = productFromCard2(card);
+            if (product) {
+              setQty(product, 1);
+            }
+          });
+          actions.appendChild(add);
+        }
+      });
+    }
+    function productFromCard2(card) {
+      const id = card.getAttribute("data-product-id") || "";
+      if (!id) {
+        return null;
+      }
+      return {
+        id,
+        title: card.getAttribute("data-product-title") || "\u0645\u062D\u0635\u0648\u0644",
+        code: card.getAttribute("data-product-code") || "",
+        unit: card.getAttribute("data-product-unit") || "",
+        unitPrice: Number(card.getAttribute("data-product-price") || 0) || 0
+      };
+    }
+    function paintCatalog(list) {
+      if (!catalogBox) {
+        return;
+      }
+      catalogBox.replaceChildren();
+      if (!list.length) {
+        const empty = document.createElement("p");
+        empty.className = "rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted";
+        empty.textContent = query ? "\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u062C\u0633\u062A\u062C\u0648 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." : "\u0645\u062D\u0635\u0648\u0644\u06CC \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0646\u06CC\u0633\u062A.";
+        catalogBox.appendChild(empty);
+        return;
+      }
+      appendProducts(list);
+    }
+    function appendProducts(products) {
+      if (!catalogBox) {
+        return;
+      }
+      catalogBox.querySelector("[data-deal-catalog-empty]")?.remove();
+      for (const item of products) {
+        if (catalogBox.querySelector(`[data-deal-product][data-product-id="${CSS.escape(item.id)}"]`)) {
+          continue;
+        }
+        const card = document.createElement("article");
+        card.className = "flex flex-wrap items-center gap-3 rounded-2xl bg-white px-3 py-2";
+        card.dataset.dealProduct = "";
+        card.dataset.productId = item.id;
+        card.dataset.productTitle = item.title;
+        card.dataset.productCode = item.code;
+        card.dataset.productUnit = item.unit;
+        card.dataset.productPrice = String(item.unitPrice || 0);
+        const copy = document.createElement("div");
+        copy.className = "min-w-0 flex-1";
+        const title = document.createElement("p");
+        title.className = "m-0 text-sm font-semibold";
+        title.textContent = item.title;
+        const meta = document.createElement("p");
+        meta.className = "mt-1 mb-0 text-xs text-muted";
+        meta.textContent = [item.code ? `\u06A9\u062F ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC", item.unit].filter(Boolean).join(" \xB7 ");
+        copy.append(title, meta);
+        const actions = document.createElement("div");
+        actions.dataset.dealProductActions = "";
+        card.append(copy, actions);
+        catalogBox.appendChild(card);
+      }
+      render();
+    }
+    async function loadCatalog(nextPage, replace) {
+      if (loading) {
+        return;
+      }
+      request?.abort();
+      const seq = loadSeq += 1;
+      loading = true;
+      const controller = new AbortController();
+      request = controller;
+      if (countBox && replace) {
+        countBox.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062C\u0633\u062A\u062C\u0648...";
+      }
+      if (moreButton) {
+        moreButton.disabled = true;
+        moreButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...";
+      }
+      try {
+        const params = new URLSearchParams();
+        if (query) {
+          params.set("q", query);
+        }
+        params.set("page", String(nextPage));
+        const res = await fetch(`${catalogUrl}?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+          signal: controller.signal
+        });
+        const payload = await res.json();
+        if (seq !== loadSeq) {
+          return;
+        }
+        if (!res.ok || payload.ok === false) {
+          throw new Error(payload.message || "\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+        }
+        page = Number(payload.page) || nextPage;
+        done = Boolean(payload.done);
+        if (replace) {
+          catalogBox?.replaceChildren();
+        }
+        const products = Array.isArray(payload.products) ? payload.products : [];
+        if (!products.length && (replace || !catalogBox?.querySelector("[data-deal-product]"))) {
+          paintCatalog([]);
+        } else {
+          appendProducts(products);
+        }
+        if (countBox) {
+          const total = Number(payload.total) || 0;
+          countBox.textContent = query ? `${fa(total)} \u0645\u062D\u0635\u0648\u0644 \u0628\u0631\u0627\u06CC \xAB${query}\xBB` : `${fa(total)} \u0645\u062D\u0635\u0648\u0644 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A`;
+        }
+        if (moreButton) {
+          moreButton.classList.toggle("hidden", done);
+          moreButton.disabled = false;
+          moreButton.textContent = "\u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0628\u06CC\u0634\u062A\u0631";
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          return;
+        }
+        if (countBox && replace) {
+          countBox.textContent = "\u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.";
+        }
+        if (moreButton) {
+          moreButton.disabled = false;
+          moreButton.textContent = "\u062A\u0644\u0627\u0634 \u062F\u0648\u0628\u0627\u0631\u0647";
+        }
+      } finally {
+        if (seq === loadSeq) {
+          loading = false;
+        }
+      }
+    }
+    async function postJson(url, body, busy) {
+      if (!url) {
+        throw new Error("\u0645\u0633\u06CC\u0631 \u0639\u0645\u0644\u06CC\u0627\u062A \u0645\u0634\u062E\u0635 \u0646\u06CC\u0633\u062A.");
+      }
+      const idle = busy?.textContent || "";
+      if (busy) {
+        busy.disabled = true;
+      }
+      setError("");
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.message || "\u0639\u0645\u0644\u06CC\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        }
+        window.location.assign(payload.redirect || window.location.pathname);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "\u0639\u0645\u0644\u06CC\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        if (busy) {
+          busy.disabled = false;
+          busy.textContent = idle;
+        }
+      }
+    }
+    document.querySelectorAll("[data-deal-edit]").forEach((button) => {
+      button.addEventListener("click", openEditor);
+    });
+    document.querySelectorAll("[data-deal-editor-close]").forEach((button) => {
+      button.addEventListener("click", closeEditor);
+    });
+    searchInput?.addEventListener("input", () => {
+      if (timer) {
+        window.clearTimeout(timer);
+      }
+      timer = window.setTimeout(() => {
+        query = (searchInput.value || "").trim();
+        page = 1;
+        done = false;
+        void loadCatalog(1, true);
+      }, 280);
+    });
+    moreButton?.addEventListener("click", () => {
+      if (!done) {
+        void loadCatalog(page + 1, false);
+      }
+    });
+    saveButton?.addEventListener("click", () => {
+      if (!items.length || !itemsAction) {
+        return;
+      }
+      saveButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0630\u062E\u06CC\u0631\u0647...";
+      void postJson(itemsAction, { items: itemsPayload(items) }, saveButton);
+    });
+    document.querySelectorAll("[data-deal-issue]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const kind = button.getAttribute("data-deal-issue") || "proforma";
+        const idle = button.textContent || "";
+        button.disabled = true;
+        button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0635\u062F\u0648\u0631...";
+        const body = {
+          kind,
+          note: noteField?.value || "",
+          expireDays: Number(expireField?.value || 0) || 7
+        };
+        if (items.length) {
+          body.items = itemsPayload(items);
+        }
+        void postJson(invoiceAction, body, button).finally(() => {
+          button.textContent = idle;
+        });
+      });
+    });
+  }
+
+  // src/client/panel.ts
+  (function() {
+    const drawer = document.querySelector("[data-panel-drawer]");
+    const backdrop = document.querySelector("[data-panel-backdrop]");
+    const openButton = document.querySelector("[data-panel-open]");
+    const searchInput = document.querySelector("[data-panel-search]");
+    const emptyState = document.querySelector("[data-nav-empty]");
+    const navItems = Array.from(document.querySelectorAll("[data-nav-item]"));
+    const tabButtons = Array.from(document.querySelectorAll("[data-panel-tab]"));
+    const pinButton = document.querySelector("[data-panel-pin]");
+    const welcome = document.querySelector("[data-welcome]");
+    const DRAWER_PIN_KEY = "damoon.panel.drawer-pinned";
+    function applyDrawerPinned(pinned) {
+      document.documentElement.classList.toggle("panel-nav-pinned", pinned);
+      pinButton?.setAttribute("aria-pressed", pinned ? "true" : "false");
+      pinButton?.classList.toggle("bg-white", pinned);
+      pinButton?.classList.toggle("text-brand", pinned);
+      pinButton?.classList.toggle("shadow-sm", pinned);
+      pinButton?.classList.toggle("text-white/70", !pinned);
+      pinButton?.setAttribute("title", pinned ? "\u0628\u0633\u062A\u0646 \u0645\u0646\u0648\u06CC \u062B\u0627\u0628\u062A" : "\u0628\u0627\u0632 \u0646\u06AF\u0647 \u062F\u0627\u0634\u062A\u0646 \u0645\u0646\u0648");
+      pinButton?.setAttribute("aria-label", pinned ? "\u0628\u0633\u062A\u0646 \u0645\u0646\u0648\u06CC \u062B\u0627\u0628\u062A" : "\u0628\u0627\u0632 \u0646\u06AF\u0647 \u062F\u0627\u0634\u062A\u0646 \u0645\u0646\u0648");
+    }
+    applyDrawerPinned(window.localStorage.getItem(DRAWER_PIN_KEY) === "1");
+    pinButton?.addEventListener("click", () => {
+      const next = !document.documentElement.classList.contains("panel-nav-pinned");
+      window.localStorage.setItem(DRAWER_PIN_KEY, next ? "1" : "0");
+      applyDrawerPinned(next);
+    });
+    function debugEnabled(section) {
+      if (document.body.getAttribute("data-debug-master") !== "1") {
+        return false;
+      }
+      return document.body.getAttribute(`data-debug-${section}`) === "1";
+    }
+    function setDrawer(open) {
+      document.body.classList.toggle("panel-nav-open", open);
+    }
+    function WireNewsFeed() {
+      if (!debugEnabled("news")) {
+        return;
+      }
+      const pane = document.querySelector("[data-news-pane]");
+      const list = document.querySelector("[data-news-list]");
+      const status = document.querySelector("[data-news-status]");
+      const sentinel = document.querySelector("[data-news-sentinel]");
+      if (!pane || !list || !sentinel) {
+        return;
+      }
+      const newsPane = pane;
+      const newsList = list;
+      const newsSentinel = sentinel;
+      let page = 0;
+      let loading = false;
+      let done = false;
+      function setStatus(message, isError = false) {
+        if (!status) {
+          return;
+        }
+        status.textContent = message;
+        status.classList.toggle("hidden", !message);
+        status.classList.toggle("text-red-600", isError);
+        status.classList.toggle("text-muted", !isError);
+      }
+      function appendPosts(posts) {
+        posts.forEach((post) => {
+          const article = document.createElement("article");
+          article.className = "overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/15";
+          const link = document.createElement("a");
+          link.className = "block p-3 text-inherit no-underline hover:bg-white/10";
+          link.href = post.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          if (post.image) {
+            const img = document.createElement("img");
+            img.src = post.image;
+            img.alt = "";
+            img.className = "mb-2 h-24 w-full rounded-xl object-cover";
+            link.appendChild(img);
+          }
+          if (post.dateLabel) {
+            const date = document.createElement("p");
+            date.className = "m-0 text-[11px] font-semibold text-white/80";
+            date.textContent = post.dateLabel;
+            link.appendChild(date);
+          }
+          const title = document.createElement("p");
+          title.className = "mt-1 mb-0 text-sm font-semibold leading-6 text-white";
+          title.textContent = post.title;
+          link.appendChild(title);
+          if (post.excerpt) {
+            const excerpt = document.createElement("p");
+            excerpt.className = "mt-1 mb-0 line-clamp-2 text-xs leading-5 text-white/70";
+            excerpt.textContent = post.excerpt;
+            link.appendChild(excerpt);
+          }
+          article.appendChild(link);
+          newsList.appendChild(article);
+        });
+      }
+      async function loadNext() {
+        if (loading || done) {
+          return;
+        }
+        loading = true;
+        setStatus(page === 0 ? "\u062F\u0631 \u062D\u0627\u0644 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u062E\u0628\u0627\u0631..." : "\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0628\u06CC\u0634\u062A\u0631...");
+        try {
+          const res = await fetch(`/news?page=${page + 1}`, { headers: { Accept: "application/json" } });
+          const payload = await res.json();
+          if (!res.ok || !payload.ok) {
+            throw new Error(payload.message || "\u0627\u062E\u0628\u0627\u0631 \u062F\u0627\u0645\u0648\u0646 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+          }
+          page = Number(payload.page) || page + 1;
+          appendPosts(payload.posts || []);
+          done = Boolean(payload.done) || !(payload.posts || []).length;
+          if (!newsList.children.length) {
+            setStatus("\u062E\u0628\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A.");
+          } else {
+            setStatus(done ? "\u0647\u0645\u0647 \u0627\u062E\u0628\u0627\u0631 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0634\u062F." : "");
+            if (!done && newsSentinel.getBoundingClientRect().bottom <= newsPane.getBoundingClientRect().bottom + 80) {
+              window.requestAnimationFrame(() => {
+                void loadNext();
+              });
+            }
+          }
+        } catch (err) {
+          setStatus(err instanceof Error ? err.message : "\u0627\u062E\u0628\u0627\u0631 \u062F\u0627\u0645\u0648\u0646 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.", true);
+        } finally {
+          loading = false;
+        }
+      }
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting) && !newsPane.classList.contains("hidden")) {
+            void loadNext();
+          }
+        },
+        { root: newsPane, rootMargin: "80px", threshold: 0.01 }
+      );
+      observer.observe(newsSentinel);
+      window.addEventListener("damoon-news-open", () => {
+        if (!page && !loading) {
+          void loadNext();
+        }
+      });
+    }
+    function WireDidarSync() {
+      const form = document.querySelector("[data-didar-sync]");
+      const button = document.querySelector("[data-didar-sync-button]");
+      const panel = document.querySelector("[data-didar-sync-panel]");
+      const fill = document.querySelector("[data-didar-sync-fill]");
+      const status = document.querySelector("[data-didar-sync-status]");
+      if (!form || !button) {
+        return;
+      }
+      const action = form.getAttribute("action") || "/developer/customers/sync";
+      const idleLabel = button.textContent || "\u0633\u06CC\u0646\u06A9 \u06A9\u0631\u062F\u0646";
+      const syncButton = button;
+      function render(payload) {
+        const running = Boolean(payload.running);
+        const total = Number(payload.total) || 0;
+        const upserted = Number(payload.upserted) || 0;
+        const percent = total > 0 ? Math.min(100, Math.round(upserted / total * 100)) : running ? 8 : payload.done ? 100 : 0;
+        syncButton.disabled = running || syncButton.hasAttribute("data-sync-locked");
+        syncButton.textContent = running ? "\u062F\u0631 \u062D\u0627\u0644 \u0633\u06CC\u0646\u06A9..." : idleLabel;
+        panel?.classList.toggle("hidden", !running && !payload.done && !payload.error);
+        if (fill) {
+          fill.style.width = `${percent}%`;
+          fill.classList.toggle("animate-pulse", running && total === 0);
+        }
+        if (status) {
+          status.textContent = payload.error || payload.message || "";
+          status.classList.toggle("text-red-600", Boolean(payload.error));
+          status.classList.toggle("text-muted", !payload.error);
+        }
+      }
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (syncButton.disabled) {
+          return;
+        }
+        syncButton.disabled = true;
+        render({ running: true, message: "\u0634\u0631\u0648\u0639 \u0633\u06CC\u0646\u06A9...", upserted: 0, total: 0, from: 0 });
+        void (async () => {
+          let from = 0;
+          let last = { running: true, upserted: 0, total: 0, from: 0 };
+          while (true) {
+            try {
+              const res = await fetch(action, {
+                method: "POST",
+                headers: {
+                  Accept: "application/json",
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ from })
+              });
+              const payload = await res.json();
+              last = { ...last, ...payload, from };
+              render({ ...payload, running: payload.done ? false : true });
+              if (payload.error || !res.ok) {
+                throw new Error(payload.error || payload.message || "\u0633\u06CC\u0646\u06A9 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+              }
+              if (payload.done) {
+                window.setTimeout(() => {
+                  window.location.reload();
+                }, 700);
+                return;
+              }
+              const next = Number(payload.nextFrom);
+              if (!Number.isFinite(next) || next <= from) {
+                throw new Error("\u0627\u062F\u0627\u0645\u0647 \u0633\u06CC\u0646\u06A9 \u0627\u0632 \u062F\u06CC\u062F\u0627\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+              }
+              from = next;
+            } catch (err) {
+              const message = err instanceof Error ? err.message : "\u0633\u06CC\u0646\u06A9 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.";
+              render({
+                ...last,
+                running: true,
+                error: "",
+                done: false,
+                message: `${message} \u06CC\u06A9 \u062F\u0642\u06CC\u0642\u0647 \u0648\u0642\u0641\u0647\u060C \u0627\u062F\u0627\u0645\u0647 \u0627\u0632 \u0631\u062F\u06CC\u0641 ${from.toLocaleString("fa-IR")}...`
+              });
+              await new Promise((resolve) => window.setTimeout(resolve, 6e4));
+            }
+          }
+        })();
+      });
+    }
+    function WireDeveloperLive() {
+      if (!debugEnabled("developer")) {
+        return;
+      }
+      const stats = Array.from(document.querySelectorAll("[data-live-stat]"));
+      const canvas = document.querySelector("[data-live-metrics-canvas]");
+      if (!stats.length && !canvas) {
+        return;
+      }
+      const history = [];
+      const maxPoints = 24;
+      function drawChart(total) {
+        if (!canvas) {
+          return;
+        }
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          return;
+        }
+        const width = canvas.clientWidth || 320;
+        const height = canvas.clientHeight || 120;
+        if (canvas.width !== width) {
+          canvas.width = width;
+        }
+        if (canvas.height !== height) {
+          canvas.height = height;
+        }
+        history.push(total);
+        if (history.length > maxPoints) {
+          history.shift();
+        }
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#f4f7fb";
+        ctx.fillRect(0, 0, width, height);
+        const max = Math.max(...history, 1);
+        const step = width / Math.max(history.length - 1, 1);
+        ctx.strokeStyle = "#0f4c81";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        history.forEach((value, index) => {
+          const x = index * step;
+          const y = height - value / max * (height - 12) - 6;
+          if (index === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.stroke();
+      }
+      async function refresh() {
+        try {
+          const res = await fetch("/developer/live-stats", { headers: { Accept: "application/json" } });
+          const payload = await res.json();
+          if (!res.ok || !payload.ok || !payload.stats) {
+            return;
+          }
+          for (const [key, value] of Object.entries(payload.stats)) {
+            const node = document.querySelector(`[data-live-stat="${key}"]`);
+            if (node) {
+              node.textContent = Number(value || 0).toLocaleString("fa-IR");
+            }
+          }
+          drawChart(Number(payload.stats.members) || 0);
+        } catch {
+        }
+      }
+      void refresh();
+      window.setInterval(() => {
+        void refresh();
+      }, 1e4);
+    }
+    function WireBaleMessenger() {
+      const pageRoot = document.querySelector("[data-bale-page]");
+      if (!pageRoot) {
+        return;
+      }
+      const sendForm = document.querySelector("[data-bale-send-form]");
+      const syncForm = document.querySelector("[data-bale-sync-form]");
+      const filterForm = document.querySelector("[data-bale-filter-form]");
+      const filterReset = document.querySelector("[data-bale-filter-reset]");
+      const sendButton = document.querySelector("[data-bale-send-button]");
+      const syncButton = document.querySelector("[data-bale-sync-button]");
+      const filterButton = document.querySelector("[data-bale-filter-button]");
+      const list = document.querySelector("[data-bale-list]");
+      const empty = document.querySelector("[data-bale-empty]");
+      const feedback = document.querySelector("[data-bale-feedback]");
+      const summary = document.querySelector("[data-bale-summary]");
+      const pagination = document.querySelector("[data-bale-pagination]");
+      const pagePrev = document.querySelector("[data-bale-page-prev]");
+      const pageNext = document.querySelector("[data-bale-page-next]");
+      const pageLabel = document.querySelector("[data-bale-page-label]");
+      const textInput = document.querySelector("#bale-text");
+      const usersFilterForm = document.querySelector("[data-bale-users-filter-form]");
+      const usersFilterReset = document.querySelector("[data-bale-users-filter-reset]");
+      const usersFilterButton = document.querySelector("[data-bale-users-filter-button]");
+      const usersList = document.querySelector("[data-bale-users-list]");
+      const usersEmpty = document.querySelector("[data-bale-users-empty]");
+      const usersSummary = document.querySelector("[data-bale-users-summary]");
+      const usersPagination = document.querySelector("[data-bale-users-pagination]");
+      const usersPagePrev = document.querySelector("[data-bale-users-page-prev]");
+      const usersPageNext = document.querySelector("[data-bale-users-page-next]");
+      const usersPageLabel = document.querySelector("[data-bale-users-page-label]");
+      const hideCommandsInput = document.querySelector("[data-bale-hide-commands]");
+      const HIDE_COMMANDS_KEY = "damoon-bale-hide-commands";
+      const state = {
+        direction: filterForm?.querySelector('[name="direction"]')?.value || "",
+        status: filterForm?.querySelector('[name="status"]')?.value || "",
+        chatId: filterForm?.querySelector('[name="chatId"]')?.value.trim() || "",
+        q: filterForm?.querySelector('[name="q"]')?.value.trim() || "",
+        hideCommands: hideCommandsInput?.checked ?? true,
+        page: 1,
+        limit: 10
+      };
+      const initialParams = new URLSearchParams(window.location.search);
+      state.page = Math.max(1, Number(initialParams.get("page")) || 1);
+      state.limit = Math.min(50, Math.max(5, Number(initialParams.get("limit")) || 10));
+      if (initialParams.has("hideCommands")) {
+        state.hideCommands = initialParams.get("hideCommands") !== "0";
+      } else {
+        const storedHideCommands = window.localStorage.getItem(HIDE_COMMANDS_KEY);
+        state.hideCommands = storedHideCommands == null ? true : storedHideCommands === "1";
+      }
+      if (hideCommandsInput) {
+        hideCommandsInput.checked = state.hideCommands;
+      }
+      const usersState = {
+        q: usersFilterForm?.querySelector('[name="q"]')?.value.trim() || "",
+        phone: usersFilterForm?.querySelector('[name="phone"]')?.value.trim() || "",
+        chatId: usersFilterForm?.querySelector('[name="chatId"]')?.value.trim() || "",
+        step: usersFilterForm?.querySelector('[name="step"]')?.value || "",
+        page: Math.max(1, Number(initialParams.get("usersPage")) || 1),
+        limit: Math.min(50, Math.max(5, Number(initialParams.get("usersLimit")) || 10))
+      };
+      function readFiltersFromForm() {
+        return {
+          direction: filterForm?.querySelector('[name="direction"]')?.value || "",
+          status: filterForm?.querySelector('[name="status"]')?.value || "",
+          chatId: filterForm?.querySelector('[name="chatId"]')?.value.trim() || "",
+          q: filterForm?.querySelector('[name="q"]')?.value.trim() || "",
+          hideCommands: hideCommandsInput?.checked ?? true,
+          page: state.page,
+          limit: state.limit
+        };
+      }
+      function showFeedback(ok, message) {
+        if (!feedback || !message) {
+          return;
+        }
+        feedback.textContent = message;
+        feedback.classList.remove("hidden", "bg-red-50", "text-red-700", "bg-emerald-50", "text-emerald-800");
+        feedback.classList.add(ok ? "bg-emerald-50" : "bg-red-50", ok ? "text-emerald-800" : "text-red-700");
+      }
+      function formatTime(value) {
+        const date = value instanceof Date ? value : new Date(value);
+        return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fa-IR");
+      }
+      function formatCount(value) {
+        return Math.max(0, Number(value) || 0).toLocaleString("fa-IR");
+      }
+      function buildItem(item) {
+        const row = document.createElement("article");
+        const outgoing = item.direction === "out";
+        row.className = outgoing ? "rounded-2xl bg-brand-soft px-4 py-4 ring-1 ring-brand/25" : "rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-200/80";
+        row.dataset.baleItem = "";
+        row.dataset.id = item.id;
+        row.dataset.direction = item.direction;
+        const top = document.createElement("div");
+        top.className = "flex flex-wrap items-start justify-between gap-3";
+        const body = document.createElement("div");
+        body.className = "min-w-0";
+        const title = document.createElement("p");
+        title.className = "m-0 text-sm font-bold";
+        title.dataset.baleTitle = "";
+        title.textContent = outgoing ? `\u0627\u0631\u0633\u0627\u0644 \u0628\u0647 ${item.chatTitle || item.chatId}` : `\u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0632 ${item.senderLabel || item.senderName || item.chatTitle || item.chatId}`;
+        const text = document.createElement("p");
+        text.className = "mt-1 mb-0 text-sm leading-6 text-ink/80";
+        text.dataset.baleText = "";
+        text.textContent = item.text;
+        body.append(title, text);
+        const badge = document.createElement("span");
+        badge.className = outgoing ? "shrink-0 rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-bold text-white" : "shrink-0 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white";
+        badge.dataset.baleBadge = "";
+        badge.textContent = outgoing ? "\u0627\u0631\u0633\u0627\u0644\u06CC" : "\u062F\u0631\u06CC\u0627\u0641\u062A\u06CC";
+        top.append(body, badge);
+        const meta = document.createElement("p");
+        meta.className = "mt-2 mb-0 text-[11px] text-muted";
+        meta.dataset.baleMeta = "";
+        if (outgoing && item.status === "failed") {
+          const error = document.createElement("span");
+          error.className = "font-semibold text-red-600";
+          error.dataset.baleError = "";
+          error.textContent = item.error || "\u0627\u0631\u0633\u0627\u0644 \u0646\u0627\u0645\u0648\u0641\u0642";
+          meta.append(error, document.createTextNode(" \xB7 "));
+        }
+        const chat = document.createElement("span");
+        chat.dir = "ltr";
+        chat.textContent = `chat_id: ${item.chatId}`;
+        meta.append(chat, document.createTextNode(" \xB7 "));
+        const time = document.createElement("time");
+        time.dateTime = String(item.createdAt || "");
+        time.textContent = formatTime(item.createdAt);
+        meta.append(time);
+        row.append(top, meta);
+        return row;
+      }
+      function buildUserItem(user) {
+        const row = document.createElement("article");
+        row.className = "rounded-2xl bg-paper px-4 py-4";
+        row.dataset.baleUserItem = "";
+        row.dataset.id = user.id;
+        const top = document.createElement("div");
+        top.className = "flex flex-wrap items-start justify-between gap-3";
+        const body = document.createElement("div");
+        body.className = "min-w-0";
+        const name = document.createElement("p");
+        name.className = "m-0 text-sm font-bold";
+        name.dataset.baleUserName = "";
+        name.textContent = user.displayName || user.baleUserId;
+        const metaLine2 = document.createElement("p");
+        metaLine2.className = "mt-1 mb-0 text-sm leading-6 text-ink/80";
+        metaLine2.dataset.baleUserMeta = "";
+        const phonePart = user.phoneNumber || "\u0634\u0645\u0627\u0631\u0647 \u062B\u0628\u062A \u0646\u0634\u062F\u0647";
+        const usernamePart = user.username ? ` \xB7 ${user.username.startsWith("@") ? user.username : `@${user.username}`}` : "";
+        metaLine2.innerHTML = `<span dir="ltr">${phonePart}</span>${usernamePart}`;
+        body.append(name, metaLine2);
+        const badge = document.createElement("span");
+        badge.className = user.onboardingStep === "done" ? "shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800" : "shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800";
+        badge.dataset.baleUserStep = "";
+        badge.textContent = user.onboardingLabel || user.onboardingStep;
+        top.append(body, badge);
+        const foot = document.createElement("p");
+        foot.className = "mt-2 mb-0 text-[11px] text-muted";
+        foot.dataset.baleUserFoot = "";
+        const lastMessage = user.lastMessageAt ? ` \xB7 \u0622\u062E\u0631\u06CC\u0646 \u067E\u06CC\u0627\u0645 ${formatTime(user.lastMessageAt)}` : "";
+        foot.innerHTML = `<span dir="ltr">user_id: ${user.baleUserId}</span> \xB7 <span dir="ltr">chat_id: ${user.chatId}</span> \xB7 ${formatCount(user.messageCount)} \u067E\u06CC\u0627\u0645${lastMessage}`;
+        row.append(top, foot);
+        return row;
+      }
+      function renderUsers(payload) {
+        const users = Array.isArray(payload.users) ? payload.users : [];
+        const total = Number(payload.total) || 0;
+        const page = Number(payload.page) || 1;
+        const limit = Number(payload.limit) || usersState.limit;
+        const pageCount = Math.max(1, Number(payload.pageCount) || 1);
+        usersState.page = page;
+        usersState.limit = limit;
+        if (usersList) {
+          usersList.replaceChildren();
+          users.forEach((user) => {
+            usersList.append(buildUserItem(user));
+          });
+        }
+        usersEmpty?.classList.toggle("hidden", total > 0);
+        const fromItem = total === 0 ? 0 : (page - 1) * limit + 1;
+        const toItem = Math.min(page * limit, total);
+        if (usersSummary) {
+          usersSummary.innerHTML = total > 0 ? `<span>\u0646\u0645\u0627\u06CC\u0634 ${formatCount(fromItem)} \u062A\u0627 ${formatCount(toItem)} \u0627\u0632 ${formatCount(total)} \u06A9\u0627\u0631\u0628\u0631</span><span>\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}</span>` : `<span>\u06A9\u0627\u0631\u0628\u0631\u06CC \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A</span><span>\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}</span>`;
+        }
+        usersPagination?.classList.toggle("hidden", pageCount <= 1);
+        if (usersPageLabel) {
+          usersPageLabel.textContent = `\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}`;
+        }
+        if (usersPagePrev) {
+          usersPagePrev.disabled = page <= 1;
+        }
+        if (usersPageNext) {
+          usersPageNext.disabled = page >= pageCount;
+        }
+      }
+      function readUsersFiltersFromForm() {
+        return {
+          q: usersFilterForm?.querySelector('[name="q"]')?.value.trim() || "",
+          phone: usersFilterForm?.querySelector('[name="phone"]')?.value.trim() || "",
+          chatId: usersFilterForm?.querySelector('[name="chatId"]')?.value.trim() || "",
+          step: usersFilterForm?.querySelector('[name="step"]')?.value || "",
+          page: usersState.page,
+          limit: usersState.limit
+        };
+      }
+      function usersQuery(filters) {
+        const params = new URLSearchParams();
+        if (filters.q) {
+          params.set("q", filters.q);
+        }
+        if (filters.phone) {
+          params.set("phone", filters.phone);
+        }
+        if (filters.chatId) {
+          params.set("chatId", filters.chatId);
+        }
+        if (filters.step) {
+          params.set("step", filters.step);
+        }
+        params.set("page", String(filters.page));
+        params.set("limit", String(filters.limit));
+        return params.toString();
+      }
+      async function loadUsers(next = {}) {
+        Object.assign(usersState, next);
+        const query = usersQuery(usersState);
+        const url = `/developer/bale-messenger/users?${query}`;
+        if (usersFilterButton) {
+          usersFilterButton.disabled = true;
+        }
+        usersPagePrev?.setAttribute("disabled", "true");
+        usersPageNext?.setAttribute("disabled", "true");
+        try {
+          const res = await fetch(url, { headers: { Accept: "application/json" } });
+          const payload = await res.json();
+          if (!res.ok || !payload.ok) {
+            throw new Error(payload.message || "\u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          }
+          renderUsers(payload);
+        } catch (err) {
+          showFeedback(false, err instanceof Error ? err.message : "\u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        } finally {
+          if (usersFilterButton) {
+            usersFilterButton.disabled = false;
+          }
+        }
+      }
+      function renderHistory(payload) {
+        const messages = Array.isArray(payload.messages) ? payload.messages : [];
+        const total = Number(payload.total) || 0;
+        const page = Number(payload.page) || 1;
+        const limit = Number(payload.limit) || state.limit;
+        const pageCount = Math.max(1, Number(payload.pageCount) || 1);
+        state.page = page;
+        state.limit = limit;
+        if (list) {
+          list.replaceChildren();
+          messages.forEach((item) => {
+            list.append(buildItem(item));
+          });
+        }
+        empty?.classList.toggle("hidden", total > 0);
+        const fromItem = total === 0 ? 0 : (page - 1) * limit + 1;
+        const toItem = Math.min(page * limit, total);
+        if (summary) {
+          summary.innerHTML = total > 0 ? `<span>\u0646\u0645\u0627\u06CC\u0634 ${formatCount(fromItem)} \u062A\u0627 ${formatCount(toItem)} \u0627\u0632 ${formatCount(total)} \u067E\u06CC\u0627\u0645</span><span>\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}</span>` : `<span>\u067E\u06CC\u0627\u0645\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0641\u06CC\u0644\u062A\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F</span><span>\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}</span>`;
+        }
+        pagination?.classList.toggle("hidden", pageCount <= 1);
+        if (pageLabel) {
+          pageLabel.textContent = `\u0635\u0641\u062D\u0647 ${formatCount(page)} \u0627\u0632 ${formatCount(pageCount)}`;
+        }
+        if (pagePrev) {
+          pagePrev.disabled = page <= 1;
+        }
+        if (pageNext) {
+          pageNext.disabled = page >= pageCount;
+        }
+      }
+      function historyQuery(filters) {
+        const params = new URLSearchParams();
+        if (filters.direction) {
+          params.set("direction", filters.direction);
+        }
+        if (filters.status) {
+          params.set("status", filters.status);
+        }
+        if (filters.chatId) {
+          params.set("chatId", filters.chatId);
+        }
+        if (filters.q) {
+          params.set("q", filters.q);
+        }
+        params.set("hideCommands", filters.hideCommands ? "1" : "0");
+        params.set("page", String(filters.page));
+        params.set("limit", String(filters.limit));
+        return params.toString();
+      }
+      async function loadHistory(next = {}) {
+        Object.assign(state, next);
+        window.localStorage.setItem(HIDE_COMMANDS_KEY, state.hideCommands ? "1" : "0");
+        if (hideCommandsInput) {
+          hideCommandsInput.checked = state.hideCommands;
+        }
+        const query = historyQuery(state);
+        const url = `/developer/bale-messenger/messages?${query}`;
+        if (filterButton) {
+          filterButton.disabled = true;
+        }
+        pagePrev?.setAttribute("disabled", "true");
+        pageNext?.setAttribute("disabled", "true");
+        try {
+          const res = await fetch(url, { headers: { Accept: "application/json" } });
+          const payload = await res.json();
+          if (!res.ok || !payload.ok) {
+            throw new Error(payload.message || "\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          }
+          renderHistory(payload);
+          const nextUrl = query ? `/developer/bale-messenger?${query}` : "/developer/bale-messenger";
+          window.history.replaceState(null, "", nextUrl);
+        } catch (err) {
+          showFeedback(false, err instanceof Error ? err.message : "\u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+        } finally {
+          if (filterButton) {
+            filterButton.disabled = false;
+          }
+        }
+      }
+      function encodeFormBody(form) {
+        const params = new URLSearchParams();
+        for (const [key, value] of new FormData(form).entries()) {
+          if (typeof value === "string") {
+            params.append(key, value);
+          }
+        }
+        return params;
+      }
+      async function postForm(form) {
+        const res = await fetch(form.action, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+          },
+          body: encodeFormBody(form)
+        });
+        return await res.json();
+      }
+      filterForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const filters = readFiltersFromForm();
+        void loadHistory({ ...filters, page: 1 });
+      });
+      filterReset?.addEventListener("click", () => {
+        if (!filterForm) {
+          return;
+        }
+        filterForm.querySelector('[name="q"]').value = "";
+        filterForm.querySelector('[name="chatId"]').value = "";
+        filterForm.querySelector('[name="direction"]').value = "";
+        filterForm.querySelector('[name="status"]').value = "";
+        if (hideCommandsInput) {
+          hideCommandsInput.checked = true;
+        }
+        window.localStorage.setItem(HIDE_COMMANDS_KEY, "1");
+        void loadHistory({ direction: "", status: "", chatId: "", q: "", hideCommands: true, page: 1 });
+      });
+      hideCommandsInput?.addEventListener("change", () => {
+        const hideCommands = hideCommandsInput.checked;
+        window.localStorage.setItem(HIDE_COMMANDS_KEY, hideCommands ? "1" : "0");
+        void loadHistory({ hideCommands, page: 1 });
+      });
+      pagePrev?.addEventListener("click", () => {
+        if (state.page <= 1) {
+          return;
+        }
+        void loadHistory({ page: state.page - 1 });
+      });
+      pageNext?.addEventListener("click", () => {
+        void loadHistory({ page: state.page + 1 });
+      });
+      usersFilterForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const filters = readUsersFiltersFromForm();
+        void loadUsers({ ...filters, page: 1 });
+      });
+      usersFilterReset?.addEventListener("click", () => {
+        if (!usersFilterForm) {
+          return;
+        }
+        usersFilterForm.querySelector('[name="q"]').value = "";
+        usersFilterForm.querySelector('[name="phone"]').value = "";
+        usersFilterForm.querySelector('[name="chatId"]').value = "";
+        usersFilterForm.querySelector('[name="step"]').value = "";
+        void loadUsers({ q: "", phone: "", chatId: "", step: "", page: 1 });
+      });
+      usersPagePrev?.addEventListener("click", () => {
+        if (usersState.page <= 1) {
+          return;
+        }
+        void loadUsers({ page: usersState.page - 1 });
+      });
+      usersPageNext?.addEventListener("click", () => {
+        void loadUsers({ page: usersState.page + 1 });
+      });
+      sendForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (sendButton?.disabled) {
+          return;
+        }
+        const idleLabel = sendButton?.textContent || "\u0627\u0631\u0633\u0627\u0644 \u062F\u0631 \u0628\u0644\u0647";
+        if (sendButton) {
+          sendButton.disabled = true;
+          sendButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0627\u0631\u0633\u0627\u0644...";
+        }
+        void (async () => {
+          try {
+            const payload = await postForm(sendForm);
+            showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "\u067E\u06CC\u0627\u0645 \u0627\u0631\u0633\u0627\u0644 \u0634\u062F." : "\u0627\u0631\u0633\u0627\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F."));
+            if (payload.ok) {
+              if (textInput) {
+                textInput.value = "";
+              }
+              void loadHistory({ page: 1 });
+            }
+          } catch {
+            showFeedback(false, "\u0627\u0631\u0633\u0627\u0644 \u067E\u06CC\u0627\u0645 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          } finally {
+            if (sendButton) {
+              sendButton.disabled = false;
+              sendButton.textContent = idleLabel;
+            }
+          }
+        })();
+      });
+      syncForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (syncButton?.disabled) {
+          return;
+        }
+        const idleLabel = syncButton?.textContent || "\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646";
+        if (syncButton) {
+          syncButton.disabled = true;
+          syncButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC...";
+        }
+        void (async () => {
+          try {
+            const payload = await postForm(syncForm);
+            showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F." : "\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F."));
+            if (payload.ok) {
+              void loadHistory({ page: 1 });
+              void loadUsers({ page: 1 });
+            }
+          } catch {
+            showFeedback(false, "\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          } finally {
+            if (syncButton) {
+              syncButton.disabled = false;
+              syncButton.textContent = idleLabel;
+            }
+          }
+        })();
+      });
+      const supportForm = document.querySelector("[data-bale-support-form]");
+      const supportSave = document.querySelector("[data-bale-support-save]");
+      const supportClear = document.querySelector("[data-bale-support-clear]");
+      const supportInput = document.querySelector("#bale-support-chat-id");
+      const webhookForm = document.querySelector("[data-bale-webhook-form]");
+      const webhookButton = document.querySelector("[data-bale-webhook-button]");
+      supportForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const submitter = event.submitter;
+        const isClear = submitter?.name === "clear";
+        const idleSaveLabel = supportSave?.textContent || "\u0630\u062E\u06CC\u0631\u0647";
+        if (supportSave) {
+          supportSave.disabled = true;
+          supportSave.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0630\u062E\u06CC\u0631\u0647...";
+        }
+        supportClear?.setAttribute("disabled", "true");
+        void (async () => {
+          try {
+            const body = encodeFormBody(supportForm);
+            if (isClear) {
+              body.set("clear", "1");
+            }
+            const res = await fetch(supportForm.action, {
+              method: "POST",
+              headers: {
+                Accept: "application/json",
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+              },
+              body
+            });
+            const payload = await res.json();
+            showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "\u0630\u062E\u06CC\u0631\u0647 \u0634\u062F." : "\u0630\u062E\u06CC\u0631\u0647 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F."));
+            if (payload.ok && supportInput) {
+              supportInput.value = String(payload.supportChatId || "");
+              window.location.reload();
+            }
+          } catch {
+            showFeedback(false, "\u0630\u062E\u06CC\u0631\u0647 \u0622\u06CC\u062F\u06CC \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          } finally {
+            if (supportSave) {
+              supportSave.disabled = false;
+              supportSave.textContent = idleSaveLabel;
+            }
+            supportClear?.removeAttribute("disabled");
+          }
+        })();
+      });
+      webhookForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (webhookButton?.disabled) {
+          return;
+        }
+        const idleLabel = webhookButton?.textContent || "\u062B\u0628\u062A \u0645\u062C\u062F\u062F Webhook";
+        if (webhookButton) {
+          webhookButton.disabled = true;
+          webhookButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A...";
+        }
+        void (async () => {
+          try {
+            const payload = await postForm(webhookForm);
+            showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "Webhook \u062B\u0628\u062A \u0634\u062F." : "\u062B\u0628\u062A webhook \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F."));
+            if (payload.ok) {
+              window.location.reload();
+            }
+          } catch {
+            showFeedback(false, "\u062B\u0628\u062A webhook \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+          } finally {
+            if (webhookButton) {
+              webhookButton.disabled = false;
+              webhookButton.textContent = idleLabel;
+            }
+          }
+        })();
+      });
+    }
+    openButton?.addEventListener("click", () => setDrawer(true));
+    backdrop?.addEventListener("click", () => setDrawer(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setDrawer(false);
+      }
+    });
+    WireDidarSync();
+    WireDeveloperLive();
+    WireBaleMessenger();
+    function WireWebhookLogs() {
+      const pageRoot = document.querySelector("[data-webhook-logs-page]");
+      if (!pageRoot) {
+        return;
+      }
+      const feedback = pageRoot.querySelector("[data-webhook-copy-feedback]");
+      let feedbackTimer = 0;
+      function showFeedback(message, ok = true) {
+        if (!feedback) {
+          return;
+        }
+        feedback.textContent = message;
+        feedback.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-red-50", "text-red-700");
+        feedback.classList.add(ok ? "bg-emerald-50" : "bg-red-50", ok ? "text-emerald-800" : "text-red-700");
+        if (feedbackTimer) {
+          window.clearTimeout(feedbackTimer);
+        }
+        feedbackTimer = window.setTimeout(() => {
+          feedback.classList.add("hidden");
+        }, 2600);
+      }
+      async function copyText(text) {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "true");
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        const copied = document.execCommand("copy");
+        area.remove();
+        return copied;
+      }
+      pageRoot.addEventListener("click", (event) => {
+        const button = event.target?.closest("[data-webhook-log-copy]");
+        if (!button || button.disabled) {
+          return;
+        }
+        const id = String(button.getAttribute("data-webhook-log-copy") || "").trim();
+        if (!id) {
+          return;
+        }
+        const idleLabel = button.textContent || "\u06A9\u067E\u06CC \u0644\u0627\u06AF";
+        button.disabled = true;
+        button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u06A9\u067E\u06CC...";
+        void (async () => {
+          try {
+            const res = await fetch(`/developer/webhook-logs/${encodeURIComponent(id)}`, {
+              headers: { Accept: "application/json" }
+            });
+            const payload = await res.json();
+            if (!res.ok || !payload.ok || !payload.copyText) {
+              throw new Error(payload.message || "\u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u0627\u06AF \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+            }
+            const copied = await copyText(payload.copyText);
+            if (!copied) {
+              throw new Error("\u06A9\u067E\u06CC \u062F\u0631 \u06A9\u0644\u06CC\u067E\u200C\u0628\u0648\u0631\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.");
+            }
+            showFeedback("\u0644\u0627\u06AF \u06A9\u067E\u06CC \u0634\u062F \u2014 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u06CC\u062F \u062F\u0631 \u0686\u062A \u0628\u0686\u0633\u0628\u0627\u0646\u06CC\u062F.", true);
+          } catch (err) {
+            showFeedback(err instanceof Error ? err.message : "\u06A9\u067E\u06CC \u0644\u0627\u06AF \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.", false);
+          } finally {
+            button.disabled = false;
+            button.textContent = idleLabel;
+          }
+        })();
+      });
+    }
+    WireWebhookLogs();
+    function WireDeveloperDocs() {
+      const pageRoot = document.querySelector("[data-developer-docs]");
+      if (!pageRoot) {
+        return;
+      }
+      const feedback = pageRoot.querySelector("[data-docs-copy-feedback]");
+      let feedbackTimer = 0;
+      pageRoot.addEventListener("click", (event) => {
+        const button = event.target?.closest("[data-docs-copy]");
+        if (!button) {
+          return;
+        }
+        const text = String(button.getAttribute("data-docs-copy") || "").trim();
+        if (!text) {
+          return;
+        }
+        void (async () => {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const area = document.createElement("textarea");
+              area.value = text;
+              area.setAttribute("readonly", "true");
+              area.style.position = "fixed";
+              area.style.left = "-9999px";
+              document.body.appendChild(area);
+              area.select();
+              document.execCommand("copy");
+              area.remove();
+            }
+            if (feedback) {
+              feedback.textContent = "\u06A9\u067E\u06CC \u0634\u062F.";
+              feedback.classList.remove("hidden", "bg-red-50", "text-red-700");
+              feedback.classList.add("bg-emerald-50", "text-emerald-800");
+              if (feedbackTimer) {
+                window.clearTimeout(feedbackTimer);
+              }
+              feedbackTimer = window.setTimeout(() => {
+                feedback.classList.add("hidden");
+              }, 2200);
+            }
+          } catch {
+            if (feedback) {
+              feedback.textContent = "\u06A9\u067E\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.";
+              feedback.classList.remove("hidden", "bg-emerald-50", "text-emerald-800");
+              feedback.classList.add("bg-red-50", "text-red-700");
+            }
+          }
+        })();
+      });
+    }
+    WireDeveloperDocs();
+    document.querySelector("[data-panel-search-form]")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+    });
+    searchInput?.addEventListener("input", () => {
+      const query = searchInput.value.trim();
+      let visible = 0;
+      navItems.forEach((item) => {
+        const match = !query || String(item.dataset.navLabel || "").includes(query);
+        item.classList.toggle("hidden", !match);
+        if (match) {
+          visible += 1;
+        }
+      });
+      emptyState?.classList.toggle("hidden", Boolean(visible || !query));
+    });
+    tabButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const tab = button.getAttribute("data-panel-tab");
+        tabButtons.forEach((item) => {
+          const active = item === button;
+          item.classList.toggle("bg-white", active);
+          item.classList.toggle("text-brand", active);
+          item.classList.toggle("shadow-sm", active);
+          item.classList.toggle("font-semibold", active);
+          item.classList.toggle("text-white/70", !active);
+        });
+        document.querySelectorAll("[data-panel-pane]").forEach((pane) => {
+          pane.classList.toggle("hidden", pane.getAttribute("data-panel-pane") !== tab);
+        });
+        if (tab === "news") {
+          window.dispatchEvent(new Event("damoon-news-open"));
+        }
+      });
+    });
+    if (welcome && window.localStorage.getItem("damoon-panel-welcome-hidden") === "1") {
+      welcome.classList.add("hidden");
+      document.querySelector("[data-stats-grid]")?.classList.add("xl:col-span-12");
+    }
+    document.querySelector("[data-welcome-hide]")?.addEventListener("click", () => {
+      welcome?.classList.add("hidden");
+      document.querySelector("[data-stats-grid]")?.classList.add("xl:col-span-12");
+      window.localStorage.setItem("damoon-panel-welcome-hidden", "1");
+    });
+    document.querySelector("[data-welcome-start]")?.addEventListener("click", () => {
+      document.querySelector("[data-welcome-steps]")?.classList.remove("hidden");
+    });
+    WirePanelCart();
+    WireCatalogPage();
+    WirePurchaseForm();
+    WirePurchaseHistory();
+    WirePurchaseReview();
+    WireDealWorkspace();
+    WireNewsFeed();
+  })();
+})();

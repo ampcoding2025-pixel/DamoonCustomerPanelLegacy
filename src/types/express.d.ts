@@ -13,6 +13,7 @@ declare global {
       navGroups: Array<{ id: string; label: string; items: NavItem[] }>;
       railItems: NavItem[];
       userInitials: string;
+      memberSinceLabel: string;
       page: string;
       registrationEnabled: boolean;
       debugModeEnabled: boolean;

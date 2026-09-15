@@ -228,7 +228,7 @@ export function CreateAuthRoutes(): Router {
         ClearAuthFailures(req);
         await MarkCustomerLogin(String(customer.Id || ""));
         req.session.user = SerializeCustomer(customer);
-        res.redirect("/purchase-requests");
+        res.redirect("/products");
         return;
       }
 
