@@ -14,6 +14,7 @@ declare global {
       railItems: NavItem[];
       userInitials: string;
       memberSinceLabel: string;
+      catalogCategories: Array<{ id: string; title: string; children: Array<{ id: string; title: string }> }>;
       page: string;
       registrationEnabled: boolean;
       debugModeEnabled: boolean;

@@ -31,13 +31,21 @@
       ></div>
 
       <aside
-        class="panel-drawer z-40 flex h-full bg-brand text-white shadow-2xl"
+        class="panel-drawer z-40 flex h-full bg-brand text-white shadow-2xl<%= currentUser.role === 'customer' ? ' panel-drawer-compact' : '' %>"
         data-panel-drawer
       >
-        <nav class="flex w-[72px] shrink-0 flex-col items-center bg-brand py-5 text-white">
-          <a class="mb-4 grid size-11 place-items-center rounded-2xl bg-white p-2 shadow-sm" href="<%= typeof homePath === 'undefined' || !homePath ? '/' : homePath %>">
-            <img class="h-7 w-7 object-contain" src="/img/favicon.svg" alt="دامون هایپر صنعت" />
+        <% const isCustomerNav = currentUser.role === "customer"; %>
+        <% const railLinkBase = isCustomerNav
+          ? "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-[13px] font-medium no-underline"
+          : "grid size-11 place-items-center rounded-2xl no-underline"; %>
+        <nav class="<%= isCustomerNav ? 'w-[220px] px-3' : 'w-[72px] items-center' %> flex shrink-0 flex-col bg-brand py-5 text-white">
+          <a class="<%= isCustomerNav ? 'mb-4 flex items-center gap-3 rounded-2xl bg-white px-2 py-2 shadow-sm no-underline' : 'mb-4 grid size-11 place-items-center rounded-2xl bg-white p-2 shadow-sm' %>" href="<%= typeof homePath === 'undefined' || !homePath ? '/' : homePath %>">
+            <img class="h-7 w-7 shrink-0 object-contain" src="/img/favicon.png" alt="دامون هایپر صنعت" />
+            <% if (isCustomerNav) { %>
+            <span class="truncate text-[13px] font-bold text-brand">دامون</span>
+            <% } %>
           </a>
+          <% if (!isCustomerNav) { %>
           <button
             class="mb-6 hidden size-11 place-items-center rounded-2xl text-white/70 hover:bg-white/10 hover:text-white lg:grid"
             type="button"
@@ -50,33 +58,77 @@
               <%- include("icon", { name: "sidebar", className: "size-5" }) %>
             </span>
           </button>
+          <% } %>
 
-          <div class="flex flex-1 flex-col items-center gap-2">
+          <div class="<%= isCustomerNav ? 'items-stretch' : 'items-center' %> flex flex-1 flex-col gap-1.5">
             <% railItems.forEach((item) => { %>
             <% const railActive = currentPage === item.id || (item.id === "developer" && currentPage === "settings"); %>
-            <a
-              class="<%= railActive ? 'bg-white text-brand shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white' %> grid size-11 place-items-center rounded-2xl no-underline"
-              href="<%= item.path %>"
-              title="<%= item.title %>"
-            >
-              <%- include("icon", { name: item.icon, className: "size-5" }) %>
+            <% const railTone = railActive ? "bg-white text-brand shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white"; %>
+            <% if (item.id === "catalog") { %>
+            <div class="relative w-full" data-rail-catalog>
+              <a class="<%= railTone %> <%= railLinkBase %>" href="<%= item.path %>" title="<%= item.title %>">
+                <%- include("icon", { name: item.icon, className: "size-5 shrink-0" }) %>
+                <% if (isCustomerNav) { %>
+                <span class="min-w-0 truncate"><%= item.title %></span>
+                <% } else { %>
+                <span class="sr-only"><%= item.title %></span>
+                <% } %>
+              </a>
+              <div class="catalog-rail-menu" role="menu" aria-label="دسته‌بندی محصولات">
+                <a class="catalog-rail-link" href="/products">همه محصولات</a>
+                <% (typeof catalogCategories !== "undefined" && catalogCategories ? catalogCategories : []).forEach((category) => { %>
+                <div class="catalog-rail-item">
+                  <a class="catalog-rail-link" href="/products?cat=<%= category.id %>">
+                    <span><%= category.title %></span>
+                    <% if (category.children && category.children.length) { %>
+                    <%- include("icon", { name: "chevron", className: "size-4 shrink-0" }) %>
+                    <% } %>
+                  </a>
+                  <% if (category.children && category.children.length) { %>
+                  <div class="catalog-rail-submenu">
+                    <% category.children.forEach((child) => { %>
+                    <a class="catalog-rail-link" href="/products?cat=<%= category.id %>&sub=<%= child.id %>"><%= child.title %></a>
+                    <% }) %>
+                  </div>
+                  <% } %>
+                </div>
+                <% }) %>
+              </div>
+            </div>
+            <% } else { %>
+            <a class="<%= railTone %> <%= railLinkBase %>" href="<%= item.path %>" title="<%= item.title %>">
+              <%- include("icon", { name: item.icon, className: "size-5 shrink-0" }) %>
+              <% if (isCustomerNav) { %>
+              <span class="min-w-0 truncate"><%= item.title %></span>
+              <% } else { %>
               <span class="sr-only"><%= item.title %></span>
+              <% } %>
             </a>
+            <% } %>
             <% }) %>
           </div>
 
-          <div class="flex flex-col items-center gap-2">
-            <a class="<%= currentPage === 'account' ? 'bg-white text-brand shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white' %> grid size-11 place-items-center rounded-2xl no-underline" href="/account" title="تنظیمات">
-              <%- include("icon", { name: "gear", className: "size-5" }) %>
+          <div class="<%= isCustomerNav ? 'items-stretch' : 'items-center' %> mt-3 flex flex-col gap-1.5">
+            <a class="<%= currentPage === 'account' ? 'bg-white text-brand shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white' %> <%= railLinkBase %>" href="/account" title="تنظیمات">
+              <%- include("icon", { name: "gear", className: "size-5 shrink-0" }) %>
+              <% if (isCustomerNav) { %>
+              <span class="min-w-0 truncate">تنظیمات</span>
+              <% } else { %>
               <span class="sr-only">تنظیمات</span>
+              <% } %>
             </a>
-            <a class="grid size-11 place-items-center rounded-2xl text-white/70 no-underline hover:bg-white/10 hover:text-white" href="/logout" title="خروج">
-              <%- include("icon", { name: "logout", className: "size-5" }) %>
+            <a class="<%= railLinkBase %> text-white/80 hover:bg-white/10 hover:text-white" href="/logout" title="خروج">
+              <%- include("icon", { name: "logout", className: "size-5 shrink-0" }) %>
+              <% if (isCustomerNav) { %>
+              <span class="min-w-0 truncate">خروج</span>
+              <% } else { %>
               <span class="sr-only">خروج</span>
+              <% } %>
             </a>
           </div>
         </nav>
 
+        <% if (currentUser.role !== "customer") { %>
         <section class="flex w-[280px] shrink-0 flex-col border-r border-white/10 bg-brand px-5 py-5 text-white">
           <div class="min-h-0 flex-1 overflow-y-auto" data-panel-pane="general">
             <p class="mb-3 hidden px-1 text-sm text-white/70" data-nav-empty>موردی در منو پیدا نشد.</p>
@@ -119,6 +171,7 @@
           </div>
           <% } %>
         </section>
+        <% } %>
       </aside>
 
       <div class="panel-shell flex min-w-0 flex-1 flex-col">
