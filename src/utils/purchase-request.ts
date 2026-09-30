@@ -32,6 +32,7 @@ import { SavePurchaseFiles, FormatPurchaseAttachmentsForDidar, PurchaseAttachmen
 import { InvalidateDidarCustomerCache, IsSameCacheDay } from "./cache";
 import config from "../config";
 import { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
+import { CATALOG_ITEM_PREFIX, FindCatalogItems, MatchDidarProducts } from "./product-catalog";
 
 export { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
 
@@ -287,13 +288,34 @@ export async function CreatePurchaseRequest(
     throw new HttpError("حداقل یک محصول، توضیح یا پیوست وارد کنید.", 400);
   }
 
-  const products = await DidarProduct.find({
-    Id: { $in: wanted.map((item) => item.id) },
-    ...DIDAR_PRODUCT_FILTER,
-  }).lean();
+  const catalogCode = (id: string) => (id.startsWith(CATALOG_ITEM_PREFIX) ? id.slice(CATALOG_ITEM_PREFIX.length).trim() : "");
+  const catalogCodes = wanted.map((item) => catalogCode(item.id)).filter(Boolean);
+  const didarIds = wanted.filter((item) => !catalogCode(item.id)).map((item) => item.id);
+  const [products, catalogItems, catalogMatches] = await Promise.all([
+    didarIds.length ? DidarProduct.find({ Id: { $in: didarIds }, ...DIDAR_PRODUCT_FILTER }).lean() : Promise.resolve([]),
+    FindCatalogItems(catalogCodes),
+    MatchDidarProducts(catalogCodes),
+  ]);
   const byId = new Map(products.map((item) => [String((item as DidarRecord).Id), CatalogFromProduct(item)]));
 
   const items = wanted.map((item) => {
+    const code = catalogCode(item.id);
+    if (code) {
+      const entry = catalogItems.get(code);
+      if (!entry) {
+        throw new HttpError("یکی از محصولات انتخاب‌شده در کاتالوگ پیدا نشد.", 400);
+      }
+      const didar = catalogMatches[code];
+      return {
+        productId: didar?.id || item.id,
+        title: entry.title,
+        code,
+        unit: entry.unit || didar?.unit || "",
+        unitPrice: didar?.unitPrice || 0,
+        quantity: item.quantity,
+        catalogPath: entry.path,
+      };
+    }
     const product = byId.get(item.id);
     if (!product) {
       throw new HttpError("یکی از محصولات انتخاب‌شده پیدا نشد.", 400);
@@ -305,6 +327,7 @@ export async function CreatePurchaseRequest(
       unit: product.unit,
       unitPrice: product.unitPrice,
       quantity: item.quantity,
+      catalogPath: "",
     };
   });
 
@@ -314,8 +337,12 @@ export async function CreatePurchaseRequest(
     const price = item.unitPrice ? ` — ${FaNumber(item.unitPrice)}` : "";
     const code = item.code ? ` (${item.code})` : "";
     const unit = item.unit ? ` ${item.unit}` : "";
-    return `- ${item.title}${code} × ${item.quantity}${unit}${price}`;
+    const path = item.catalogPath ? ` — دسته: ${item.catalogPath}` : "";
+    return `- ${item.title}${code} × ${item.quantity}${unit}${price}${path}`;
   });
+  if (items.some((item) => item.catalogPath)) {
+    lines.unshift("ملاک این سفارش محصولات کاتالوگ پنل مشتریان (فولدر products) است؛ نام و کد کالاها از همان فایل‌ها آمده است.", "");
+  }
   const view = ToDidarView(customer);
   const [pipeline, ownerId] = await Promise.all([
     PickDefaultDealPipeline(),

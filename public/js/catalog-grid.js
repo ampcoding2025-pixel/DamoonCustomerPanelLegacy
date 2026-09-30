@@ -85153,6 +85153,7 @@ ${inheritanceCss}}
 
   // src/client/cart.ts
   var CART_CHANGED = "damoon-cart-changed";
+  var CATALOG_ITEM_PREFIX = "catalog:";
   function CartStorageKey(customerId) {
     return `damoon.purchase.cart:${customerId || "guest"}`;
   }
@@ -85361,20 +85362,20 @@ ${inheritanceCss}}
     return widths;
   }
   function CartCell(params) {
-    const { customerId, codeField, matches } = params.context;
+    const { customerId, codeField, titleField, unitField, matches } = params.context;
     const code = String(params.data?.[codeField] ?? "").trim();
-    const product = matches[code];
-    if (!product) {
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "flex h-full items-center text-xs text-muted", title: "\u0627\u06CC\u0646 \u06A9\u0627\u0644\u0627 \u0647\u0646\u0648\u0632 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0633\u0641\u0627\u0631\u0634 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.", children: "\u2014" });
+    if (!code) {
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "flex h-full items-center text-xs text-muted", children: "\u2014" });
     }
+    const didar = matches[code];
     const item = {
-      id: product.id,
-      title: product.title,
-      code: product.code,
-      unit: product.unit,
-      unitPrice: product.unitPrice
+      id: `${CATALOG_ITEM_PREFIX}${code}`,
+      title: String(params.data?.[titleField] ?? "").trim() || code,
+      code,
+      unit: (unitField ? String(params.data?.[unitField] ?? "").trim() : "") || didar?.unit || "",
+      unitPrice: didar?.unitPrice || 0
     };
-    const quantity = ReadCart(customerId).find((line) => line.id === product.id)?.quantity || 0;
+    const quantity = ReadCart(customerId).find((line) => line.id === item.id)?.quantity || 0;
     if (!quantity) {
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "flex h-full items-center", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         "button",
@@ -85425,7 +85426,8 @@ ${inheritanceCss}}
       return index;
     }, [rows, columns]);
     const wide = useMediaQuery(WIDE_SCREEN);
-    const showCart = Boolean(customerId) && Object.keys(matches).length > 0;
+    const showCart = Boolean(customerId && codeField);
+    const unitField = (0, import_react29.useMemo)(() => columns.find((column) => /واحد|unit/i.test(column.headerName))?.field || "", [columns]);
     const pinKeyColumns = wide && columns.length > 5;
     const gridRootRef = (0, import_react29.useRef)(null);
     const [metrics, setMetrics] = (0, import_react29.useState)(DEFAULT_METRICS);
@@ -85486,7 +85488,10 @@ ${inheritanceCss}}
       }),
       []
     );
-    const context = (0, import_react29.useMemo)(() => ({ customerId, codeField, matches }), [customerId, codeField, matches]);
+    const context = (0, import_react29.useMemo)(
+      () => ({ customerId, codeField, titleField, unitField, matches }),
+      [customerId, codeField, titleField, unitField, matches]
+    );
     const syncCounts = (0, import_react29.useCallback)((grid) => {
       setShown(grid.getDisplayedRowCount());
       setFiltered(grid.isAnyFilterPresent());

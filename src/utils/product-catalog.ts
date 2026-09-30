@@ -259,6 +259,53 @@ export function ResolveCatalogSelection(
   return { category, subcategory: category ? subcategory : null, group: subcategory ? group : null };
 }
 
+/** Cart ids for sheet rows are `catalog:<product code>`; Didar products keep their raw Didar Id. */
+export const CATALOG_ITEM_PREFIX = "catalog:";
+
+export type CatalogOrderItem = {
+  code: string;
+  title: string;
+  unit: string;
+  path: string;
+};
+
+function catalogPath(parts: string[]): string {
+  return parts
+    .map((part) => part.trim())
+    .filter((part, index, list) => part && part !== list[index - 1])
+    .join(" › ");
+}
+
+/** Looks sheet rows up by product code; the first sheet that lists a code wins. */
+export async function FindCatalogItems(codes: string[]): Promise<Map<string, CatalogOrderItem>> {
+  const wanted = new Set(codes.map((code) => code.trim()).filter(Boolean));
+  const found = new Map<string, CatalogOrderItem>();
+  if (!wanted.size) {
+    return found;
+  }
+  const categories = await LoadProductCatalog();
+  for (const category of categories) {
+    for (const subcategory of category.children) {
+      for (const group of subcategory.groups) {
+        const unitField = group.columns.find((column) => /واحد|unit/i.test(column.headerName))?.field;
+        for (const row of group.rows) {
+          const code = String(row[group.codeField] ?? "").trim();
+          if (!wanted.has(code) || found.has(code)) {
+            continue;
+          }
+          found.set(code, {
+            code,
+            title: String(row[group.titleField] ?? "").trim() || code,
+            unit: unitField ? String(row[unitField] ?? "").trim() : "",
+            path: catalogPath([category.title, subcategory.title, group.title]),
+          });
+        }
+      }
+    }
+  }
+  return found;
+}
+
 /** Maps sheet product codes to synced Didar products so they can be added to the purchase cart. */
 export async function MatchDidarProducts(codes: string[]): Promise<Record<string, CatalogProduct>> {
   const wanted = [...new Set(codes.map((code) => code.trim()).filter(Boolean))];

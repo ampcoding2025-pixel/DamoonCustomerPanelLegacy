@@ -9,6 +9,9 @@ export type CartItem = {
 
 export const CART_CHANGED = "damoon-cart-changed";
 
+/** Must match `CATALOG_ITEM_PREFIX` in `src/utils/product-catalog.ts`. */
+export const CATALOG_ITEM_PREFIX = "catalog:";
+
 export function CartStorageKey(customerId: string): string {
   return `damoon.purchase.cart:${customerId || "guest"}`;
 }

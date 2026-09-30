@@ -3,7 +3,7 @@ import { AllCommunityModule } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CART_CHANGED, FaNumber, ReadCart, SetCartQty, type CartItem } from "./cart";
+import { CART_CHANGED, CATALOG_ITEM_PREFIX, FaNumber, ReadCart, SetCartQty, type CartItem } from "./cart";
 import { gridLocaleText, gridTheme } from "./grid-theme";
 
 type CatalogCell = string | number;
@@ -34,6 +34,8 @@ interface CatalogTableConfig {
 interface GridContext {
   customerId: string;
   codeField: string;
+  titleField: string;
+  unitField: string;
   matches: Record<string, MatchedProduct>;
 }
 
@@ -147,25 +149,21 @@ function measureColumnWidths(columns: CatalogColumn[], rows: CatalogRow[], metri
 }
 
 function CartCell(params: ICellRendererParams<CatalogRow, unknown, GridContext>) {
-  const { customerId, codeField, matches } = params.context;
+  const { customerId, codeField, titleField, unitField, matches } = params.context;
   const code = String(params.data?.[codeField] ?? "").trim();
-  const product = matches[code];
-  if (!product) {
-    return (
-      <span className="flex h-full items-center text-xs text-muted" title="این کالا هنوز در فهرست سفارش ثبت نشده است.">
-        —
-      </span>
-    );
+  if (!code) {
+    return <span className="flex h-full items-center text-xs text-muted">—</span>;
   }
 
+  const didar = matches[code];
   const item: Omit<CartItem, "quantity"> = {
-    id: product.id,
-    title: product.title,
-    code: product.code,
-    unit: product.unit,
-    unitPrice: product.unitPrice,
+    id: `${CATALOG_ITEM_PREFIX}${code}`,
+    title: String(params.data?.[titleField] ?? "").trim() || code,
+    code,
+    unit: (unitField ? String(params.data?.[unitField] ?? "").trim() : "") || didar?.unit || "",
+    unitPrice: didar?.unitPrice || 0,
   };
-  const quantity = ReadCart(customerId).find((line) => line.id === product.id)?.quantity || 0;
+  const quantity = ReadCart(customerId).find((line) => line.id === item.id)?.quantity || 0;
 
   if (!quantity) {
     return (
@@ -221,7 +219,8 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
   }, [rows, columns]);
 
   const wide = useMediaQuery(WIDE_SCREEN);
-  const showCart = Boolean(customerId) && Object.keys(matches).length > 0;
+  const showCart = Boolean(customerId && codeField);
+  const unitField = useMemo(() => columns.find((column) => /واحد|unit/i.test(column.headerName))?.field || "", [columns]);
   const pinKeyColumns = wide && columns.length > 5;
   const gridRootRef = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState<TextMetrics>(DEFAULT_METRICS);
@@ -294,7 +293,10 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
     []
   );
 
-  const context = useMemo<GridContext>(() => ({ customerId, codeField, matches }), [customerId, codeField, matches]);
+  const context = useMemo<GridContext>(
+    () => ({ customerId, codeField, titleField, unitField, matches }),
+    [customerId, codeField, titleField, unitField, matches]
+  );
 
   const syncCounts = useCallback((grid: GridApi<CatalogRow>) => {
     setShown(grid.getDisplayedRowCount());
