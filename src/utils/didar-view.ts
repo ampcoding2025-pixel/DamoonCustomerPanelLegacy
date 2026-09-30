@@ -960,6 +960,22 @@ function groupDealFields(fields: DidarDetailField[]): Array<{ label: string; fie
   return ordered;
 }
 
+/** Didar stores deal descriptions as editor HTML; the panel shows them as pre-wrapped text. */
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function PresentDidarDeal(
   deal: Record<string, unknown>,
   extras?: { stageTitle?: string; pipelineTitle?: string }
@@ -983,7 +999,7 @@ export function PresentDidarDeal(
   return {
     title: String(deal.Title || "").trim(),
     code: deal.Code == null || deal.Code === "" ? "" : String(deal.Code),
-    description: String(deal.Description || "").trim(),
+    description: htmlToPlainText(String(deal.Description || "")),
     price,
     estimatedPrice: Number(deal.EstimatedPrice) || 0,
     probability: FormatDidarValue("Probability", deal.Probability),

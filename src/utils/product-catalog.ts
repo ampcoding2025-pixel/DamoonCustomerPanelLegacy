@@ -266,15 +266,7 @@ export type CatalogOrderItem = {
   code: string;
   title: string;
   unit: string;
-  path: string;
 };
-
-function catalogPath(parts: string[]): string {
-  return parts
-    .map((part) => part.trim())
-    .filter((part, index, list) => part && part !== list[index - 1])
-    .join(" › ");
-}
 
 /** Looks sheet rows up by product code; the first sheet that lists a code wins. */
 export async function FindCatalogItems(codes: string[]): Promise<Map<string, CatalogOrderItem>> {
@@ -297,7 +289,6 @@ export async function FindCatalogItems(codes: string[]): Promise<Map<string, Cat
             code,
             title: String(row[group.titleField] ?? "").trim() || code,
             unit: unitField ? String(row[unitField] ?? "").trim() : "",
-            path: catalogPath([category.title, subcategory.title, group.title]),
           });
         }
       }

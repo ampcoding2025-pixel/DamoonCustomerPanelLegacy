@@ -270,6 +270,37 @@ async function attachPurchaseImagesAsDidarNote(input: {
   );
 }
 
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Didar renders deal descriptions as HTML, so line breaks must be `<br>` rather than `\n`. */
+function dealDescriptionHtml(
+  items: Array<{ title: string; code: string; quantity: number; unit: string }>,
+  orderedAt: Date
+): string {
+  const date = orderedAt.toLocaleDateString("fa-IR", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const time = orderedAt.toLocaleTimeString("fa-IR", {
+    timeZone: "Asia/Tehran",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const list = items.length
+    ? items.map((item, index) => {
+        const code = item.code ? ` ( ${escapeHtml(item.code)} )` : "";
+        const unit = item.unit ? ` ${escapeHtml(item.unit)}` : "";
+        return `${index + 1}. ${escapeHtml(item.title)}${code} - تعداد: ${FaNumber(item.quantity)}${unit}`;
+      })
+    : ["از فهرست محصولات چیزی انتخاب نشده است."];
+  return `<p>${["لیست محصولات:", "", ...list, "", `در تاریخ ${date} ساعت ${time} ثبت شد`].join("<br>")}</p>`;
+}
+
 export async function CreatePurchaseRequest(
   customer: DidarRecord,
   rawItems: unknown,
@@ -313,7 +344,6 @@ export async function CreatePurchaseRequest(
         unit: entry.unit || didar?.unit || "",
         unitPrice: didar?.unitPrice || 0,
         quantity: item.quantity,
-        catalogPath: entry.path,
       };
     }
     const product = byId.get(item.id);
@@ -327,22 +357,11 @@ export async function CreatePurchaseRequest(
       unit: product.unit,
       unitPrice: product.unitPrice,
       quantity: item.quantity,
-      catalogPath: "",
     };
   });
 
   const account = ResolvedCustomerAccount(customer);
   const title = `معامله — ${account.displayName}`;
-  const lines = items.map((item) => {
-    const price = item.unitPrice ? ` — ${FaNumber(item.unitPrice)}` : "";
-    const code = item.code ? ` (${item.code})` : "";
-    const unit = item.unit ? ` ${item.unit}` : "";
-    const path = item.catalogPath ? ` — دسته: ${item.catalogPath}` : "";
-    return `- ${item.title}${code} × ${item.quantity}${unit}${price}${path}`;
-  });
-  if (items.some((item) => item.catalogPath)) {
-    lines.unshift("ملاک این سفارش محصولات کاتالوگ پنل مشتریان (فولدر products) است؛ نام و کد کالاها از همان فایل‌ها آمده است.", "");
-  }
   const view = ToDidarView(customer);
   const [pipeline, ownerId] = await Promise.all([
     PickDefaultDealPipeline(),
@@ -377,7 +396,7 @@ export async function CreatePurchaseRequest(
   }
 
   const nonImageAttachments = attachments.filter((file) => !String(file.mime || "").toLowerCase().startsWith("image/"));
-  const description = lines.length ? lines.join("\n") : "- از فهرست محصولات چیزی انتخاب نشده است.";
+  const description = dealDescriptionHtml(items, new Date());
 
   const deal: Record<string, unknown> = {
     OwnerId: ownerId,
