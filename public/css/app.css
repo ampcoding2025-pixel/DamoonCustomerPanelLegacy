@@ -438,9 +438,6 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .\!grid {
-    display: grid !important;
-  }
   .\!hidden {
     display: none !important;
   }
@@ -873,6 +870,9 @@
   }
   .rounded-3xl {
     border-radius: var(--radius-3xl);
+  }
+  .rounded-\[20px\] {
+    border-radius: 20px;
   }
   .rounded-\[22px\] {
     border-radius: 22px;
@@ -1905,6 +1905,9 @@
     .sm\:items-end {
       align-items: flex-end;
     }
+    .sm\:p-5 {
+      padding: calc(var(--spacing) * 5);
+    }
     .sm\:p-6 {
       padding: calc(var(--spacing) * 6);
     }
@@ -2186,8 +2189,13 @@
 .catalog-nav-toggle svg {
   transition: transform 0.18s ease;
 }
-.catalog-nav-group.is-open .catalog-nav-toggle svg {
+.catalog-nav-group.is-open > .catalog-nav-parent > .catalog-nav-toggle svg {
   transform: rotate(-90deg);
+}
+.catalog-nav-children .catalog-nav-toggle {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-muted);
 }
 .catalog-nav-children {
   display: none;
@@ -2202,6 +2210,13 @@
 }
 .catalog-nav-child {
   justify-content: flex-start;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.catalog-nav-grandchild {
+  justify-content: flex-start;
+  padding-block: 0.45rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-muted);
 }
@@ -2229,6 +2244,50 @@
 .catalog-breadcrumb-sep {
   display: inline-flex;
   color: rgb(18 50 116 / 0.35);
+}
+.catalog-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+.catalog-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgb(18 50 116 / 0.12);
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.5rem 0.95rem;
+  color: var(--color-brand);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.catalog-tab:hover {
+  background: var(--color-brand-soft);
+}
+.catalog-tab.is-active {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+.catalog-tab-count {
+  border-radius: 999px;
+  background: rgb(18 50 116 / 0.08);
+  padding: 0.05rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.catalog-tab.is-active .catalog-tab-count {
+  background: rgb(255 255 255 / 0.2);
+}
+.catalog-grid-cell {
+  unicode-bidi: plaintext;
+  text-align: right;
 }
 @media (max-width: 1023px) {
   .catalog-page {

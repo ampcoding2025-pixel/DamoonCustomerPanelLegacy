@@ -6,8 +6,8 @@
   "scripts": {
     "css:build": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css",
     "css:watch": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css --watch",
-    "js:build": "npx esbuild src/client/didar-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --minify",
-    "js:watch": "npx esbuild src/client/didar-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --watch",
+    "js:build": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --minify",
+    "js:watch": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --watch",
     "build:clean": "node scripts/clean-dist.cjs",
     "build:server": "node scripts/build-server.cjs",
     "build:views": "node scripts/copy-views.cjs",
@@ -45,6 +45,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
+    "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "express-session": "^1.19.0",
     "helmet": "^8.0.0",

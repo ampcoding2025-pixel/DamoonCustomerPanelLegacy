@@ -1,39 +1,80 @@
 <%- include("partials/panel-start") %>
+<%
+  const cats = typeof categories !== "undefined" && categories ? categories : [];
+  const sel = typeof selection !== "undefined" && selection ? selection : { category: null, subcategory: null, group: null };
+  const tableConfig = typeof table !== "undefined" ? table : null;
+  const fa = (value) => Number(value || 0).toLocaleString("fa-IR");
+  const catUrl = (cat) => `/products?cat=${encodeURIComponent(cat.id)}`;
+  const subUrl = (cat, sub) => `${catUrl(cat)}&sub=${sub.id}`;
+  const groupUrl = (cat, sub, group) => `${subUrl(cat, sub)}&group=${group.id}`;
+  const mode = sel.group ? "table" : sel.subcategory ? "groups" : sel.category ? "subs" : "cats";
+  const multiGroup = Boolean(sel.subcategory && sel.subcategory.groups.length > 1);
+  const heading = sel.group && multiGroup ? sel.group.title : sel.subcategory ? sel.subcategory.title : sel.category ? sel.category.title : "دسته‌بندی محصولات";
+  const cards =
+    mode === "cats"
+      ? cats.map((cat) => ({ href: catUrl(cat), title: cat.title, meta: `${fa(cat.children.length)} زیردسته · ${fa(cat.count)} محصول` }))
+      : mode === "subs"
+        ? sel.category.children.map((sub) => ({ href: subUrl(sel.category, sub), title: sub.title, meta: sub.groups.length > 1 ? `${fa(sub.groups.length)} دسته · ${fa(sub.count)} محصول` : `${fa(sub.count)} محصول` }))
+        : mode === "groups"
+          ? sel.subcategory.groups.map((group) => ({ href: groupUrl(sel.category, sel.subcategory, group), title: group.title, meta: `${fa(group.rows.length)} محصول` }))
+          : [];
+  const emptyText = mode === "cats" ? "هنوز دسته‌بندی‌ای ثبت نشده است." : mode === "subs" ? "در این دسته زیردسته‌ای نیست." : "در این زیردسته فهرستی نیست.";
+%>
 
 <section class="catalog-page" data-catalog-page>
   <aside class="catalog-sidebar" data-catalog-sidebar>
     <p class="catalog-sidebar-kicker">فهرست</p>
     <strong class="catalog-sidebar-title">دسته‌بندی محصولات</strong>
     <div class="catalog-sidebar-scroll">
-      <a class="catalog-nav-link" href="/products" data-catalog-nav="all">همه محصولات</a>
-      <% (typeof categories !== "undefined" && categories ? categories : []).forEach((category) => { %>
-      <div class="catalog-nav-group" data-catalog-nav-group="<%= category.id %>">
+      <% cats.forEach((cat) => { %>
+      <% const catActive = sel.category && sel.category.id === cat.id; %>
+      <div class="catalog-nav-group<%= catActive ? ' is-open' : '' %>" data-catalog-nav-group>
         <div class="catalog-nav-parent">
-          <a class="catalog-nav-link" href="/products?cat=<%= category.id %>" data-catalog-nav="parent" data-id="<%= category.id %>">
-            <span class="min-w-0 truncate"><%= category.title %></span>
+          <a class="catalog-nav-link<%= catActive ? ' is-active' : '' %>" href="<%= catUrl(cat) %>">
+            <span class="min-w-0 truncate"><%= cat.title %></span>
           </a>
-          <% if (category.children && category.children.length) { %>
+          <% if (cat.children.length) { %>
           <button
             class="catalog-nav-toggle"
             type="button"
             data-catalog-toggle
-            aria-expanded="false"
-            aria-label="باز و بسته کردن <%= category.title %>"
+            aria-expanded="<%= catActive ? 'true' : 'false' %>"
+            aria-label="باز و بسته کردن <%= cat.title %>"
           >
             <%- include("partials/icon", { name: "chevron", className: "size-4" }) %>
           </button>
           <% } %>
         </div>
-        <% if (category.children && category.children.length) { %>
+        <% if (cat.children.length) { %>
         <div class="catalog-nav-children">
-          <% category.children.forEach((child) => { %>
-          <a
-            class="catalog-nav-link catalog-nav-child"
-            href="/products?cat=<%= category.id %>&sub=<%= child.id %>"
-            data-catalog-nav="child"
-            data-id="<%= child.id %>"
-            data-parent="<%= category.id %>"
-          ><%= child.title %></a>
+          <% cat.children.forEach((sub) => { %>
+          <% const subActive = catActive && sel.subcategory && sel.subcategory.id === sub.id; %>
+          <% if (sub.groups.length > 1) { %>
+          <div class="catalog-nav-group<%= subActive ? ' is-open' : '' %>" data-catalog-nav-group>
+            <div class="catalog-nav-parent">
+              <a class="catalog-nav-link catalog-nav-child<%= subActive ? ' is-active' : '' %>" href="<%= subUrl(cat, sub) %>">
+                <span class="min-w-0 truncate"><%= sub.title %></span>
+              </a>
+              <button
+                class="catalog-nav-toggle"
+                type="button"
+                data-catalog-toggle
+                aria-expanded="<%= subActive ? 'true' : 'false' %>"
+                aria-label="باز و بسته کردن <%= sub.title %>"
+              >
+                <%- include("partials/icon", { name: "chevron", className: "size-4" }) %>
+              </button>
+            </div>
+            <div class="catalog-nav-children">
+              <% sub.groups.forEach((group) => { %>
+              <% const groupActive = subActive && sel.group && sel.group.id === group.id; %>
+              <a class="catalog-nav-link catalog-nav-grandchild<%= groupActive ? ' is-active' : '' %>" href="<%= groupUrl(cat, sub, group) %>"><%= group.title %></a>
+              <% }) %>
+            </div>
+          </div>
+          <% } else { %>
+          <a class="catalog-nav-link catalog-nav-child<%= subActive ? ' is-active' : '' %>" href="<%= subUrl(cat, sub) %>"><%= sub.title %></a>
+          <% } %>
           <% }) %>
         </div>
         <% } %>
@@ -44,22 +85,85 @@
 
   <div class="catalog-main min-w-0 flex-1">
     <div class="page-hero mb-4">
-      <p class="m-0 text-sm font-medium text-white/70">کاتالوگ دمو</p>
-      <h1 class="mt-2 mb-1 text-2xl font-bold" data-catalog-heading>دسته‌بندی محصولات</h1>
-      <p class="mt-0 mb-0 text-sm text-white/75">از سایدبار یا کارت‌ها وارد زیردسته شوید؛ محصولات بعد از انتخاب زیردسته نمایش داده می‌شوند.</p>
+      <p class="m-0 text-sm font-medium text-white/70">کاتالوگ محصولات</p>
+      <h1 class="mt-2 mb-1 text-2xl font-bold"><%= heading %></h1>
+      <p class="mt-0 mb-0 text-sm text-white/75">
+        <% if (mode === "table") { %>
+        با جستجو یا فیلتر روی هر ستون، سریع‌تر به محصول مورد نظرتان برسید.
+        <% } else { %>
+        از سایدبار یا کارت‌ها وارد زیردسته شوید؛ فهرست محصولات در مرحله آخر به صورت جدول نمایش داده می‌شود.
+        <% } %>
+      </p>
     </div>
 
-    <nav class="catalog-breadcrumb" aria-label="مسیر صفحه" data-catalog-breadcrumb>
+    <nav class="catalog-breadcrumb" aria-label="مسیر صفحه">
+      <% const sep = '<span class="catalog-breadcrumb-sep" aria-hidden="true"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>'; %>
+      <% if (sel.category) { %>
       <a href="/products">محصولات</a>
+      <%- sep %>
+      <% if (sel.subcategory) { %>
+      <a href="<%= catUrl(sel.category) %>"><%= sel.category.title %></a>
+      <%- sep %>
+      <% if (sel.group && multiGroup) { %>
+      <a href="<%= subUrl(sel.category, sel.subcategory) %>"><%= sel.subcategory.title %></a>
+      <%- sep %>
+      <span aria-current="page"><%= sel.group.title %></span>
+      <% } else { %>
+      <span aria-current="page"><%= sel.subcategory.title %></span>
+      <% } %>
+      <% } else { %>
+      <span aria-current="page"><%= sel.category.title %></span>
+      <% } %>
+      <% } else { %>
+      <span aria-current="page">محصولات</span>
+      <% } %>
     </nav>
 
-    <p class="mb-4 text-sm text-muted" data-catalog-count></p>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-catalog-grid></div>
-    <p class="hidden rounded-[24px] bg-white px-5 py-10 text-center text-sm text-muted" data-catalog-empty>در این دسته محصولی نیست.</p>
+    <% if (mode === "table") { %>
+    <% if (multiGroup) { %>
+    <nav class="catalog-tabs mb-4" aria-label="دسته‌های <%= sel.subcategory.title %>">
+      <% sel.subcategory.groups.forEach((group) => { %>
+      <a
+        class="catalog-tab<%= group.id === sel.group.id ? ' is-active' : '' %>"
+        href="<%= groupUrl(sel.category, sel.subcategory, group) %>"
+        <%= group.id === sel.group.id ? 'aria-current=page' : '' %>
+      >
+        <span><%= group.title %></span>
+        <span class="catalog-tab-count"><%= fa(group.rows.length) %></span>
+      </a>
+      <% }) %>
+    </nav>
+    <% } %>
+    <section class="club-card p-4 sm:p-5">
+      <script type="application/json" id="catalog-grid-config"><%- JSON.stringify(tableConfig).replace(/</g, "\\u003c") %></script>
+      <div id="catalog-grid-root">
+        <p class="m-0 py-10 text-center text-sm text-muted">در حال بارگذاری جدول...</p>
+      </div>
+    </section>
+    <script src="/js/catalog-grid.js"></script>
+    <% } else { %>
+    <p class="mb-4 text-sm text-muted">
+      <% if (cards.length) { %>
+      <%= fa(cards.length) %> <%= mode === "cats" ? "دسته‌بندی" : mode === "subs" ? "زیردسته" : "دسته" %>
+      <% } %>
+    </p>
+    <% if (cards.length) { %>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <% cards.forEach((card) => { %>
+      <a class="club-card flex items-center justify-between gap-4 p-5 no-underline text-brand" href="<%= card.href %>">
+        <div class="min-w-0">
+          <h3 class="m-0 text-base font-bold"><%= card.title %></h3>
+          <p class="mt-1 mb-0 text-sm text-muted"><%= card.meta %></p>
+        </div>
+        <svg class="size-5 shrink-0 text-brand/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+      </a>
+      <% }) %>
+    </div>
+    <% } else { %>
+    <p class="rounded-[24px] bg-white px-5 py-10 text-center text-sm text-muted"><%= emptyText %></p>
+    <% } %>
+    <% } %>
   </div>
 </section>
-
-<script type="application/json" data-catalog-json><%- JSON.stringify(products) %></script>
-<script type="application/json" data-catalog-cats><%- JSON.stringify(categories) %></script>
 
 <%- include("partials/panel-end") %>

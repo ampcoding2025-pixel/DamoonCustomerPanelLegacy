@@ -78,7 +78,7 @@
                 <a class="catalog-rail-link" href="/products">همه محصولات</a>
                 <% (typeof catalogCategories !== "undefined" && catalogCategories ? catalogCategories : []).forEach((category) => { %>
                 <div class="catalog-rail-item">
-                  <a class="catalog-rail-link" href="/products?cat=<%= category.id %>">
+                  <a class="catalog-rail-link" href="/products?cat=<%= encodeURIComponent(category.id) %>">
                     <span><%= category.title %></span>
                     <% if (category.children && category.children.length) { %>
                     <%- include("icon", { name: "chevron", className: "size-4 shrink-0" }) %>
@@ -87,7 +87,7 @@
                   <% if (category.children && category.children.length) { %>
                   <div class="catalog-rail-submenu">
                     <% category.children.forEach((child) => { %>
-                    <a class="catalog-rail-link" href="/products?cat=<%= category.id %>&sub=<%= child.id %>"><%= child.title %></a>
+                    <a class="catalog-rail-link" href="/products?cat=<%= encodeURIComponent(category.id) %>&sub=<%= child.id %>"><%= child.title %></a>
                     <% }) %>
                   </div>
                   <% } %>

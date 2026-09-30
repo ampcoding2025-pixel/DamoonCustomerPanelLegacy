@@ -3,9 +3,9 @@ import asyncHandler from "../../middleware/asyncHandler";
 import { RequireAuth } from "../../middleware/auth";
 import { ROLES } from "../../models/member";
 import { CUSTOMER_ROLE } from "../../types/user";
-import { CATALOG_DEMO_CATEGORIES, CATALOG_DEMO_PRODUCTS } from "../../utils/catalog-demo";
+import { LoadProductCatalog, MatchDidarProducts, ResolveCatalogSelection } from "../../utils/product-catalog";
 
-/** Registers the demo customer catalog page. */
+/** Registers the customer product catalog built from the `products/` folder. */
 export function CreateCatalogRoutes(): Router {
   const router = Router();
 
@@ -21,11 +21,28 @@ export function CreateCatalogRoutes(): Router {
         });
         return;
       }
+
+      const categories = await LoadProductCatalog();
+      const selection = ResolveCatalogSelection(categories, req.query);
+      const group = selection.group;
+      const matches = group
+        ? await MatchDidarProducts(group.rows.map((row) => String(row[group.codeField] ?? "")))
+        : {};
+
       res.render("catalog", {
-        title: "محصولات",
+        title: group?.title || selection.subcategory?.title || selection.category?.title || "محصولات",
         page: "catalog",
-        categories: CATALOG_DEMO_CATEGORIES,
-        products: CATALOG_DEMO_PRODUCTS,
+        categories,
+        selection,
+        table: group
+          ? {
+              columns: group.columns,
+              rows: group.rows,
+              codeField: group.codeField,
+              titleField: group.titleField,
+              matches,
+            }
+          : null,
       });
     })
   );

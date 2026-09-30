@@ -8,7 +8,7 @@ import { CUSTOMER_ROLE, EXPERT_ROLE } from "../types/user";
 import { CustomerHasPanelAccess } from "../utils/customer-access";
 import { ExpertHasPanelAccess } from "../utils/expert-access";
 import { LookupJoinedAt, MemberSinceLabel } from "../utils/member-since";
-import { CATALOG_DEMO_CATEGORIES } from "../utils/catalog-demo";
+import { LoadProductCatalog } from "../utils/product-catalog";
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/captcha", "/logout"]);
 
@@ -135,7 +135,7 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.homePath = HomePathFor(req.session.user);
   res.locals.userInitials = req.session.user ? Initials(req.session.user.fullName) : "";
   res.locals.memberSinceLabel = MemberSinceLabel(req.session.user?.joinedAt);
-  res.locals.catalogCategories = CATALOG_DEMO_CATEGORIES;
+  res.locals.catalogCategories = [];
   res.locals.page = res.locals.page || "";
   res.locals.registrationEnabled = true;
   res.locals.expertPanelEnabled = config.expertPanelEnabled;
@@ -143,10 +143,12 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.debugSections = EmptyDebugSectionFlags();
 
   try {
-    const [settings, baleToken] = await Promise.all([
+    const [settings, baleToken, catalogCategories] = await Promise.all([
       GetPublicSettings(),
       GetBaleBotToken(),
+      req.session.user ? LoadProductCatalog() : Promise.resolve([]),
     ]);
+    res.locals.catalogCategories = catalogCategories;
     const baleMessengerEnabled = Boolean(baleToken);
     const navOptions = { baleMessengerEnabled };
 

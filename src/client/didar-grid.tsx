@@ -1,11 +1,12 @@
 import type { ColDef, ICellRendererParams, ValueFormatterParams } from "ag-grid-community";
-import { AllCommunityModule, themeQuartz } from "ag-grid-community";
+import { AllCommunityModule } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "@/types/didar";
 import { DidarNoPictureUrl, IsDidarStatusChecked, IsDidarTrue } from "../utils/didar-view";
 import type { ExpertPanelAccess } from "../utils/expert-access";
+import { gridLocaleText, gridTheme } from "./grid-theme";
 
 interface GridRow {
   Id?: string;
@@ -95,43 +96,8 @@ const USER_HEADER_KEYS = new Set([
   "lastPanelLogin",
 ]);
 
-const theme = themeQuartz.withParams({
-  accentColor: "#123274",
-  backgroundColor: "#ffffff",
-  foregroundColor: "#10233f",
-  headerBackgroundColor: "#e8eef8",
-  headerTextColor: "#123274",
-  borderColor: "#d3dce8",
-  fontFamily: "IRANSans, Tahoma, sans-serif",
-  headerFontWeight: 700,
-  spacing: 8,
-  borderRadius: 12,
-});
-
-const localeText = {
-  page: "صفحه",
-  more: "بیشتر",
-  to: "تا",
-  of: "از",
-  next: "بعدی",
-  last: "آخر",
-  first: "اول",
-  previous: "قبلی",
-  loadingOoo: "در حال بارگذاری...",
-  noRowsToShow: "ردیفی برای نمایش نیست",
-  filterOoo: "فیلتر...",
-  empty: "انتخاب کنید",
-  searchOoo: "جستجو...",
-  blanks: "خالی",
-  equals: "برابر",
-  notEqual: "نابرابر",
-  contains: "شامل",
-  notContains: "شامل نباشد",
-  startsWith: "شروع با",
-  endsWith: "پایان با",
-  paginationPageSize: "تعداد در صفحه",
-  ariaPageSizeSelectorLabel: "تعداد در صفحه",
-};
+const theme = gridTheme;
+const localeText = gridLocaleText;
 
 function formatCell(key: string, value: unknown): string {
   if (value == null || value === "") {

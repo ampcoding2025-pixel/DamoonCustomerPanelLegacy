@@ -85160,6 +85160,60 @@ ${inheritanceCss}}
     return !IsDidarTrue(value);
   }
 
+  // src/client/grid-theme.ts
+  var gridTheme = themeQuartz.withParams({
+    accentColor: "#123274",
+    backgroundColor: "#ffffff",
+    foregroundColor: "#10233f",
+    headerBackgroundColor: "#e8eef8",
+    headerTextColor: "#123274",
+    borderColor: "#d3dce8",
+    fontFamily: "IRANSans, Tahoma, sans-serif",
+    headerFontWeight: 700,
+    spacing: 8,
+    borderRadius: 12
+  });
+  var gridLocaleText = {
+    page: "\u0635\u0641\u062D\u0647",
+    more: "\u0628\u06CC\u0634\u062A\u0631",
+    to: "\u062A\u0627",
+    of: "\u0627\u0632",
+    next: "\u0628\u0639\u062F\u06CC",
+    last: "\u0622\u062E\u0631",
+    first: "\u0627\u0648\u0644",
+    previous: "\u0642\u0628\u0644\u06CC",
+    loadingOoo: "\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...",
+    noRowsToShow: "\u0631\u062F\u06CC\u0641\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A",
+    filterOoo: "\u0641\u06CC\u0644\u062A\u0631...",
+    empty: "\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F",
+    searchOoo: "\u062C\u0633\u062A\u062C\u0648...",
+    blanks: "\u062E\u0627\u0644\u06CC",
+    blank: "\u062E\u0627\u0644\u06CC",
+    notBlank: "\u062E\u0627\u0644\u06CC \u0646\u0628\u0627\u0634\u062F",
+    equals: "\u0628\u0631\u0627\u0628\u0631",
+    notEqual: "\u0646\u0627\u0628\u0631\u0627\u0628\u0631",
+    contains: "\u0634\u0627\u0645\u0644",
+    notContains: "\u0634\u0627\u0645\u0644 \u0646\u0628\u0627\u0634\u062F",
+    startsWith: "\u0634\u0631\u0648\u0639 \u0628\u0627",
+    endsWith: "\u067E\u0627\u06CC\u0627\u0646 \u0628\u0627",
+    lessThan: "\u06A9\u0645\u062A\u0631 \u0627\u0632",
+    greaterThan: "\u0628\u06CC\u0634\u062A\u0631 \u0627\u0632",
+    lessThanOrEqual: "\u06A9\u0645\u062A\u0631 \u06CC\u0627 \u0645\u0633\u0627\u0648\u06CC",
+    greaterThanOrEqual: "\u0628\u06CC\u0634\u062A\u0631 \u06CC\u0627 \u0645\u0633\u0627\u0648\u06CC",
+    inRange: "\u0628\u06CC\u0646",
+    inRangeStart: "\u0627\u0632",
+    inRangeEnd: "\u062A\u0627",
+    andCondition: "\u0648",
+    orCondition: "\u06CC\u0627",
+    applyFilter: "\u0627\u0639\u0645\u0627\u0644",
+    resetFilter: "\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06CC",
+    clearFilter: "\u067E\u0627\u06A9 \u06A9\u0631\u062F\u0646",
+    cancelFilter: "\u0627\u0646\u0635\u0631\u0627\u0641",
+    paginationPageSize: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647",
+    pageSizeSelectorLabel: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647:",
+    ariaPageSizeSelectorLabel: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647"
+  };
+
   // src/client/didar-grid.tsx
   var import_jsx_runtime = __toESM(require_jsx_runtime());
   var GROUP_ORDER = ["\u0645\u0634\u062E\u0635\u0627\u062A", "\u0627\u0631\u062A\u0628\u0627\u0637", "\u0648\u0636\u0639\u06CC\u062A", "\u062F\u0633\u062A\u0631\u0633\u06CC", "\u067E\u06CC\u0648\u0646\u062F\u0647\u0627", "\u062A\u0648\u0636\u06CC\u062D\u0627\u062A", "\u0634\u0646\u0627\u0633\u0647\u200C\u0647\u0627", "\u0633\u0627\u06CC\u0631"];
@@ -85203,42 +85257,8 @@ ${inheritanceCss}}
     "passwordHash",
     "lastPanelLogin"
   ]);
-  var theme = themeQuartz.withParams({
-    accentColor: "#123274",
-    backgroundColor: "#ffffff",
-    foregroundColor: "#10233f",
-    headerBackgroundColor: "#e8eef8",
-    headerTextColor: "#123274",
-    borderColor: "#d3dce8",
-    fontFamily: "IRANSans, Tahoma, sans-serif",
-    headerFontWeight: 700,
-    spacing: 8,
-    borderRadius: 12
-  });
-  var localeText = {
-    page: "\u0635\u0641\u062D\u0647",
-    more: "\u0628\u06CC\u0634\u062A\u0631",
-    to: "\u062A\u0627",
-    of: "\u0627\u0632",
-    next: "\u0628\u0639\u062F\u06CC",
-    last: "\u0622\u062E\u0631",
-    first: "\u0627\u0648\u0644",
-    previous: "\u0642\u0628\u0644\u06CC",
-    loadingOoo: "\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...",
-    noRowsToShow: "\u0631\u062F\u06CC\u0641\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A",
-    filterOoo: "\u0641\u06CC\u0644\u062A\u0631...",
-    empty: "\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F",
-    searchOoo: "\u062C\u0633\u062A\u062C\u0648...",
-    blanks: "\u062E\u0627\u0644\u06CC",
-    equals: "\u0628\u0631\u0627\u0628\u0631",
-    notEqual: "\u0646\u0627\u0628\u0631\u0627\u0628\u0631",
-    contains: "\u0634\u0627\u0645\u0644",
-    notContains: "\u0634\u0627\u0645\u0644 \u0646\u0628\u0627\u0634\u062F",
-    startsWith: "\u0634\u0631\u0648\u0639 \u0628\u0627",
-    endsWith: "\u067E\u0627\u06CC\u0627\u0646 \u0628\u0627",
-    paginationPageSize: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647",
-    ariaPageSizeSelectorLabel: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631 \u0635\u0641\u062D\u0647"
-  };
+  var theme = gridTheme;
+  var localeText = gridLocaleText;
   function formatCell(key, value) {
     if (value == null || value === "") {
       return "\u2014";
