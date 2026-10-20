@@ -297,6 +297,30 @@ export async function FindCatalogItems(codes: string[]): Promise<Map<string, Cat
   return found;
 }
 
+export type CatalogPlacement = {
+  category: string;
+  subcategory: string;
+};
+
+/** Maps every sheet product code to the category and subcategory it is listed under; the first sheet wins. */
+export async function CatalogPlacementIndex(): Promise<Map<string, CatalogPlacement>> {
+  const index = new Map<string, CatalogPlacement>();
+  const categories = await LoadProductCatalog();
+  for (const category of categories) {
+    for (const subcategory of category.children) {
+      for (const group of subcategory.groups) {
+        for (const row of group.rows) {
+          const code = String(row[group.codeField] ?? "").trim();
+          if (code && !index.has(code)) {
+            index.set(code, { category: category.title, subcategory: subcategory.title });
+          }
+        }
+      }
+    }
+  }
+  return index;
+}
+
 /** Maps sheet product codes to synced Didar products so they can be added to the purchase cart. */
 export async function MatchDidarProducts(codes: string[]): Promise<Record<string, CatalogProduct>> {
   const wanted = [...new Set(codes.map((code) => code.trim()).filter(Boolean))];

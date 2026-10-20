@@ -1,0 +1,111 @@
+<%- include("partials/panel-start") %>
+<% const docs = !insights ? [] : tab === "proformas" ? insights.proformas : insights.invoices; %>
+
+<section class="space-y-4">
+  <div class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">تقاضا، پیش‌فاکتور و فاکتور</h1>
+    <p class="mt-0 mb-0 text-sm text-white/75">مسیر هر خرید از ثبت تقاضا تا صدور پیش‌فاکتور و فاکتور رسمی در دیدار.</p>
+  </div>
+
+  <%- include("partials/section-tabs", {
+    label: "بخش‌های درخواست",
+    base: "/requests",
+    active: tab,
+    tabs: [
+      { id: "demands", title: "تقاضا" },
+      { id: "proformas", title: "پیش‌فاکتور", count: insights ? insights.proformas.length : undefined },
+      { id: "invoices", title: "فاکتور", count: insights ? insights.invoices.length : undefined },
+    ],
+  }) %>
+
+  <% if (tab === "demands") { %>
+  <article class="club-card p-6" data-purchase-history data-history-page="1" data-history-page-count="1" data-history-total="0">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">تقاضاهای خرید</h2>
+        <p class="m-0 text-sm text-muted">۵ تقاضا در هر صفحه — وضعیت هر تقاضا مستقیماً از دیدار خوانده می‌شود.</p>
+      </div>
+      <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">تقاضای جدید</a>
+    </div>
+    <p class="mt-0 mb-4 hidden text-xs text-muted" data-purchase-history-status></p>
+    <div class="space-y-3" data-purchase-history-list></div>
+    <div class="hidden rounded-[24px] bg-brand-soft px-5 py-10 text-center" data-purchase-history-empty>
+      <p class="m-0 font-semibold text-brand">هنوز تقاضایی ثبت نشده</p>
+      <p class="mt-2 mb-4 text-sm text-muted">از صفحه محصولات به سبد اضافه کنید و سفارش را از سبد ثبت کنید.</p>
+      <a class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
+    </div>
+    <div class="mt-4 hidden flex flex-wrap items-center justify-between gap-3" data-purchase-history-pager>
+      <p class="m-0 text-xs text-muted" data-purchase-history-page-label></p>
+      <div class="flex items-center gap-2">
+        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-prev disabled>قبلی</button>
+        <button class="inline-flex h-9 items-center rounded-full border border-brand/20 bg-paper px-3 text-xs font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50" type="button" data-purchase-history-next disabled>بعدی</button>
+      </div>
+    </div>
+  </article>
+  <% } else { %>
+  <article class="club-card p-6">
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand"><%= tab === "proformas" ? "پیش‌فاکتورها" : "فاکتورهای رسمی" %></h2>
+    <p class="mt-0 mb-5 text-sm text-muted">
+      <%= tab === "proformas" ? "پیش‌فاکتورهایی که کارشناس فروش برای تقاضاهای شما صادر کرده است." : "فاکتورهای نهایی صادرشده برای خریدهای شما." %>
+    </p>
+
+    <% if (!docs.length) { %>
+    <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
+      <p class="m-0 font-semibold text-brand"><%= tab === "proformas" ? "پیش‌فاکتوری صادر نشده" : "فاکتوری صادر نشده" %></p>
+      <p class="mt-2 mb-0 text-sm text-muted">پس از بررسی تقاضا توسط کارشناس، اسناد همین‌جا نمایش داده می‌شوند.</p>
+    </div>
+    <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] border-separate border-spacing-y-2 text-sm">
+        <thead>
+          <tr class="text-right text-xs text-muted">
+            <th class="px-3 font-semibold">شماره</th>
+            <th class="px-3 font-semibold">تقاضا</th>
+            <th class="px-3 font-semibold">تاریخ صدور</th>
+            <% if (tab === "proformas") { %>
+            <th class="px-3 font-semibold">اعتبار</th>
+            <% } %>
+            <th class="px-3 font-semibold">مبلغ</th>
+            <th class="px-3 font-semibold">وضعیت</th>
+            <th class="px-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% docs.forEach((doc) => { %>
+          <tr class="bg-paper">
+            <td class="rounded-r-2xl px-3 py-3 font-bold" dir="ltr"><%= doc.code || "—" %></td>
+            <td class="px-3 py-3">
+              <% if (doc.dealHref) { %>
+              <a class="font-semibold text-brand no-underline hover:underline" href="<%= doc.dealHref %>"><%= doc.dealTitle || doc.title %></a>
+              <% } else { %>
+              <%= doc.dealTitle || doc.title %>
+              <% } %>
+            </td>
+            <td class="px-3 py-3"><%= doc.date || "—" %></td>
+            <% if (tab === "proformas") { %>
+            <td class="px-3 py-3"><%= doc.expireDate || "—" %></td>
+            <% } %>
+            <td class="px-3 py-3 font-bold text-brand">
+              <%= doc.amountLabel %>
+              <% if (doc.foreign) { %><span class="mr-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">ارزی</span><% } %>
+            </td>
+            <td class="px-3 py-3">
+              <span class="<%= doc.canceled ? 'bg-line text-muted' : doc.paid ? 'bg-emerald-50 text-emerald-700' : InvoiceKindClass(doc.kind) %> inline-flex h-7 items-center rounded-full px-3 text-xs font-bold"><%= doc.status %></span>
+            </td>
+            <td class="rounded-l-2xl px-3 py-3 text-left">
+              <% if (doc.link) { %>
+              <a class="inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-semibold text-white no-underline hover:bg-brand-dark" href="<%= doc.link %>" target="_blank" rel="noopener">مشاهده</a>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </article>
+  <% } %>
+</section>
+
+<%- include("partials/panel-end") %>

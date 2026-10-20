@@ -1,0 +1,107 @@
+<%- include("partials/panel-start") %>
+<% const totals = insights.totals; %>
+<% const recentRequests = insights.requests.slice(0, 5); %>
+<% const recentDocs = [...insights.proformas, ...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 4); %>
+<% const cards = [
+  { label: "تقاضاهای باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
+  { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "صادرشده", icon: "bag", href: "/requests?tab=proformas", tone: "white" },
+  { label: "فاکتورهای تسویه‌نشده", value: FaNumber(totals.unpaidInvoices), hint: "از " + FaNumber(totals.invoiceCount) + " فاکتور", icon: "chart", href: "/finance?tab=status", tone: "white" },
+  { label: "مانده قابل پرداخت", value: TomanLabel(totals.remaining), hint: "ریالی", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
+]; %>
+
+<div class="space-y-5">
+  <article class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">پیشخوان</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">سلام <%= currentUser.fullName %></h1>
+    <p class="mt-0 mb-0 max-w-[56ch] text-sm leading-7 text-white/75">خلاصه تقاضاها، اسناد و وضعیت پرداخت شما در یک نگاه.</p>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a class="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="/products">ثبت تقاضای جدید</a>
+      <a class="inline-flex h-11 items-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white no-underline hover:bg-white/25" href="/reports">گزارش‌ها</a>
+    </div>
+  </article>
+
+  <% if (profileMissing) { %>
+  <a class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-amber-50 px-5 py-4 text-amber-900 no-underline hover:bg-amber-100" href="/account#delivery">
+    <span class="text-sm font-semibold">آدرس فاکتور، آدرس تحویل یا شخص تحویل‌گیرنده را در پروفایل کامل کنید تا سفارش‌ها سریع‌تر ارسال شوند.</span>
+    <span class="text-sm font-bold">تکمیل پروفایل</span>
+  </a>
+  <% } %>
+
+  <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <% cards.forEach((card) => { %>
+    <a class="<%= card.tone === 'brand' ? 'bg-brand text-white shadow-md' : 'bg-white text-ink shadow-sm hover:shadow-md' %> block rounded-[28px] p-4 no-underline" href="<%= card.href %>">
+      <div class="flex items-start justify-between gap-3">
+        <span class="<%= card.tone === 'brand' ? 'bg-white/15 text-white' : 'bg-brand-soft text-brand' %> grid size-10 place-items-center rounded-2xl">
+          <%- include("partials/icon", { name: card.icon, className: "size-5" }) %>
+        </span>
+        <small class="<%= card.tone === 'brand' ? 'text-white/70' : 'text-muted' %> text-xs"><%= card.hint %></small>
+      </div>
+      <p class="mt-6 mb-0 text-xs font-medium <%= card.tone === 'brand' ? 'text-white/70' : 'text-muted' %>"><%= card.label %></p>
+      <p class="mt-1 mb-0 text-xl font-bold tracking-tight"><%= card.value %></p>
+    </a>
+    <% }) %>
+  </div>
+
+  <div class="grid gap-5 xl:grid-cols-12">
+    <article class="club-card p-6 xl:col-span-7">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 class="m-0 text-lg font-bold text-brand">آخرین تقاضاها</h2>
+        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">همه تقاضاها</a>
+      </div>
+      <% if (!recentRequests.length) { %>
+      <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
+        <p class="m-0 font-semibold text-brand">هنوز تقاضایی ثبت نشده</p>
+        <p class="mt-2 mb-0 text-sm text-muted">محصولات را به سبد اضافه کنید و تقاضای خرید را ثبت کنید.</p>
+      </div>
+      <% } else { %>
+      <ul class="m-0 list-none space-y-2 p-0">
+        <% recentRequests.forEach((item) => { %>
+        <li>
+          <a class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-ink no-underline hover:bg-brand-soft" href="<%= item.detailPath %>">
+            <span>
+              <span class="block font-semibold"><%= item.title %></span>
+              <span class="block text-xs text-muted">
+                <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "" %>
+                <% if (item.items.length) { %> · <%= FaNumber(item.items.length) %> قلم<% } %>
+              </span>
+            </span>
+            <span class="<%= item.statusClass %> inline-flex h-7 items-center rounded-full px-3 text-xs font-bold"><%= item.statusLabel %></span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </article>
+
+    <article class="club-card p-6 xl:col-span-5">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 class="m-0 text-lg font-bold text-brand">آخرین اسناد</h2>
+        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests?tab=invoices">همه اسناد</a>
+      </div>
+      <% if (!recentDocs.length) { %>
+      <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
+        <p class="m-0 font-semibold text-brand">سندی صادر نشده</p>
+        <p class="mt-2 mb-0 text-sm text-muted">پیش‌فاکتورها و فاکتورها پس از بررسی کارشناس اینجا می‌آیند.</p>
+      </div>
+      <% } else { %>
+      <ul class="m-0 list-none space-y-2 p-0">
+        <% recentDocs.forEach((doc) => { %>
+        <li class="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3">
+          <span class="min-w-0">
+            <span class="<%= doc.kind === 'proforma' ? 'bg-amber-50 text-amber-800' : 'bg-brand-soft text-brand' %> inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"><%= doc.kindLabel %></span>
+            <span class="mt-1 block truncate text-sm font-semibold"><%= doc.dealTitle || doc.title %></span>
+            <span class="block text-xs text-muted"><%= doc.date || "—" %></span>
+          </span>
+          <span class="shrink-0 text-left">
+            <span class="block text-sm font-bold text-brand"><%= doc.amountLabel %></span>
+            <span class="block text-xs <%= doc.paid ? 'text-emerald-700' : 'text-muted' %>"><%= doc.status %></span>
+          </span>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </article>
+  </div>
+</div>
+
+<%- include("partials/panel-end") %>

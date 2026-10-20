@@ -89,6 +89,27 @@ function classifyKind(row: Record<string, unknown>): DidarDocumentKind {
   return textOf(row, "InvoiceFormattedNumber", "InvoiceNumber") ? "invoice" : "proforma";
 }
 
+const LOCAL_CURRENCY = /^(irr|irt|rial|toman)$|ریال|تومان/i;
+
+function currencyOf(row: Record<string, unknown>): string {
+  const nested = isRecord(row.Currency) ? textOf(row.Currency, "Code", "Symbol", "Title", "Name") : "";
+  const code = textOf(row, "CurrencyCode", "CurrencySymbol", "CurrencyTitle", "CurrencyName") || nested;
+  return code ? code.toUpperCase() : "IRR";
+}
+
+export function IsLocalCurrency(code: string): boolean {
+  return !code || LOCAL_CURRENCY.test(code.trim());
+}
+
+function isoDate(value: unknown): string {
+  const text = String(value || "").trim();
+  if (!text || /^(1930|1000)-01-01/.test(text)) {
+    return "";
+  }
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
 function formatDate(value: unknown): string {
   const text = String(value || "").trim();
   if (!text || /^(1930|1000)-01-01/.test(text)) {
@@ -180,6 +201,9 @@ export function PresentDidarInvoice(
     extras?.dealTitle ||
     (code ? `${KIND_LABEL[kind]} ${code}` : KIND_LABEL[kind]);
   const status = canceled ? "لغو شده" : paid ? "پرداخت شده" : statusText && !/pending|0/i.test(statusText) ? statusText : "صادرشده";
+  const currency = currencyOf(row);
+  const foreign = !IsLocalCurrency(currency);
+  const issuedRaw = row.IssueDate ?? row.InvoiceDate ?? row.QuoteDate ?? row.RegisterTime ?? row.RegisterDate ?? row.CreationTime ?? row.Date;
 
   return {
     id: textOf(row, "Id", "id", "ID") || textOf(row, "InvoiceId", "QuoteId"),
@@ -188,10 +212,14 @@ export function PresentDidarInvoice(
     title,
     code,
     amount,
-    amountLabel: amount ? `${faAmount(amount)} تومان` : "—",
+    amountLabel: amount ? `${faAmount(amount)} ${foreign ? currency : "تومان"}` : "—",
+    currency,
+    foreign,
     status,
     paid,
-    date: formatDate(row.IssueDate ?? row.InvoiceDate ?? row.QuoteDate ?? row.RegisterTime ?? row.RegisterDate ?? row.CreationTime ?? row.Date),
+    canceled,
+    date: formatDate(issuedRaw),
+    issuedAt: isoDate(issuedRaw),
     expireDate: expireFrom(row),
     buyerName:
       textOf(buyer, "BuyerName", "BuyerTitle") ||

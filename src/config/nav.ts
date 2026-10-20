@@ -28,6 +28,15 @@ const NAV_ITEMS: NavItem[] = [
     roles: [ROLES.MEMBER, ROLES.DEVELOPER],
   },
   {
+    id: "dashboard",
+    path: "/",
+    title: "پیشخوان",
+    group: "overview",
+    icon: "home",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
     id: "catalog",
     path: "/products",
     title: "محصولات",
@@ -37,11 +46,29 @@ const NAV_ITEMS: NavItem[] = [
     roles: [CUSTOMER_ROLE],
   },
   {
-    id: "purchase-requests",
-    path: "/purchase-requests",
-    title: "سوابق خرید",
+    id: "requests",
+    path: "/requests",
+    title: "درخواست‌ها",
     group: "overview",
     icon: "receipt",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
+    id: "finance",
+    path: "/finance",
+    title: "مالی",
+    group: "overview",
+    icon: "wallet",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
+    id: "reports",
+    path: "/reports",
+    title: "گزارش‌ها",
+    group: "overview",
+    icon: "chart",
     rail: true,
     roles: [CUSTOMER_ROLE],
   },
@@ -195,9 +222,6 @@ export function Initials(fullName?: string | null): string {
 }
 
 export function HomePathFor(user?: Pick<SessionUser, "role"> | null): string {
-  if (user?.role === CUSTOMER_ROLE) {
-    return "/products";
-  }
   if (user?.role === EXPERT_ROLE) {
     return config.expertPanelEnabled ? "/expert" : "/login";
   }

@@ -11,7 +11,9 @@ import {
   ExpertHasPanelAccess,
   SerializeExpert,
 } from "../../utils/expert-access";
-import { SerializeCustomer } from "../../utils/customer-access";
+import { ResolvedCustomerAccount, SerializeCustomer } from "../../utils/customer-access";
+import { LoadCustomerInsights, TomanLabel } from "../../utils/customer-insights";
+import { FaNumber } from "../../utils/purchase-request";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../../types/user";
 import { FetchNewsPage } from "../../utils/news";
 import { IsDebugSectionEnabledSync } from "../../utils/debug";
@@ -35,7 +37,15 @@ async function RenderPanel(req: Request, res: Response): Promise<void> {
     }
 
     req.session.user = SerializeCustomer(customer);
-    res.redirect("/products");
+    const account = ResolvedCustomerAccount(customer);
+    res.render("customer-dashboard", {
+      title: "پیشخوان",
+      page: "dashboard",
+      insights: await LoadCustomerInsights(sessionUser.id, String((customer as Record<string, unknown>).Id || "")),
+      profileMissing: !account.deliveryAddress || !account.invoiceAddress || !account.receiverName,
+      TomanLabel,
+      FaNumber,
+    });
     return;
   }
 

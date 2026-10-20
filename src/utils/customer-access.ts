@@ -79,6 +79,10 @@ export type CustomerAccountForm = {
   workPhone: string;
   city: string;
   address: string;
+  invoiceAddress: string;
+  deliveryAddress: string;
+  receiverName: string;
+  receiverMobile: string;
   username: string;
   displayName: string;
 };
@@ -103,6 +107,10 @@ export function ResolvedCustomerAccount(doc: unknown): CustomerAccountForm {
     workPhone: stringField(profile, "workPhone") || stringField(record, "WorkPhone"),
     city: stringField(profile, "city") || stringField(record, "CityTitle"),
     address: stringField(profile, "address") || stringField(record, "Address"),
+    invoiceAddress: stringField(profile, "invoiceAddress"),
+    deliveryAddress: stringField(profile, "deliveryAddress"),
+    receiverName: stringField(profile, "receiverName"),
+    receiverMobile: stringField(profile, "receiverMobile"),
     username: stringField(record, "username") || customerLoginEmail(record),
     displayName,
   };
@@ -151,6 +159,10 @@ export async function UpdateCustomerAccount(id: string, profile: Omit<CustomerAc
     workPhone: profile.workPhone,
     city: profile.city,
     address: profile.address,
+    invoiceAddress: profile.invoiceAddress,
+    deliveryAddress: profile.deliveryAddress,
+    receiverName: profile.receiverName,
+    receiverMobile: profile.receiverMobile,
     displayName,
   };
 

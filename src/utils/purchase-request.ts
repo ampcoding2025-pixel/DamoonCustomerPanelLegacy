@@ -23,7 +23,7 @@ import { HttpError } from "./http-error";
 import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ToDidarView, DidarUserPicPath } from "./didar-view";
 import { HydrateDidarRecord } from "./didar-resolve";
 import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
-import { ResolvedCustomerAccount } from "./customer-access";
+import { ResolvedCustomerAccount, type CustomerAccountForm } from "./customer-access";
 import { NotifyExpertPurchaseRequest } from "./bale";
 import { AddDidarDealNoteWithFiles, SaveDidarDealNote } from "./didar-activity";
 import { DidarSearchFilter } from "./didar-grid-query";
@@ -277,7 +277,8 @@ function escapeHtml(text: string): string {
 /** Didar renders deal descriptions as HTML, so line breaks must be `<br>` rather than `\n`. */
 function dealDescriptionHtml(
   items: Array<{ title: string; code: string; quantity: number; unit: string }>,
-  orderedAt: Date
+  orderedAt: Date,
+  delivery: Pick<CustomerAccountForm, "invoiceAddress" | "deliveryAddress" | "receiverName" | "receiverMobile">
 ): string {
   const date = orderedAt.toLocaleDateString("fa-IR", {
     timeZone: "Asia/Tehran",
@@ -298,7 +299,14 @@ function dealDescriptionHtml(
         return `${index + 1}. ${escapeHtml(item.title)}${code} - تعداد: ${FaNumber(item.quantity)}${unit}`;
       })
     : ["از فهرست محصولات چیزی انتخاب نشده است."];
-  return `<p>${["لیست محصولات:", "", ...list, "", `در تاریخ ${date} ساعت ${time} ثبت شد`].join("<br>")}</p>`;
+  const receiver = [delivery.receiverName, delivery.receiverMobile].filter(Boolean).join(" - ");
+  const shipping = [
+    delivery.invoiceAddress ? `آدرس فاکتور: ${escapeHtml(delivery.invoiceAddress)}` : "",
+    delivery.deliveryAddress ? `آدرس تحویل: ${escapeHtml(delivery.deliveryAddress)}` : "",
+    receiver ? `تحویل‌گیرنده: ${escapeHtml(receiver)}` : "",
+  ].filter(Boolean);
+  const lines = ["لیست محصولات:", "", ...list, "", ...(shipping.length ? [...shipping, ""] : []), `در تاریخ ${date} ساعت ${time} ثبت شد`];
+  return `<p>${lines.join("<br>")}</p>`;
 }
 
 export async function CreatePurchaseRequest(
@@ -396,7 +404,7 @@ export async function CreatePurchaseRequest(
   }
 
   const nonImageAttachments = attachments.filter((file) => !String(file.mime || "").toLowerCase().startsWith("image/"));
-  const description = dealDescriptionHtml(items, new Date());
+  const description = dealDescriptionHtml(items, new Date(), account);
 
   const deal: Record<string, unknown> = {
     OwnerId: ownerId,

@@ -27,6 +27,17 @@ function ClipText(value: string, max: number): string {
   return value.trim().slice(0, max);
 }
 
+function LocalMobile(value: unknown): string {
+  const mobile = NormalizeMobile(value).replace(/\D/g, "");
+  if (mobile.startsWith("98") && mobile.length >= 12) {
+    return `0${mobile.slice(-10)}`;
+  }
+  if (mobile.length === 10 && mobile.startsWith("9")) {
+    return `0${mobile}`;
+  }
+  return mobile;
+}
+
 async function RenderAccount(req: Request, res: Response, extra: Record<string, unknown> = {}): Promise<void> {
   const sessionUser = req.session.user;
   if (!sessionUser) {
@@ -127,7 +138,7 @@ export function CreateAccountRoutes(): Router {
   const router = Router();
 
   router.get("/invoices", RequireCustomer, (_req, res) => {
-    res.redirect("/purchase-requests");
+    res.redirect("/requests?tab=invoices");
   });
 
   router.get(
@@ -162,16 +173,29 @@ export function CreateAccountRoutes(): Router {
         const firstName = ClipText(BodyString(req, "firstName"), 40);
         const lastName = ClipText(BodyString(req, "lastName"), 40);
         const email = ClipText(BodyString(req, "email").toLowerCase(), 120);
-        let mobile = NormalizeMobile(BodyValue(req, "mobile")).replace(/\D/g, "");
-        if (mobile.startsWith("98") && mobile.length >= 12) {
-          mobile = `0${mobile.slice(-10)}`;
-        } else if (mobile.length === 10 && mobile.startsWith("9")) {
-          mobile = `0${mobile}`;
-        }
+        const mobile = LocalMobile(BodyValue(req, "mobile"));
         const workPhone = ClipText(ToEnglishDigits(BodyString(req, "workPhone")).replace(/[^\d+]/g, ""), 20);
         const city = ClipText(BodyString(req, "city"), 60);
         const address = ClipText(BodyString(req, "address"), 200);
-        const accountForm = { firstName, lastName, email, mobile, workPhone, city, address, username: sessionUser.username, displayName: `${firstName} ${lastName}`.trim() };
+        const invoiceAddress = ClipText(BodyString(req, "invoiceAddress"), 300);
+        const deliveryAddress = ClipText(BodyString(req, "deliveryAddress"), 300);
+        const receiverName = ClipText(BodyString(req, "receiverName"), 80);
+        const receiverMobile = LocalMobile(BodyValue(req, "receiverMobile"));
+        const accountForm = {
+          firstName,
+          lastName,
+          email,
+          mobile,
+          workPhone,
+          city,
+          address,
+          invoiceAddress,
+          deliveryAddress,
+          receiverName,
+          receiverMobile,
+          username: sessionUser.username,
+          displayName: `${firstName} ${lastName}`.trim(),
+        };
 
         if (!firstName || !lastName) {
           fail("نام و نام خانوادگی را وارد کنید.", accountForm);
@@ -185,6 +209,11 @@ export function CreateAccountRoutes(): Router {
 
         if (mobile && !/^09\d{9}$/.test(mobile)) {
           fail("شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.", accountForm);
+          return;
+        }
+
+        if (receiverMobile && !/^09\d{9}$/.test(receiverMobile)) {
+          fail("موبایل تحویل‌گیرنده باید با ۰۹ شروع شود و ۱۱ رقم باشد.", accountForm);
           return;
         }
 
@@ -207,7 +236,19 @@ export function CreateAccountRoutes(): Router {
           return;
         }
 
-        const saved = await UpdateCustomerAccount(sessionUser.id, { firstName, lastName, email, mobile, workPhone, city, address });
+        const saved = await UpdateCustomerAccount(sessionUser.id, {
+          firstName,
+          lastName,
+          email,
+          mobile,
+          workPhone,
+          city,
+          address,
+          invoiceAddress,
+          deliveryAddress,
+          receiverName,
+          receiverMobile,
+        });
         if (!saved) {
           fail("ذخیره مشخصات انجام نشد.", accountForm);
           return;

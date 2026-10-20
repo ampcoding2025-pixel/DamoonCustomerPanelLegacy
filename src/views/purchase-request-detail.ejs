@@ -18,7 +18,7 @@
         <% if (item.createdAt) { %><% if ((didar && didar.code) || live.code) { %> · <% } %><%= new Date(item.createdAt).toLocaleString("fa-IR") %><% } %>
       </p>
     </div>
-    <a class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline shadow-sm hover:bg-brand-soft" href="/purchase-requests">بازگشت به سوابق</a>
+    <a class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline shadow-sm hover:bg-brand-soft" href="/requests">بازگشت به درخواست‌ها</a>
   </div>
 
   <% if (live.error) { %>

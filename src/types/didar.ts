@@ -196,9 +196,16 @@ export type DidarInvoiceView = {
   code: string;
   amount: number;
   amountLabel: string;
+  /** Upper-cased currency code; local documents report `IRR`. */
+  currency: string;
+  /** True when the document is priced in a foreign currency. */
+  foreign: boolean;
   status: string;
   paid: boolean;
+  canceled: boolean;
   date: string;
+  /** ISO issue time for sorting and monthly grouping; empty when Didar sent none. */
+  issuedAt: string;
   expireDate: string;
   buyerName: string;
   note: string;

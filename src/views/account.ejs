@@ -87,6 +87,27 @@
         <label class="mb-2 block text-[13px] text-muted" for="address">آدرس</label>
         <input class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="address" type="text" name="address" maxlength="200" value="<%= form.address || "" %>" />
       </div>
+
+      <div class="sm:col-span-2 mt-2 border-t border-brand/10 pt-5" id="delivery">
+        <h3 class="mt-0 mb-1 text-base font-bold text-brand">فاکتور و تحویل</h3>
+        <p class="mt-0 mb-0 text-sm leading-6 text-muted">این اطلاعات در باشگاه نگه‌داری می‌شود و هنگام ثبت هر سفارش برای کارشناس فروش در دیدار ارسال می‌شود.</p>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-2 block text-[13px] text-muted" for="invoiceAddress">آدرس فاکتور</label>
+        <textarea class="min-h-20 w-full rounded-xl border border-brand/15 bg-paper px-3.5 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="invoiceAddress" name="invoiceAddress" maxlength="300" placeholder="آدرسی که روی فاکتور رسمی درج می‌شود"><%= form.invoiceAddress || "" %></textarea>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-2 block text-[13px] text-muted" for="deliveryAddress">آدرس تحویل</label>
+        <textarea class="min-h-20 w-full rounded-xl border border-brand/15 bg-paper px-3.5 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="deliveryAddress" name="deliveryAddress" maxlength="300" placeholder="محل تحویل کالا (انبار، کارگاه یا دفتر)"><%= form.deliveryAddress || "" %></textarea>
+      </div>
+      <div>
+        <label class="mb-2 block text-[13px] text-muted" for="receiverName">شخص تحویل‌گیرنده</label>
+        <input class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="receiverName" type="text" name="receiverName" maxlength="80" value="<%= form.receiverName || "" %>" placeholder="نام و نام خانوادگی" />
+      </div>
+      <div>
+        <label class="mb-2 block text-[13px] text-muted" for="receiverMobile">موبایل تحویل‌گیرنده</label>
+        <input class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="receiverMobile" type="tel" name="receiverMobile" maxlength="14" value="<%= form.receiverMobile || "" %>" dir="ltr" placeholder="0912xxxxxxx" />
+      </div>
       <% } %>
 
       <div class="sm:col-span-2">

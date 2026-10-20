@@ -34,33 +34,9 @@ import { AcceptPurchaseFiles, FinishPurchase } from "../helpers/respond";
 export function CreatePurchaseRoutes(): Router {
   const router = Router();
 
-  router.get(
-    "/purchase-requests",
-    RequireCustomer,
-    asyncHandler(async (req, res) => {
-      const sessionUser = req.session.user;
-      if (!sessionUser) {
-        res.redirect("/login");
-        return;
-      }
-
-      const customer = await LoadPanelCustomer(sessionUser.id);
-      if (!customer) {
-        req.session.destroy(() => {
-          res.redirect("/login");
-        });
-        return;
-      }
-
-      req.session.user = SerializeCustomer(customer);
-
-      res.render("purchase-requests", {
-        title: "سوابق خرید",
-        page: "purchase-requests",
-        customerId: sessionUser.id,
-      });
-    })
-  );
+  router.get("/purchase-requests", RequireCustomer, (_req, res) => {
+    res.redirect("/requests");
+  });
 
   router.get(
     "/checkout",
@@ -295,7 +271,7 @@ export function CreatePurchaseRoutes(): Router {
 
       res.render("purchase-request-detail", {
         title: String(request.title || "جزئیات معامله"),
-        page: "purchase-requests",
+        page: "requests",
         request,
         DealStatusLabel,
         DealStatusClass,
@@ -331,7 +307,7 @@ export function CreatePurchaseRoutes(): Router {
 
       res.render("purchase-request-detail", {
         title: request.title || "جزئیات درخواست",
-        page: "purchase-requests",
+        page: "requests",
         request,
         DealStatusLabel,
         DealStatusClass,

@@ -48,7 +48,7 @@ export function FinishPurchase(
   }
 
   req.session.flash = { type: ok ? "ok" : "error", message };
-  res.redirect(ok ? "/purchase-requests" : "/checkout");
+  res.redirect(ok ? "/requests" : "/checkout");
 }
 
 /** Finishes a deal workspace action with JSON or redirect + flash. */
