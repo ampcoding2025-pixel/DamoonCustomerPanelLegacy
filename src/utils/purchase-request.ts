@@ -811,7 +811,7 @@ export function FormatPurchaseHistoryForApi(rows: PurchaseHistoryRow[]): Purchas
   }));
 }
 
-export const PURCHASE_HISTORY_PAGE_SIZE = 5;
+export const PURCHASE_HISTORY_PAGE_SIZE = 6;
 
 export type PurchaseHistoryPage = {
   requests: PurchaseHistoryItem[];
