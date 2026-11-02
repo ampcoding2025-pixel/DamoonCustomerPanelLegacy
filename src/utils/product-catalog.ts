@@ -77,16 +77,27 @@ function parseDetails(raw: string): Record<string, string> {
   return result;
 }
 
+/** Excel error values (#REF!, #N/A, …), whether stored as an error, a formula result or pasted as text. */
+const EXCEL_ERROR = /^#(REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NULL!|NUM!|SPILL!|CALC!)$/i;
+
 function cellValue(cell: ExcelJS.Cell): CatalogCell {
   const value = cell.value;
   if (typeof value === "number") {
     return value;
   }
+  const result = value && typeof value === "object" && "result" in value ? value.result : undefined;
+  if (value && typeof value === "object" && ("error" in value || (result && typeof result === "object" && "error" in result))) {
+    return "";
+  }
   if (value && typeof value === "object" && "result" in value && typeof value.result === "number") {
     return value.result;
   }
-  return String(cell.text ?? "").replace(/\s+/g, " ").trim();
+  const text = String(cell.text ?? "").replace(/\s+/g, " ").trim();
+  return EXCEL_ERROR.test(text) ? "" : text;
 }
+
+/** Every product sheet is laid out as: column 1 = code, column 2 = product name. */
+const NAME_COLUMN = 1;
 
 function isBlank(value: CatalogCell | undefined): boolean {
   return value === undefined || value === "";
@@ -100,7 +111,7 @@ function isCodeHeader(header: string): boolean {
   return /کد|code/i.test(header);
 }
 
-function parseWorksheet(sheet: ExcelJS.Worksheet): CatalogGroup | null {
+export function ParseCatalogSheet(sheet: ExcelJS.Worksheet): CatalogGroup | null {
   const grid: CatalogCell[][] = [];
   sheet.eachRow({ includeEmpty: false }, (row) => {
     const values: CatalogCell[] = [];
@@ -120,12 +131,13 @@ function parseWorksheet(sheet: ExcelJS.Worksheet): CatalogGroup | null {
   const columns: CatalogColumn[] = [];
   for (let index = 0; index < width; index += 1) {
     const hasData = dataRows.some((row) => !isBlank(row[index]));
-    if (!hasData) {
+    // The name column stays even when every name is broken, so blank names can be filled below.
+    if (!hasData && index !== NAME_COLUMN) {
       continue;
     }
     const header = String(headerRow[index] ?? "").trim() || `ستون ${(index + 1).toLocaleString("fa-IR")}`;
     const numeric =
-      !isCodeHeader(header) && dataRows.every((row) => isBlank(row[index]) || isNumberLike(row[index]));
+      index !== NAME_COLUMN && !isCodeHeader(header) && dataRows.every((row) => isBlank(row[index]) || isNumberLike(row[index]));
     columns.push({ field: `c${index}`, headerName: header, numeric });
   }
   if (!columns.length) {
@@ -145,9 +157,20 @@ function parseWorksheet(sheet: ExcelJS.Worksheet): CatalogGroup | null {
 
   const codeField = columns.find((column) => isCodeHeader(column.headerName))?.field || columns[0].field;
   const titleField =
+    columns.find((column) => column.field === `c${NAME_COLUMN}` && column.field !== codeField)?.field ||
     columns.find((column) => /^نام|name/i.test(column.headerName))?.field ||
     columns.find((column) => column.field !== codeField)?.field ||
     codeField;
+
+  // A row whose name is missing or an Excel error (e.g. #REF!) is shown as "<sheet> <code>" instead.
+  if (titleField !== codeField) {
+    for (const row of rows) {
+      const code = String(row[codeField] ?? "").trim();
+      if (isBlank(row[titleField]) && code) {
+        row[titleField] = `${sheet.name.trim()} ${code}`;
+      }
+    }
+  }
 
   return {
     id: shortId(sheet.name),
@@ -170,7 +193,7 @@ async function readWorkbook(file: string): Promise<CatalogGroup[]> {
   await workbook.xlsx.readFile(file);
   const groups = workbook.worksheets
     .filter((sheet) => sheet.state !== "hidden" && sheet.state !== "veryHidden")
-    .map(parseWorksheet)
+    .map(ParseCatalogSheet)
     .filter((group): group is CatalogGroup => Boolean(group));
   workbookCache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, groups });
   return groups;
