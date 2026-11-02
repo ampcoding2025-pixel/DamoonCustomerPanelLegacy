@@ -4,16 +4,23 @@ import path from "path";
 import multer from "multer";
 import { HttpError } from "./http-error";
 
-export const PURCHASE_FILE_LIMIT = 1;
+export const PURCHASE_FILE_LIMIT = 5;
 export const PURCHASE_FILE_MAX_BYTES = 5 * 1024 * 1024;
+export const PURCHASE_FILE_TYPES_LABEL = "JPG، JPEG، PNG یا PDF";
+/** For <input accept>; the server re-checks extension, declared type and file signature. */
+export const PURCHASE_FILE_ACCEPT = ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf";
 
-export const PURCHASE_FILE_MIME = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "application/pdf",
-]);
+/** Allowed extensions and the only MIME type each may carry. */
+const PURCHASE_FILE_EXT: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".pdf": "application/pdf",
+};
+
+export const PURCHASE_FILE_MIME = new Set(Object.values(PURCHASE_FILE_EXT));
+
+const FILE_TYPE_ERROR = `فقط فایل ${PURCHASE_FILE_TYPES_LABEL} مجاز است.`;
 
 export type PurchaseAttachment = {
   id: string;
@@ -26,64 +33,39 @@ export type PurchaseAttachment = {
 
 const STORAGE_ROOT = path.join(process.cwd(), "storage", "purchase-requests");
 
-function extensionFor(mime: string, originalName: string): string {
-  const fromName = path.extname(originalName).toLowerCase();
-  if (fromName === ".jpg" || fromName === ".jpeg" || fromName === ".png" || fromName === ".webp" || fromName === ".pdf") {
-    return fromName;
-  }
-  if (mime === "image/jpeg") {
-    return ".jpg";
-  }
-  if (mime === "image/png") {
-    return ".png";
-  }
-  if (mime === "image/webp") {
-    return ".webp";
-  }
-  if (mime === "application/pdf") {
-    return ".pdf";
-  }
-  return "";
-}
-
 function safeOriginalName(value: string): string {
   const base = path.basename(String(value || "").replace(/\\/g, "/")).trim() || "file";
   return base.slice(0, 120);
 }
 
-function mimeFromName(originalName: string): string {
-  const ext = path.extname(originalName).toLowerCase();
-  if (ext === ".jpg" || ext === ".jpeg") {
-    return "image/jpeg";
+/** MIME for an allowed file, or "" — the extension must be allowed and the declared type must agree with it. */
+export function ResolvePurchaseMime(file: { mimetype?: string; originalname?: string }): string {
+  const mime = PURCHASE_FILE_EXT[path.extname(String(file.originalname || "")).toLowerCase()] || "";
+  const declared = String(file.mimetype || "").toLowerCase().replace("image/jpg", "image/jpeg");
+  if (!mime || (declared && declared !== "application/octet-stream" && declared !== mime)) {
+    return "";
   }
-  if (ext === ".png") {
-    return "image/png";
-  }
-  if (ext === ".webp") {
-    return "image/webp";
-  }
-  if (ext === ".pdf") {
-    return "application/pdf";
-  }
-  return "";
+  return mime;
 }
 
-function resolvePurchaseMime(file: { mimetype?: string; originalname?: string }): string {
-  const mime = String(file.mimetype || "").toLowerCase();
-  if (PURCHASE_FILE_MIME.has(mime)) {
-    return mime;
-  }
-  return mimeFromName(String(file.originalname || ""));
+/** True when the bytes really are the claimed type (JPEG FF D8 FF, PNG 89 50 4E 47, PDF %PDF-). */
+export function MatchesFileSignature(buffer: Buffer, mime: string): boolean {
+  const head = buffer.subarray(0, 5);
+  if (mime === "image/jpeg") return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+  if (mime === "image/png") return head.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  if (mime === "application/pdf") return head.toString("latin1") === "%PDF-";
+  return false;
 }
 
-export function AssertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string }): void {
-  const mime = resolvePurchaseMime(file);
-  if (!PURCHASE_FILE_MIME.has(mime)) {
-    throw new HttpError("فقط یک تصویر (JPEG, JPG, PNG, WEBP) یا PDF مجاز است.", 400);
+export function AssertPurchaseFile(file: { mimetype?: string; size?: number; originalname?: string; buffer?: Buffer }): string {
+  const mime = ResolvePurchaseMime(file);
+  if (!mime || (file.buffer && !MatchesFileSignature(file.buffer, mime))) {
+    throw new HttpError(FILE_TYPE_ERROR, 400);
   }
   if (Number(file.size) > PURCHASE_FILE_MAX_BYTES) {
     throw new HttpError("حجم هر فایل حداکثر ۵ مگابایت است.", 400);
   }
+  return mime;
 }
 
 export function RequestStorageDir(requestId: string): string {
@@ -94,8 +76,8 @@ export const PurchaseFileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: PURCHASE_FILE_MAX_BYTES, files: PURCHASE_FILE_LIMIT },
   fileFilter: (_req, file, cb) => {
-    if (!PURCHASE_FILE_MIME.has(resolvePurchaseMime(file))) {
-      cb(new Error("فقط یک تصویر (JPEG, JPG, PNG, WEBP) یا PDF مجاز است."));
+    if (!ResolvePurchaseMime(file)) {
+      cb(new HttpError(FILE_TYPE_ERROR, 400));
       return;
     }
     cb(null, true);
@@ -108,22 +90,24 @@ export async function SavePurchaseFiles(requestId: string, files: Array<{ buffer
     throw new HttpError("شناسه درخواست برای ذخیره فایل پیدا نشد.", 500);
   }
   if (files.length > PURCHASE_FILE_LIMIT) {
-    throw new HttpError("فقط یک فایل می‌توانید پیوست کنید.", 400);
+    throw new HttpError(`حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`, 400);
   }
+  // Validate every file before writing any, so a bad file never leaves a half-saved request.
+  const mimes = files.map((file) => AssertPurchaseFile(file));
 
   const dir = RequestStorageDir(id);
   await fs.mkdir(dir, { recursive: true });
   const saved: PurchaseAttachment[] = [];
 
-  for (const file of files) {
-    AssertPurchaseFile(file);
+  for (const [index, file] of files.entries()) {
+    const mime = mimes[index];
     const attachmentId = crypto.randomBytes(12).toString("hex");
-    const storedName = `${attachmentId}${extensionFor(file.mimetype, file.originalname)}`;
+    const storedName = `${attachmentId}${mime === "application/pdf" ? ".pdf" : mime === "image/png" ? ".png" : ".jpg"}`;
     await fs.writeFile(path.join(dir, storedName), file.buffer);
     saved.push({
       id: attachmentId,
       originalName: safeOriginalName(file.originalname),
-      mime: file.mimetype,
+      mime,
       size: file.size,
       storedName,
       token: crypto.randomBytes(16).toString("hex"),

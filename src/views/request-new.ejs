@@ -1,0 +1,123 @@
+<%- include("partials/panel-start") %>
+
+<section class="space-y-4">
+  <div class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">ثبت درخواست</h1>
+    <p class="mt-0 mb-0 text-sm text-white/75">نیازتان را بنویسید و در صورت نیاز تصویر یا فایل PDF پیوست کنید؛ کارشناس فروش بررسی می‌کند و پیش‌فاکتور را در کارت همین درخواست می‌بینید.</p>
+  </div>
+
+  <form
+    class="club-card mx-auto max-w-3xl space-y-5 p-5 sm:p-6"
+    method="post"
+    action="/requests/new"
+    enctype="multipart/form-data"
+    data-request-form
+    data-file-limit="<%= fileLimit %>"
+  >
+    <div>
+      <label class="mb-2 block text-sm font-semibold text-brand" for="request-description">شرح درخواست</label>
+      <textarea
+        class="min-h-40 w-full rounded-2xl border border-brand/15 bg-paper px-4 py-3 text-sm leading-7 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+        id="request-description"
+        name="description"
+        maxlength="2000"
+        minlength="5"
+        required
+        placeholder="مثلاً: کمپرسور ۵ اسب اسکرال برای سردخانه زیر صفر، ۲ عدد، تحویل تهران"
+      ><%= draft %></textarea>
+    </div>
+
+    <div>
+      <label class="mb-2 block text-sm font-semibold text-brand" for="request-files">پیوست <span class="font-normal text-muted">(اختیاری)</span></label>
+      <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-brand/20 bg-brand-soft/50 px-4 py-6 text-center hover:border-brand/40" for="request-files">
+        <%- include("partials/icon", { name: "receipt", className: "size-6 text-brand" }) %>
+        <span class="text-sm font-semibold text-brand">انتخاب تصویر یا فایل</span>
+        <span class="text-xs text-muted">فقط <%= fileTypesLabel %> — حداکثر <%= Number(fileLimit).toLocaleString("fa-IR") %> فایل، هر فایل تا ۵ مگابایت</span>
+      </label>
+      <input class="sr-only" id="request-files" name="files" type="file" multiple accept="<%= fileAccept %>" data-request-files />
+      <ul class="mt-3 mb-0 list-none space-y-1.5 p-0 text-sm" data-request-file-list></ul>
+      <p class="mt-2 mb-0 hidden rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-700" role="alert" data-request-file-error></p>
+    </div>
+
+    <div class="max-w-sm">
+      <label class="mb-2 block text-sm font-semibold text-brand" for="request-captcha">کد تصویر</label>
+      <%- include("partials/captcha", { captchaImage }) %>
+      <input
+        class="h-12 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 text-sm tracking-[0.35em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+        id="request-captcha"
+        name="captcha"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength="8"
+        placeholder="کد تصویر را وارد کنید"
+        required
+      />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-brand/10 pt-5">
+      <button class="inline-flex h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line" type="submit" data-request-submit>ثبت درخواست</button>
+      <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">بازگشت به درخواست‌ها</a>
+    </div>
+  </form>
+</section>
+
+<script>
+  // Mirrors the server rules so a wrong file is caught before upload; the server still re-checks type and signature.
+  (function () {
+    var form = document.querySelector("[data-request-form]");
+    if (!form) return;
+    var input = form.querySelector("[data-request-files]");
+    var list = form.querySelector("[data-request-file-list]");
+    var error = form.querySelector("[data-request-file-error]");
+    var submit = form.querySelector("[data-request-submit]");
+    var limit = Number(form.getAttribute("data-file-limit")) || 5;
+    var allowed = /\.(jpe?g|png|pdf)$/i;
+    var maxBytes = 5 * 1024 * 1024;
+
+    function check() {
+      var files = Array.prototype.slice.call(input.files || []);
+      var problem = "";
+      list.replaceChildren();
+      files.forEach(function (file) {
+        var li = document.createElement("li");
+        li.className = "flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2";
+        var name = document.createElement("span");
+        name.className = "min-w-0 truncate";
+        name.textContent = file.name;
+        var size = document.createElement("span");
+        size.className = "shrink-0 text-xs text-muted";
+        size.textContent = (file.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 1 }) + " مگابایت";
+        li.append(name, size);
+        list.append(li);
+        if (!allowed.test(file.name)) problem = "«" + file.name + "» مجاز نیست؛ فقط JPG، JPEG، PNG یا PDF.";
+        else if (file.size > maxBytes) problem = "«" + file.name + "» بیشتر از ۵ مگابایت است.";
+      });
+      if (!problem && files.length > limit) problem = "حداکثر " + limit.toLocaleString("fa-IR") + " فایل می‌توانید پیوست کنید.";
+      error.textContent = problem;
+      error.classList.toggle("hidden", !problem);
+      submit.disabled = Boolean(problem);
+      return !problem;
+    }
+
+    var refresh = form.querySelector("[data-captcha-refresh]");
+    var image = form.querySelector("[data-captcha-image]");
+    if (refresh && image) {
+      refresh.addEventListener("click", function () {
+        fetch("/captcha", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+          .then(function (res) { return res.json(); })
+          .then(function (data) { if (data && data.image) image.src = data.image; })
+          .catch(function () {});
+      });
+    }
+
+    input.addEventListener("change", check);
+    form.addEventListener("submit", function (event) {
+      if (!check()) event.preventDefault();
+    });
+  })();
+</script>
+
+<%- include("partials/panel-end") %>

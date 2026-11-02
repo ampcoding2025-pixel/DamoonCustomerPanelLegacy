@@ -55,6 +55,15 @@ const NAV_ITEMS: NavItem[] = [
     roles: [CUSTOMER_ROLE],
   },
   {
+    id: "request-new",
+    path: "/requests/new",
+    title: "ثبت درخواست",
+    group: "overview",
+    icon: "message",
+    rail: true,
+    roles: [CUSTOMER_ROLE],
+  },
+  {
     id: "finance",
     path: "/finance",
     title: "مالی",

@@ -48,7 +48,8 @@ import {
 } from "../../utils/expert-access";
 import { LoadDealWorkspace, UpdateDealOrder, IssueDealDocument, DocumentKindFrom } from "../../utils/deal-workspace";
 import { ParseGridPage, DidarSearchFilter, PagedDidarFind } from "../../utils/didar-grid-query";
-import { DIDAR_PRODUCT_FILTER, FaNumber } from "../../utils/purchase-request";
+import { FaNumber } from "../../utils/purchase-request";
+import { PRODUCT_TABLE_FILTER, SyncProductsFromFiles } from "../../utils/product-catalog";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
 import { GetErrorMessage, HttpError } from "../../utils/http-error";
 import { BodyString, BodyValue } from "@/helpers/http";
@@ -556,8 +557,8 @@ export function CreateDeveloperRoutes(): Router {
       const { rows, total, page, limit } = await PagedDidarFind(
         DidarProduct,
         {
-          ...DIDAR_PRODUCT_FILTER,
-          ...DidarSearchFilter(pageQuery.q, ["Title", "Code", "ItemTitle", "ItemCode", "Unit", "Description", "CategoryTitle", "ProductCategoryTitle", "Id"]),
+          ...PRODUCT_TABLE_FILTER,
+          ...DidarSearchFilter(pageQuery.q, ["Title", "Code", "ItemTitle", "ItemCode", "Unit", "Description", "CategoryTitle", "SubcategoryTitle", "ProductCategoryTitle", "Id"]),
         },
         GridProjection(ProductGridKeys),
         { Title: 1, Code: 1, Id: 1 },
@@ -600,7 +601,7 @@ export function CreateDeveloperRoutes(): Router {
     RequireDeveloper,
     asyncHandler(async (_req, res) => {
       const [total, settings] = await Promise.all([
-        DidarProduct.countDocuments(DIDAR_PRODUCT_FILTER),
+        DidarProduct.countDocuments(PRODUCT_TABLE_FILTER),
         GetDeveloperSettings(),
       ]);
 
@@ -630,6 +631,25 @@ export function CreateDeveloperRoutes(): Router {
   );
 
   router.post("/developer/products/sync", RequireDeveloper, DidarSyncPost("products", "/developer/products", "سینک محصولات با دیدار انجام نشد."));
+
+  router.post(
+    "/developer/products/sync-files",
+    RequireDeveloper,
+    asyncHandler(async (req, res) => {
+      try {
+        const { upserted, removed } = await SyncProductsFromFiles();
+        req.session.flash = {
+          type: upserted ? "ok" : "error",
+          message: upserted
+            ? `${upserted.toLocaleString("fa-IR")} محصول از فایل‌های پوشه products در جدول محصولات ثبت شد${removed ? ` و ${removed.toLocaleString("fa-IR")} محصول حذف‌شده از فایل‌ها پاک شد` : ""}.`
+            : "در پوشه products محصولی پیدا نشد.",
+        };
+      } catch (err) {
+        req.session.flash = { type: "error", message: GetErrorMessage(err, "سینک محصولات از فایل‌ها انجام نشد.") };
+      }
+      res.redirect("/developer/products");
+    })
+  );
 
   router.get(
     "/developer/deals/data",

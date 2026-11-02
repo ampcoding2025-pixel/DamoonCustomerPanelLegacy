@@ -22,6 +22,7 @@ type PurchaseHistoryItem = {
   attachmentCount: number;
   didarDealId: string;
   customerRating?: number | null;
+  proformas?: Array<{ id: string; code: string; date: string; amountLabel: string; status: string }>;
 };
 
 function productFromCard(card: HTMLElement): CatalogProduct | null {
@@ -212,7 +213,7 @@ export function WirePurchaseForm(): void {
       bottom.className = "mt-3 flex items-center justify-between gap-3";
       const lineTotal = document.createElement("span");
       lineTotal.className = "text-xs font-semibold text-brand";
-      lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} تومان` : "قیمت توافقی";
+      lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} ریال` : "قیمت توافقی";
       bottom.append(stepper(item, item.quantity), lineTotal);
       row.append(top, bottom);
       cartBox.appendChild(row);
@@ -226,7 +227,7 @@ export function WirePurchaseForm(): void {
     }
     if (totalBox) {
       totalBox.classList.toggle("hidden", items.length === 0);
-      totalBox.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} تومان` : items.length ? "قیمت این سفارش توافقی است." : "";
+      totalBox.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش توافقی است." : "";
     }
     if (dock) {
       dock.classList.toggle("hidden", items.length === 0);
@@ -598,63 +599,84 @@ export function WirePurchaseHistory(): void {
     historyStatus.classList.toggle("hidden", !message);
   }
 
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ""): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  /** Request card: summary, items preview and the proformas issued for it (each opens the proforma sheet). */
   function buildHistoryItem(item: PurchaseHistoryItem): HTMLElement {
-    const link = document.createElement("a");
-    link.className =
-      "block rounded-3xl border border-transparent bg-paper px-4 py-4 text-inherit no-underline hover:border-brand/20 hover:bg-brand-soft";
-    link.href = item.detailPath;
+    const card = el("article", "request-card rounded-[26px] border border-brand/10 bg-white p-5 shadow-[0_10px_28px_rgba(18,50,116,0.07)]");
+    const proformas = item.proformas || [];
 
-    const top = document.createElement("div");
-    top.className = "flex flex-wrap items-start justify-between gap-3";
-
-    const body = document.createElement("div");
-    const title = document.createElement("p");
-    title.className = "m-0 font-semibold";
-    title.textContent = item.title;
-
-    const meta = document.createElement("p");
-    meta.className = "mt-1 mb-0 text-xs text-muted";
+    const head = el("div", "flex flex-wrap items-start justify-between gap-3");
+    const titleBox = el("div", "min-w-0");
+    if (item.displayCode) {
+      titleBox.append(el("span", "mb-1.5 inline-flex h-6 items-center rounded-full bg-brand-soft px-2.5 text-[11px] font-bold text-brand", `کد ${item.displayCode}`));
+    }
+    const title = el("a", "block text-base font-bold text-ink no-underline hover:text-brand", item.title);
+    title.href = item.detailPath;
     const rating = Number(item.customerRating) || 0;
     const ratingLabel = rating >= 1 && rating <= 5 ? ` · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}` : "";
-    meta.textContent = `${formatHistoryTime(item.createdAt)}${item.didarDealId ? " · دیدار" : ""}${ratingLabel}`;
+    titleBox.append(title, el("p", "mt-1 mb-0 text-xs text-muted", `${formatHistoryTime(item.createdAt)}${ratingLabel}`));
+    head.append(titleBox, el("span", `inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-bold ${item.statusClass}`, item.statusLabel));
 
-    body.append(title, meta);
+    const stats = el("div", "mt-4 grid grid-cols-3 gap-2");
+    const stat = (value: number, label: string, tone: string) => {
+      const box = el("div", `rounded-2xl px-3 py-2.5 text-center ${tone}`);
+      box.append(el("strong", "block text-lg leading-6", FaNumber(value)), el("span", "block text-[11px] font-medium opacity-80", label));
+      return box;
+    };
+    stats.append(
+      stat(item.items.length, "قلم کالا", "bg-paper text-ink"),
+      stat(proformas.length, "پیش‌فاکتور", proformas.length ? "bg-amber-50 text-amber-800" : "bg-paper text-muted"),
+      stat(item.attachmentCount || 0, "پیوست", "bg-paper text-ink")
+    );
+    card.append(head, stats);
 
-    const badge = document.createElement("span");
-    badge.className = `inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold ${item.statusClass}`;
-    badge.textContent = item.statusLabel;
-
-    top.append(body, badge);
-
-    const listEl = document.createElement("ul");
-    listEl.className = "mt-3 mb-0 list-none space-y-1 p-0 text-sm";
-    item.items.forEach((line) => {
-      const row = document.createElement("li");
-      row.className = "text-ink/80";
-      row.textContent = `${line.title} × ${FaNumber(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`;
-      listEl.append(row);
-    });
     if (item.items.length) {
-      link.append(top, listEl);
-    } else {
-      link.append(top);
+      const list = el("ul", "mt-4 mb-0 list-none space-y-1.5 p-0 text-sm");
+      item.items.slice(0, 3).forEach((line) => {
+        const row = el("li", "flex items-center justify-between gap-3 text-ink/85");
+        row.append(el("span", "min-w-0 truncate", line.title), el("span", "shrink-0 text-xs font-semibold text-muted", `${FaNumber(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`));
+        list.append(row);
+      });
+      if (item.items.length > 3) {
+        list.append(el("li", "text-xs text-muted", `و ${FaNumber(item.items.length - 3)} قلم دیگر`));
+      }
+      card.append(list);
     }
 
     if (item.note) {
-      const note = document.createElement("p");
-      note.className = "mt-3 mb-0 text-sm text-muted";
-      note.textContent = item.note;
-      link.append(note);
+      card.append(el("p", "mt-3 mb-0 line-clamp-2 rounded-2xl bg-paper px-3 py-2 text-sm text-muted", item.note));
     }
 
-    if (item.attachmentCount > 0) {
-      const files = document.createElement("p");
-      files.className = "mt-3 mb-0 text-xs font-semibold text-brand";
-      files.textContent = `${FaNumber(item.attachmentCount)} پیوست — مشاهده در جزئیات`;
-      link.append(files);
+    const docs = el("div", "mt-4 border-t border-brand/10 pt-4");
+    if (proformas.length) {
+      docs.append(el("p", "mt-0 mb-2 text-xs font-bold text-brand", "پیش‌فاکتورهای صادرشده"));
+      const list = el("div", "space-y-2");
+      proformas.forEach((doc) => {
+        const row = el("a", "flex items-center justify-between gap-3 rounded-2xl bg-amber-50/60 px-3 py-2.5 text-ink no-underline hover:bg-amber-50");
+        row.href = `/proformas/${encodeURIComponent(doc.id)}`;
+        const left = el("span", "min-w-0");
+        left.append(el("span", "block truncate text-sm font-semibold", `پیش‌فاکتور ${doc.code || ""}`.trim()), el("span", "block text-[11px] text-muted", [doc.date, doc.status].filter(Boolean).join(" · ")));
+        row.append(left, el("span", "shrink-0 text-sm font-bold text-brand", doc.amountLabel));
+        list.append(row);
+      });
+      docs.append(list);
+    } else {
+      docs.append(el("p", "m-0 text-xs text-muted", "هنوز پیش‌فاکتوری برای این درخواست صادر نشده است."));
     }
+    const more = el("a", "mt-3 inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-semibold text-white no-underline hover:bg-brand-dark", "جزئیات درخواست");
+    more.href = item.detailPath;
+    docs.append(more);
+    card.append(docs);
 
-    return link;
+    return card;
   }
 
   function renderHistoryPager(page: number, pageCount: number, total: number): void {

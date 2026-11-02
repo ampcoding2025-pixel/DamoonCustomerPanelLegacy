@@ -1,21 +1,21 @@
 <%- include("partials/panel-start") %>
 <% const totals = insights.totals; %>
 <% const recentRequests = insights.requests.slice(0, 5); %>
-<% const recentDocs = [...insights.proformas, ...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 4); %>
+<% const recentDocs = [...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 4); %>
 <% const cards = [
-  { label: "تقاضاهای باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
-  { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "صادرشده", icon: "bag", href: "/requests?tab=proformas", tone: "white" },
+  { label: "درخواست‌های باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
+  { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "در کارت درخواست‌ها", icon: "bag", href: "/requests", tone: "white" },
   { label: "فاکتورهای تسویه‌نشده", value: FaNumber(totals.unpaidInvoices), hint: "از " + FaNumber(totals.invoiceCount) + " فاکتور", icon: "chart", href: "/finance?tab=status", tone: "white" },
-  { label: "مانده قابل پرداخت", value: TomanLabel(totals.remaining), hint: "تسویه‌نشده", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
+  { label: "مانده قابل پرداخت", value: RialLabel(totals.remaining), hint: "تسویه‌نشده", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
 ]; %>
 
 <div class="space-y-5">
   <article class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">پیشخوان</p>
     <h1 class="mt-2 mb-1 text-2xl font-bold">سلام <%= currentUser.fullName %></h1>
-    <p class="mt-0 mb-0 max-w-[56ch] text-sm leading-7 text-white/75">خلاصه تقاضاها، اسناد و وضعیت پرداخت شما در یک نگاه.</p>
+    <p class="mt-0 mb-0 max-w-[56ch] text-sm leading-7 text-white/75">خلاصه درخواست‌ها، فاکتورها و وضعیت پرداخت شما در یک نگاه.</p>
     <div class="mt-5 flex flex-wrap gap-3">
-      <a class="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="/products">ثبت تقاضای جدید</a>
+      <a class="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="/requests/new">ثبت درخواست جدید</a>
       <a class="inline-flex h-11 items-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white no-underline hover:bg-white/25" href="/reports">گزارش‌ها</a>
     </div>
   </article>
@@ -45,13 +45,13 @@
   <div class="grid gap-5 xl:grid-cols-12">
     <article class="club-card p-6 xl:col-span-7">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="m-0 text-lg font-bold text-brand">آخرین تقاضاها</h2>
-        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">همه تقاضاها</a>
+        <h2 class="m-0 text-lg font-bold text-brand">آخرین درخواست‌ها</h2>
+        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">همه درخواست‌ها</a>
       </div>
       <% if (!recentRequests.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">هنوز تقاضایی ثبت نشده</p>
-        <p class="mt-2 mb-4 text-sm text-muted">محصول را از جستجوی بالای صفحه یا فهرست محصولات به سبد اضافه کنید و تقاضا ثبت کنید.</p>
+        <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نشده</p>
+        <p class="mt-2 mb-4 text-sm text-muted">محصول را از جستجوی بالای صفحه یا فهرست محصولات به سبد اضافه کنید یا از «ثبت درخواست» نیازتان را بنویسید.</p>
         <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
       </div>
       <% } else { %>
@@ -76,13 +76,13 @@
 
     <article class="club-card p-6 xl:col-span-5">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="m-0 text-lg font-bold text-brand">آخرین اسناد</h2>
-        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests?tab=invoices">همه اسناد</a>
+        <h2 class="m-0 text-lg font-bold text-brand">آخرین فاکتورها</h2>
+        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests?tab=invoices">همه فاکتورها</a>
       </div>
       <% if (!recentDocs.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">سندی صادر نشده</p>
-        <p class="mt-2 mb-0 text-sm text-muted">پیش‌فاکتورها و فاکتورها پس از بررسی کارشناس اینجا می‌آیند.</p>
+        <p class="m-0 font-semibold text-brand">فاکتوری صادر نشده</p>
+        <p class="mt-2 mb-0 text-sm text-muted">فاکتورها پس از صدور اینجا می‌آیند؛ پیش‌فاکتورها در کارت هر درخواست هستند.</p>
       </div>
       <% } else { %>
       <ul class="m-0 list-none space-y-2 p-0">

@@ -88,8 +88,8 @@ export function ParsePaymentForm(body: Record<string, unknown>, dealOptions: Arr
   }
 
   const amount = Number(digits(body, "amount"));
-  if (!Number.isInteger(amount) || amount < 1000 || amount > MAX_AMOUNT) {
-    errors.amount = "مبلغ را به تومان و حداقل ۱٬۰۰۰ وارد کنید.";
+  if (!Number.isInteger(amount) || amount < 10000 || amount > MAX_AMOUNT) {
+    errors.amount = "مبلغ را به ریال و حداقل ۱۰٬۰۰۰ ریال وارد کنید.";
   }
 
   const date = ParseJalaliDate(body.paidAt);
@@ -197,7 +197,7 @@ export function PresentPayment(row: Record<string, unknown>) {
     id: String(row._id || ""),
     method,
     methodLabel: PAYMENT_METHOD_LABEL[method] || "—",
-    amountLabel: `${Number(row.amount || 0).toLocaleString("fa-IR")} تومان`,
+    amountLabel: `${Number(row.amount || 0).toLocaleString("fa-IR")} ریال`,
     dateLabel: fa(row.paidAtLabel),
     dateTitle: method === "cheque" ? "تاریخ سررسید" : "تاریخ واریز",
     bank: String(row.bank || ""),

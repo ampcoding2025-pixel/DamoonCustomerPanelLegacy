@@ -174,7 +174,7 @@ export function PresentDidarInvoice(
   extras?: { dealTitle?: string; dealHref?: string }
 ): DidarInvoiceView {
   const kind = classifyKind(row);
-  const amount = numberOf(
+  const rawAmount = numberOf(
     row,
     "TotalFinalPrice",
     "FinalAdjustmentPrice",
@@ -203,6 +203,8 @@ export function PresentDidarInvoice(
   const status = canceled ? "لغو شده" : paid ? "پرداخت شده" : statusText && !/pending|0/i.test(statusText) ? statusText : "صادرشده";
   const currency = currencyOf(row);
   const foreign = !IsLocalCurrency(currency);
+  // The panel shows Rial: a Toman-denominated document is scaled ×10 so totals and balances stay in one unit.
+  const amount = /^(irt|toman)$|تومان/i.test(currency) ? rawAmount * 10 : rawAmount;
   const issuedRaw = row.IssueDate ?? row.InvoiceDate ?? row.QuoteDate ?? row.RegisterTime ?? row.RegisterDate ?? row.CreationTime ?? row.Date;
 
   return {
@@ -212,7 +214,7 @@ export function PresentDidarInvoice(
     title,
     code,
     amount,
-    amountLabel: amount ? `${faAmount(amount)} ${foreign ? currency : "تومان"}` : "—",
+    amountLabel: amount ? `${faAmount(amount)} ${foreign ? currency : "ریال"}` : "—",
     currency,
     foreign,
     status,
@@ -314,7 +316,7 @@ export function PresentProformaSheet(
     number: faDigits(textOf(row, "QuoteFormattedNumber", "QuoteNumber", "InvoiceFormattedNumber", "Code", "Number")),
     issueDate: faDate(row.IssueDate ?? row.QuoteDate ?? row.CreatedOn ?? row.RegisterTime),
     validity: days > 0 ? `${days.toLocaleString("fa-IR")} روز` : expireFrom(row),
-    currencyLabel: IsLocalCurrency(currency) ? "تومان" : currency,
+    currencyLabel: IsLocalCurrency(currency) ? "ریال" : currency,
     canceled: row.IsCanceled === true || row.IsDeleted === true,
     seller: {
       name: textOf(seller, "SellerName") || DAMOON_SELLER.name,
@@ -379,7 +381,11 @@ export async function ListDidarDealDocuments(
     return [];
   }
 
-  const list = await ListDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => []);
+  // A failed fetch (e.g. rejected API key) must not wipe the stored copies below; serve those instead.
+  const list = await ListDidarAccountingInvoices(id, String(deal?.BizDomainId || "")).catch(() => null);
+  if (!list) {
+    return ListDidarDealDocumentsSynced(id);
+  }
   const next = await hydrateQuotes(list, id);
   await DidarInvoice.deleteMany({ DealId: id }).catch(() => undefined);
   await persist(next);

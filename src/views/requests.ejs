@@ -1,11 +1,11 @@
 <%- include("partials/panel-start") %>
-<% const docs = !insights ? [] : tab === "proformas" ? insights.proformas : insights.invoices; %>
+<% const docs = insights ? insights.invoices : []; %>
 
 <section class="space-y-4">
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
-    <h1 class="mt-2 mb-1 text-2xl font-bold">تقاضا، پیش‌فاکتور و فاکتور</h1>
-    <p class="mt-0 mb-0 text-sm text-white/75">مسیر هر خرید از ثبت تقاضا تا صدور پیش‌فاکتور و فاکتور رسمی در دیدار.</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">درخواست‌ها و فاکتورها</h1>
+    <p class="mt-0 mb-0 text-sm text-white/75">هر درخواست با خلاصه اقلام و پیش‌فاکتورهای صادرشده برای آن؛ فاکتورهای رسمی در زبانه فاکتور.</p>
   </div>
 
   <%- include("partials/section-tabs", {
@@ -13,8 +13,7 @@
     base: "/requests",
     active: tab,
     tabs: [
-      { id: "demands", title: "تقاضا" },
-      { id: "proformas", title: "پیش‌فاکتور", count: insights ? insights.proformas.length : undefined },
+      { id: "demands", title: "درخواست‌ها" },
       { id: "invoices", title: "فاکتور", count: insights ? insights.invoices.length : undefined },
     ],
   }) %>
@@ -23,17 +22,17 @@
   <article class="club-card p-6" data-purchase-history data-history-page="1" data-history-page-count="1" data-history-total="0">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">تقاضاهای خرید</h2>
-        <p class="m-0 text-sm text-muted">۵ تقاضا در هر صفحه — وضعیت هر تقاضا مستقیماً از دیدار خوانده می‌شود.</p>
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">درخواست‌های شما</h2>
+        <p class="m-0 text-sm text-muted">۵ درخواست در هر صفحه — وضعیت و پیش‌فاکتورهای هر درخواست از دیدار خوانده می‌شود.</p>
       </div>
-      <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">تقاضای جدید</a>
+      <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/requests/new">ثبت درخواست</a>
     </div>
     <p class="mt-0 mb-4 hidden text-xs text-muted" data-purchase-history-status></p>
     <div class="space-y-3" data-purchase-history-list></div>
     <div class="hidden rounded-[24px] bg-brand-soft px-5 py-10 text-center" data-purchase-history-empty>
-      <p class="m-0 font-semibold text-brand">هنوز تقاضایی ثبت نشده</p>
-      <p class="mt-2 mb-4 text-sm text-muted">از صفحه محصولات به سبد اضافه کنید و سفارش را از سبد ثبت کنید.</p>
-      <a class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
+      <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نشده</p>
+      <p class="mt-2 mb-4 text-sm text-muted">از صفحه محصولات به سبد اضافه کنید، یا نیازتان را با توضیح و تصویر در «ثبت درخواست» بفرستید.</p>
+      <a class="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/requests/new">ثبت درخواست</a>
     </div>
     <div class="mt-4 hidden flex flex-wrap items-center justify-between gap-3" data-purchase-history-pager>
       <p class="m-0 text-xs text-muted" data-purchase-history-page-label></p>
@@ -45,15 +44,15 @@
   </article>
   <% } else { %>
   <article class="club-card p-6">
-    <h2 class="mt-0 mb-1 text-lg font-bold text-brand"><%= tab === "proformas" ? "پیش‌فاکتورها" : "فاکتورهای رسمی" %></h2>
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">فاکتورهای رسمی</h2>
     <p class="mt-0 mb-5 text-sm text-muted">
-      <%= tab === "proformas" ? "پیش‌فاکتورهایی که کارشناس فروش برای تقاضاهای شما صادر کرده است." : "فاکتورهای نهایی صادرشده برای خریدهای شما." %>
+      فاکتورهای نهایی صادرشده برای خریدهای شما.
     </p>
 
     <% if (!docs.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-      <p class="m-0 font-semibold text-brand"><%= tab === "proformas" ? "پیش‌فاکتوری صادر نشده" : "فاکتوری صادر نشده" %></p>
-      <p class="mt-2 mb-0 text-sm text-muted">پس از بررسی تقاضا توسط کارشناس، اسناد همین‌جا نمایش داده می‌شوند.</p>
+      <p class="m-0 font-semibold text-brand">فاکتوری صادر نشده</p>
+      <p class="mt-2 mb-0 text-sm text-muted">پس از نهایی شدن خرید، فاکتور رسمی همین‌جا نمایش داده می‌شود.</p>
     </div>
     <% } else { %>
     <div class="overflow-x-auto">
@@ -61,11 +60,8 @@
         <thead>
           <tr class="text-right text-xs text-muted">
             <th class="px-3 font-semibold">شماره</th>
-            <th class="px-3 font-semibold">تقاضا</th>
+            <th class="px-3 font-semibold">درخواست</th>
             <th class="px-3 font-semibold">تاریخ صدور</th>
-            <% if (tab === "proformas") { %>
-            <th class="px-3 font-semibold">اعتبار</th>
-            <% } %>
             <th class="px-3 font-semibold">مبلغ</th>
             <th class="px-3 font-semibold">وضعیت</th>
             <th class="px-3"></th>
@@ -83,9 +79,6 @@
               <% } %>
             </td>
             <td class="px-3 py-3"><%= doc.date || "—" %></td>
-            <% if (tab === "proformas") { %>
-            <td class="px-3 py-3"><%= doc.expireDate || "—" %></td>
-            <% } %>
             <td class="px-3 py-3 font-bold text-brand">
               <%= doc.amountLabel %>
               <% if (doc.foreign) { %><span class="mr-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">ارزی</span><% } %>

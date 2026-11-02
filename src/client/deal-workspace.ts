@@ -153,7 +153,7 @@ export function WireDealWorkspace(): void {
       emptyBox.classList.add("hidden");
       const total = items.reduce((sum, item) => sum + (Number(item.unitPrice) || 0) * item.quantity, 0);
       if (totalBox) {
-        totalBox.textContent = `جمع: ${fa(total)} تومان`;
+        totalBox.textContent = `جمع: ${fa(total)} ریال`;
         totalBox.classList.remove("hidden");
       }
       for (const item of items) {
@@ -166,7 +166,7 @@ export function WireDealWorkspace(): void {
         title.textContent = item.title;
         const meta = document.createElement("p");
         meta.className = "mt-1 mb-0 text-xs text-muted";
-        meta.textContent = [item.code ? `کد ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} تومان` : "قیمت توافقی", item.unit]
+        meta.textContent = [item.code ? `کد ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} ریال` : "قیمت توافقی", item.unit]
           .filter(Boolean)
           .join(" · ");
         copy.append(title, meta);
@@ -298,7 +298,7 @@ export function WireDealWorkspace(): void {
       title.textContent = item.title;
       const meta = document.createElement("p");
       meta.className = "mt-1 mb-0 text-xs text-muted";
-      meta.textContent = [item.code ? `کد ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} تومان` : "قیمت توافقی", item.unit]
+      meta.textContent = [item.code ? `کد ${item.code}` : "", item.unitPrice ? `${fa(item.unitPrice)} ریال` : "قیمت توافقی", item.unit]
         .filter(Boolean)
         .join(" · ");
       copy.append(title, meta);

@@ -20,6 +20,7 @@ import {
   FaNumber,
 } from "../../utils/purchase-request";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
+import { AttachRequestProformas } from "../../utils/customer-insights";
 import { PurchaseRequest } from "../../models/purchase-request";
 import { SerializeCustomer } from "../../utils/customer-access";
 import {
@@ -85,7 +86,7 @@ export function CreatePurchaseRoutes(): Router {
 
       const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
       const history = await ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), page);
-      res.json({ ok: true, ...history, syncedAt: new Date().toISOString() });
+      res.json({ ok: true, ...history, requests: await AttachRequestProformas(history.requests), syncedAt: new Date().toISOString() });
     })
   );
 
@@ -95,7 +96,7 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const q = ToEnglishDigits(String(req.query.q || "")).trim();
       const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
-      const catalog = await ListCatalog(q, page);
+      const catalog = await ListCatalog(q, page, undefined, true);
       res.json({ ok: true, ...catalog });
     })
   );

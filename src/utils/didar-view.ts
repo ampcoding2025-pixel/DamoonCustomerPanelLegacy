@@ -85,6 +85,8 @@ export const DidarLabels: Record<string, string> = {
   TaxPrice: "مبلغ مالیات",
   FinalPrice: "قیمت نهایی",
   CategoryTitle: "دسته",
+  SubcategoryTitle: "زیردسته",
+  GroupTitle: "گروه",
   ProductCategoryTitle: "دسته",
   source: "منبع",
   Position: "سمت",
@@ -359,8 +361,11 @@ export const CustomerGridKeys = [
 export const ProductGridKeys = [
   "Code",
   "Title",
+  "CategoryTitle",
+  "SubcategoryTitle",
   "Unit",
   "UnitPrice",
+  "source",
 ] as const;
 
 export const DealGridKeys = [

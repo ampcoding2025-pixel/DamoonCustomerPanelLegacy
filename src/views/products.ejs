@@ -7,9 +7,14 @@
     <div class="min-w-0">
       <p class="m-0 text-sm font-medium text-brand">مدیریت</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold">محصولات</h1>
-      <p class="mt-0 mb-0 text-sm text-muted"><%= totalProducts.toLocaleString("fa-IR") %> محصول از دیدار — همین فهرست در درخواست خرید و اقلام معامله استفاده می‌شود.</p>
+      <p class="mt-0 mb-0 text-sm text-muted"><%= totalProducts.toLocaleString("fa-IR") %> محصول — از فایل‌های پوشه products (با همان دسته‌بندی صفحه محصولات) و از دیدار. جستجوی محصول مشتریان از همین جدول است.</p>
     </div>
-    <%- include("partials/didar-sync", { syncAction: "/developer/products/sync", settings, canSync }) %>
+    <div class="flex flex-wrap items-start gap-2">
+      <form method="post" action="/developer/products/sync-files">
+        <button class="inline-flex h-11 items-center rounded-full border border-brand/20 bg-paper px-5 text-sm font-semibold text-brand hover:bg-brand-soft" type="submit">سینک از فایل‌ها</button>
+      </form>
+      <%- include("partials/didar-sync", { syncAction: "/developer/products/sync", settings, canSync, syncLabel: "سینک از دیدار" }) %>
+    </div>
   </div>
 
   <p class="mt-0 mb-6 text-xs text-muted">

@@ -166,11 +166,13 @@ export type CatalogPage = {
   done: boolean;
 };
 
-export async function ListCatalog(q = "", page = 1, limit = CATALOG_PAGE_SIZE): Promise<CatalogPage> {
+/** Customer search covers file-synced products too (cart id `catalog:<code>`); staff stay on Didar ids for deal items. */
+export async function ListCatalog(q = "", page = 1, limit = CATALOG_PAGE_SIZE, includeFileProducts = false): Promise<CatalogPage> {
   const term = ToEnglishDigits(q).trim();
   const filter = {
     ...DIDAR_CATALOG_FILTER,
-    ...DidarSearchFilter(term, ["Title", "Code", "ItemTitle", "ItemCode", "Description", "Unit", "CategoryTitle", "Id"]),
+    ...(includeFileProducts ? { source: { $in: ["didar", "file"] } } : {}),
+    ...DidarSearchFilter(term, ["Title", "Code", "ItemTitle", "ItemCode", "Description", "Unit", "CategoryTitle", "SubcategoryTitle", "Id"]),
   };
   const size = Math.min(80, Math.max(1, Math.floor(limit) || CATALOG_PAGE_SIZE));
   const current = Math.max(1, Math.floor(page) || 1);
@@ -324,7 +326,7 @@ export async function CreatePurchaseRequest(
     throw new HttpError("شناسه مشتری در دیدار پیدا نشد.", 400);
   }
 
-  const trimmedNote = String(note || "").trim().slice(0, 500);
+  const trimmedNote = String(note || "").trim().slice(0, 2000);
   const wanted = ParsePurchaseItems(rawItems);
   if (!wanted.length && !trimmedNote && !uploaded.length) {
     throw new HttpError("حداقل یک محصول، توضیح یا پیوست وارد کنید.", 400);

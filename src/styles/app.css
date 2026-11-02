@@ -348,77 +348,21 @@ html.panel-nav-pinned .panel-pin-caret {
   transition: width 0.22s ease, box-shadow 0.22s ease;
 }
 
-.panel-drawer-compact {
-  width: 220px;
-  overflow: visible;
-}
-
-.catalog-rail-menu,
-.catalog-rail-submenu {
-  display: none;
-  position: absolute;
-  top: 0;
-  right: calc(100% - 4px);
-  z-index: 60;
-  min-width: 13.5rem;
-  padding: 0.45rem;
-  border-radius: 1.25rem;
-  background: #fff;
-  box-shadow: 0 16px 40px rgb(18 50 116 / 0.18);
-  color: var(--color-brand);
-}
-
-.catalog-rail-submenu {
-  top: -0.45rem;
-}
-
-[data-rail-catalog]:hover .catalog-rail-menu,
-[data-rail-catalog]:focus-within .catalog-rail-menu,
-.catalog-rail-item:hover > .catalog-rail-submenu,
-.catalog-rail-item:focus-within > .catalog-rail-submenu {
-  display: block;
-}
-
-.catalog-rail-item {
-  position: relative;
-}
-
-.catalog-rail-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-radius: 0.9rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-brand);
-  text-decoration: none;
-}
-
-.catalog-rail-link:hover {
-  background: var(--color-brand-soft);
-}
-
 @media (min-width: 1024px) {
   .panel-shell {
     padding-right: 72px;
     transition: padding-right 0.22s ease;
   }
 
-  .panel-drawer-compact ~ .panel-shell {
-    padding-right: 220px;
-  }
-
-  .panel-drawer:not(.panel-drawer-compact):hover,
-  .panel-drawer:not(.panel-drawer-compact):focus-within,
-  html.panel-nav-pinned .panel-drawer:not(.panel-drawer-compact) {
+  .panel-drawer:hover,
+  .panel-drawer:focus-within,
+  html.panel-nav-pinned .panel-drawer {
     width: 352px;
     box-shadow: 0 16px 40px rgb(18 50 116 / 0.22);
   }
 
-  html.panel-nav-pinned .panel-drawer:not(.panel-drawer-compact) ~ .panel-shell,
-  html.panel-nav-pinned:has(.panel-drawer:not(.panel-drawer-compact)) .panel-shell {
+  html.panel-nav-pinned .panel-drawer ~ .panel-shell,
+  html.panel-nav-pinned:has(.panel-drawer) .panel-shell {
     padding-right: 352px;
   }
 }
@@ -427,14 +371,6 @@ html.panel-nav-pinned .panel-pin-caret {
   .panel-drawer {
     display: none;
     width: 352px;
-  }
-
-  .panel-drawer-compact {
-    width: 240px;
-  }
-
-  .catalog-rail-menu {
-    display: none !important;
   }
 
   body.panel-nav-open .panel-drawer {
