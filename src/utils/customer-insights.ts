@@ -103,8 +103,8 @@ function flagOf(value: unknown): boolean | null {
   return null;
 }
 
-function toman(value: number): string {
-  return `${FaNumber(Math.round(value))} تومان`;
+function rial(value: number): string {
+  return `${FaNumber(Math.round(value))} ریال`;
 }
 
 function timeOf(iso: string): number {
@@ -161,7 +161,7 @@ function presentPayment(row: Record<string, unknown>, request: PurchaseHistoryIt
     method: textOf(row, "PaymentTypeTitle", "PaymentMethodTitle", "PaymentMethod", "PaymentType", "TypeTitle"),
     reference: textOf(row, "TrackingCode", "ReferenceNumber", "RefNumber", "ChequeNumber", "Serial", "Code"),
     amount,
-    amountLabel: amount ? toman(amount) : "—",
+    amountLabel: amount ? rial(amount) : "—",
     done,
     statusLabel: done ? "واریز شده" : "سررسید نشده",
     date: when.label,
@@ -172,6 +172,24 @@ function presentPayment(row: Record<string, unknown>, request: PurchaseHistoryIt
 async function dealDocuments(dealId: string): Promise<DidarInvoiceView[]> {
   return CacheRemember(`didar:docs:${dealId.toLowerCase()}`, () =>
     ListDidarDealDocuments(dealId).catch(() => ListDidarDealDocumentsSynced(dealId))
+  );
+}
+
+export type ProformaSummary = { id: string; code: string; date: string; amountLabel: string; status: string };
+
+/** Issued (not canceled) proformas of each request's Didar deal, for the request cards. */
+export async function AttachRequestProformas<T extends { didarDealId?: string }>(
+  requests: T[]
+): Promise<Array<T & { proformas: ProformaSummary[]; proformaCount: number }>> {
+  return Promise.all(
+    requests.map(async (request) => {
+      const dealId = IsUsableDidarId(String(request.didarDealId || ""));
+      const docs = dealId ? await dealDocuments(dealId).catch(() => []) : [];
+      const proformas = docs
+        .filter((doc) => doc.kind === "proforma" && !doc.canceled)
+        .map((doc) => ({ id: doc.id, code: doc.code, date: doc.date, amountLabel: doc.amountLabel, status: doc.status }));
+      return { ...request, proformas, proformaCount: proformas.length };
+    })
   );
 }
 
@@ -323,7 +341,7 @@ function currencyShares(documents: DidarInvoiceView[]): CurrencyShare[] {
     byCurrency.set(key, entry);
   }
   return [...byCurrency.values()]
-    .map((entry) => ({ ...entry, amountLabel: entry.foreign ? `${FaNumber(entry.amount)} ${entry.currency}` : toman(entry.amount) }))
+    .map((entry) => ({ ...entry, amountLabel: entry.foreign ? `${FaNumber(entry.amount)} ${entry.currency}` : rial(entry.amount) }))
     .sort((a, b) => Number(a.foreign) - Number(b.foreign) || b.count - a.count);
 }
 
@@ -360,6 +378,6 @@ export async function BuildCustomerReports(customerMongoId: string, insights: Cu
   };
 }
 
-export function TomanLabel(value: number): string {
-  return toman(value);
+export function RialLabel(value: number): string {
+  return rial(value);
 }

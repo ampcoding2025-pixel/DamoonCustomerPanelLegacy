@@ -261,6 +261,7 @@ export function ResolveCatalogSelection(
 
 /** Cart ids for sheet rows are `catalog:<product code>`; Didar products keep their raw Didar Id. */
 export const CATALOG_ITEM_PREFIX = "catalog:";
+export const FILE_PRODUCT_SOURCE = "file";
 
 export type CatalogOrderItem = {
   code: string;
@@ -319,6 +320,62 @@ export async function CatalogPlacementIndex(): Promise<Map<string, CatalogPlacem
     }
   }
   return index;
+}
+
+/** Products table rows from both sources: Didar sync and the `products/` Excel files. */
+export const PRODUCT_TABLE_FILTER = { source: { $in: ["didar", FILE_PRODUCT_SOURCE] } };
+
+/** Flattens the `products/` tree into product docs keyed `catalog:<code>`; the first sheet that lists a code wins. */
+export function CatalogToProductDocs(categories: CatalogCategory[], syncedAt = new Date()): Record<string, unknown>[] {
+  const docs = new Map<string, Record<string, unknown>>();
+  for (const category of categories) {
+    for (const subcategory of category.children) {
+      for (const group of subcategory.groups) {
+        const unitField = group.columns.find((column) => /واحد|unit/i.test(column.headerName))?.field;
+        const descField = group.columns.find((column) => /توضیحات|description/i.test(column.headerName))?.field;
+        for (const row of group.rows) {
+          const code = String(row[group.codeField] ?? "").trim();
+          const Id = CATALOG_ITEM_PREFIX + code;
+          if (!code || docs.has(Id)) {
+            continue;
+          }
+          docs.set(Id, {
+            Id,
+            Code: code,
+            Title: String(row[group.titleField] ?? "").trim() || code,
+            Unit: unitField ? String(row[unitField] ?? "").trim() : "",
+            Description: descField ? String(row[descField] ?? "").trim() : "",
+            CategoryTitle: category.title,
+            SubcategoryTitle: subcategory.title,
+            GroupTitle: group.title,
+            IsActive: true,
+            source: FILE_PRODUCT_SOURCE,
+            syncedAt,
+          });
+        }
+      }
+    }
+  }
+  return [...docs.values()];
+}
+
+/** Writes every `products/` row into the products table and drops file rows that no longer exist. */
+export async function SyncProductsFromFiles(): Promise<{ upserted: number; removed: number }> {
+  const syncedAt = new Date();
+  const docs = CatalogToProductDocs(await LoadProductCatalog(), syncedAt);
+  for (let i = 0; i < docs.length; i += 500) {
+    await DidarProduct.bulkWrite(
+      docs.slice(i, i + 500).map((doc) => ({
+        updateOne: { filter: { Id: doc.Id }, update: { $set: doc }, upsert: true },
+      })),
+      { ordered: false }
+    );
+  }
+  // Only after a non-empty read, so a missing products/ folder never wipes the table.
+  const removed = docs.length
+    ? (await DidarProduct.deleteMany({ source: FILE_PRODUCT_SOURCE, syncedAt: { $lt: syncedAt } })).deletedCount
+    : 0;
+  return { upserted: docs.length, removed };
 }
 
 /** Maps sheet product codes to synced Didar products so they can be added to the purchase cart. */

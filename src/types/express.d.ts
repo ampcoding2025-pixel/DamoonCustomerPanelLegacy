@@ -29,6 +29,8 @@ declare module "express-session" {
     flash?: FlashMessage;
     /** Customer payment form values + field errors, kept for one redirect after a failed submit. */
     paymentDraft?: { values: Record<string, string>; errors: Record<string, string> };
+    /** "Submit a request" description, kept for one redirect after a failed submit. */
+    requestDraft?: string;
     captcha?: {
       hash: string;
       expiresAt: number;

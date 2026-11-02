@@ -4,9 +4,13 @@ import { RequireCustomer } from "../../middleware/auth";
 import type { DidarRecord } from "../../models/didar-user";
 import { SerializeCustomer } from "../../utils/customer-access";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
-import { BuildCustomerReports, LoadCustomerInsights, TomanLabel } from "../../utils/customer-insights";
-import { DecideCustomerProforma, FaNumber, LoadCustomerProforma, LoadPanelCustomer } from "../../utils/purchase-request";
-import { GetErrorMessage, GetErrorStatus } from "../../utils/http-error";
+import { BuildCustomerReports, LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
+import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, LoadCustomerProforma, LoadPanelCustomer } from "../../utils/purchase-request";
+import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
+import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
+import { PURCHASE_FILE_ACCEPT, PURCHASE_FILE_LIMIT, PURCHASE_FILE_TYPES_LABEL } from "../../utils/purchase-files";
+import { PanelBaseUrl } from "../helpers/request";
+import { AcceptRequestFiles } from "../helpers/respond";
 import { IRAN_BANKS, ListCustomerPayments, SubmitCustomerPayment } from "../../utils/customer-payments";
 
 /** Deals the customer can attach a payment to (only requests already linked to a Didar deal). */
@@ -16,7 +20,8 @@ function paymentDealOptions(requests: Array<{ didarDealId: string; title: string
     .map((item) => ({ id: item.didarDealId, title: item.displayCode ? `${item.title} (${item.displayCode})` : item.title }));
 }
 
-const REQUEST_TABS = ["demands", "proformas", "invoices"] as const;
+// Proformas have no tab of their own: each request card lists its issued proformas.
+const REQUEST_TABS = ["demands", "invoices"] as const;
 const FINANCE_TABS = ["payments", "status", "submit"] as const;
 
 function pickTab<T extends readonly string[]>(tabs: T, value: unknown): T[number] {
@@ -70,6 +75,52 @@ export function CreateCustomerRoutes(): Router {
     })
   );
 
+  router.get("/requests/new", RequireCustomer, (req, res) => {
+    const draft = req.session.requestDraft || "";
+    delete req.session.requestDraft;
+    res.render("request-new", {
+      title: "ثبت درخواست",
+      page: "request-new",
+      draft,
+      captchaImage: AttachCaptcha(req),
+      fileAccept: PURCHASE_FILE_ACCEPT,
+      fileLimit: PURCHASE_FILE_LIMIT,
+      fileTypesLabel: PURCHASE_FILE_TYPES_LABEL,
+    });
+  });
+
+  router.post(
+    "/requests/new",
+    RequireCustomer,
+    AcceptRequestFiles,
+    asyncHandler(async (req, res) => {
+      const customer = await CurrentCustomer(req, res);
+      if (!customer) {
+        return;
+      }
+      const description = String(req.body?.description ?? "").trim().slice(0, 2000);
+      const files = Array.isArray(req.files) ? req.files : [];
+      try {
+        if (!ConsumeCaptcha(req, String(req.body?.captcha ?? ""))) {
+          throw new HttpError("کد تصویر درست نیست؛ دوباره وارد کنید.", 400);
+        }
+        if (description.length < 5) {
+          throw new HttpError("درخواستتان را در چند کلمه توضیح دهید.", 400);
+        }
+        await CreatePurchaseRequest(customer, [], description, files, PanelBaseUrl(req));
+        req.session.flash = { type: "ok", message: "درخواست شما ثبت شد و کارشناسان ما به‌زودی با شما تماس می‌گیرند." };
+        res.redirect("/requests");
+      } catch (err) {
+        req.session.requestDraft = description;
+        req.session.flash = {
+          type: "error",
+          message: err instanceof HttpError && err.status < 500 ? err.message : "ثبت درخواست انجام نشد؛ لطفاً دقایقی دیگر دوباره تلاش کنید.",
+        };
+        res.redirect("/requests/new");
+      }
+    })
+  );
+
   router.get(
     "/finance",
     RequireCustomer,
@@ -87,7 +138,7 @@ export function CreateCustomerRoutes(): Router {
         page: "finance",
         tab: pickTab(FINANCE_TABS, req.query.tab),
         insights,
-        TomanLabel,
+        RialLabel,
         FaNumber,
         submittedPayments: await ListCustomerPayments(String(customer._id)),
         dealOptions: paymentDealOptions(insights.requests),
@@ -112,7 +163,7 @@ export function CreateCustomerRoutes(): Router {
         page: "reports",
         insights,
         reports: await BuildCustomerReports(String(customer._id), insights),
-        TomanLabel,
+        RialLabel,
         FaNumber,
       });
     })

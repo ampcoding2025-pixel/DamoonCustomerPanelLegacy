@@ -1,0 +1,51 @@
+// Run: npx tsx scripts/check-requests-and-products.ts — self-check for upload validation, Persian search and file product sync.
+import assert from "node:assert";
+import { AssertPurchaseFile, ResolvePurchaseMime } from "../src/utils/purchase-files";
+import { PersianLooseSource } from "../src/utils/didar-grid-query";
+import { CatalogToProductDocs, type CatalogCategory } from "../src/utils/product-catalog";
+
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d]);
+const pdf = Buffer.from("%PDF-1.7");
+const ok = (name: string, mimetype: string, buffer: Buffer) => AssertPurchaseFile({ originalname: name, mimetype, size: buffer.length, buffer });
+const rejects = (name: string, mimetype: string, buffer: Buffer) => assert.throws(() => ok(name, mimetype, buffer), name);
+
+assert.equal(ok("a.JPG", "image/jpeg", jpeg), "image/jpeg");
+assert.equal(ok("a.jpeg", "image/jpg", jpeg), "image/jpeg");
+assert.equal(ok("a.png", "image/png", png), "image/png");
+assert.equal(ok("a.pdf", "application/octet-stream", pdf), "application/pdf");
+rejects("a.webp", "image/webp", jpeg); // format not allowed
+rejects("a.gif", "image/gif", jpeg);
+rejects("a.exe", "application/pdf", pdf); // extension not allowed
+rejects("a.png", "image/jpeg", png); // declared type disagrees with extension
+rejects("a.pdf", "application/pdf", Buffer.from("MZ\x90\x00")); // renamed executable: signature mismatch
+rejects("a.jpg", "image/jpeg", png); // PNG bytes behind a .jpg name
+assert.equal(ResolvePurchaseMime({ originalname: "x.png", mimetype: "" }), "image/png");
+assert.throws(() => AssertPurchaseFile({ originalname: "big.png", mimetype: "image/png", size: 6 * 1024 * 1024, buffer: png }));
+
+const rx = new RegExp(PersianLooseSource("شیر برقی"), "i");
+assert.ok(rx.test("شير برقي")); // Arabic yeh typed into the data
+assert.ok(rx.test("شیر‌برقی")); // ZWNJ instead of a space
+assert.ok(new RegExp(PersianLooseSource("کمپرسور"), "i").test("كمپرسور")); // Arabic kaf
+assert.ok(new RegExp(PersianLooseSource("a.b"), "i").test("a.b") && !new RegExp(PersianLooseSource("a.b"), "i").test("axb")); // still escaped
+
+const tree: CatalogCategory[] = [
+  {
+    id: "valves", title: "شیرآلات", count: 3,
+    children: [{
+      id: "s1", title: "شیر برقی", count: 3,
+      groups: [{
+        id: "g1", title: "Sheet1", codeField: "c0", titleField: "c1",
+        columns: [{ field: "c0", headerName: "کد", numeric: false }, { field: "c1", headerName: "نام محصول", numeric: false }, { field: "c2", headerName: "توضیحات", numeric: false }],
+        rows: [{ c0: "100", c1: "شیر ۱", c2: "توضیح" }, { c0: "100", c1: "تکراری" }, { c1: "بدون کد" }],
+      }],
+    }],
+  },
+];
+const docs = CatalogToProductDocs(tree);
+assert.equal(docs.length, 1); // duplicate code and code-less row dropped
+assert.deepEqual(
+  { Id: docs[0].Id, Title: docs[0].Title, CategoryTitle: docs[0].CategoryTitle, SubcategoryTitle: docs[0].SubcategoryTitle, Description: docs[0].Description, source: docs[0].source },
+  { Id: "catalog:100", Title: "شیر ۱", CategoryTitle: "شیرآلات", SubcategoryTitle: "شیر برقی", Description: "توضیح", source: "file" }
+);
+console.log("requests & products: OK");

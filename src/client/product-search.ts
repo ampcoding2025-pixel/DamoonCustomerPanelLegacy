@@ -185,7 +185,7 @@ export function WireProductSearch(): void {
       meta.className = "mt-0.5 block truncate text-xs text-muted";
       meta.textContent = [
         product.code ? `کد ${product.code}` : "",
-        product.unitPrice ? `${FaNumber(product.unitPrice)} تومان` : "قیمت توافقی",
+        product.unitPrice ? `${FaNumber(product.unitPrice)} ریال` : "قیمت توافقی",
         product.unit,
         product.stock ? `موجودی ${product.stock}` : "",
       ]

@@ -12,6 +12,20 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Regex source that matches Persian text however it was typed: Arabic/Persian ی, ک and ه, ZWNJ or space between words. */
+export function PersianLooseSource(term: string): string {
+  return term
+    .trim()
+    .split(/[\s‌]+/)
+    .filter(Boolean)
+    .map((word) =>
+      Array.from(word)
+        .map((ch) => (/[یيى]/.test(ch) ? "[یيى]" : /[کك]/.test(ch) ? "[کك]" : /[هة]/.test(ch) ? "[هة]" : escapeRegex(ch)))
+        .join("")
+    )
+    .join("[\\s\\u200c]*");
+}
+
 export function ParseGridPage(req: Request): GridPageQuery {
   const requestedPage = Math.floor(Number(req.query.page) || 1);
   const requestedLimit = Math.floor(Number(req.query.limit) || 50);
@@ -34,7 +48,7 @@ export function DidarSearchFilter(q: string, fields: readonly string[]): Record<
     return {};
   }
 
-  const rx = new RegExp(escapeRegex(term), "i");
+  const rx = new RegExp(PersianLooseSource(term), "i");
   const clauses: Record<string, unknown>[] = fields.map((field) => ({ [field]: rx }));
   const digits = term.replace(/\D/g, "");
 

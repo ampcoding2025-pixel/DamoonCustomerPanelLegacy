@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { WantsJson } from "@/helpers/http";
 import { GetErrorMessage } from "../../helpers/error";
 import {
+  PURCHASE_FILE_LIMIT,
   PurchaseFileUpload,
 } from "../../utils/purchase-files";
 
@@ -29,6 +30,25 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
 
     req.session.flash = { type: "error", message };
     res.redirect("/checkout");
+  });
+}
+
+/** Multer middleware for the customer "submit a request" form: up to PURCHASE_FILE_LIMIT JPG/PNG/PDF files. */
+export function AcceptRequestFiles(req: Request, res: Response, next: NextFunction): void {
+  PurchaseFileUpload.array("files", PURCHASE_FILE_LIMIT)(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    const code = err && typeof err === "object" && "code" in err ? String((err as { code?: unknown }).code) : "";
+    const message =
+      code === "LIMIT_FILE_SIZE"
+        ? "حجم هر فایل حداکثر ۵ مگابایت است."
+        : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
+          ? `حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`
+          : GetErrorMessage(err, "آپلود فایل انجام نشد.");
+    req.session.flash = { type: "error", message };
+    res.redirect("/requests/new");
   });
 }
 

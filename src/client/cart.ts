@@ -23,8 +23,8 @@ export function FaNumber(value: number): string {
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
-/** Parses a Persian/English price label into a toman integer. */
-export function ParseToman(label: string): number {
+/** Parses a Persian/English price label into a rial integer. */
+export function ParseRial(label: string): number {
   let normalized = "";
   for (const char of label) {
     const fa = FA_DIGITS.indexOf(char);
@@ -39,7 +39,7 @@ export function CartMetaLine(item: { code?: string; unit?: string; unitPrice?: n
   if (item.code) {
     parts.push(`کد ${item.code}`);
   }
-  parts.push(item.unitPrice ? `${FaNumber(item.unitPrice)} تومان` : "قیمت توافقی");
+  parts.push(item.unitPrice ? `${FaNumber(item.unitPrice)} ریال` : "قیمت توافقی");
   if (item.unit) {
     parts.push(item.unit);
   }
@@ -242,7 +242,7 @@ export function WirePanelCart(): void {
       bottom.className = "mt-3 flex items-center justify-between gap-3";
       const lineTotal = document.createElement("span");
       lineTotal.className = "text-xs font-semibold text-brand";
-      lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} تومان` : "قیمت توافقی";
+      lineTotal.textContent = item.unitPrice ? `${FaNumber(item.unitPrice * item.quantity)} ریال` : "قیمت توافقی";
       bottom.append(stepper(customerId, item), lineTotal);
       row.append(top, bottom);
       list!.appendChild(row);
@@ -252,7 +252,7 @@ export function WirePanelCart(): void {
     checkoutWrap?.classList.toggle("hidden", items.length === 0);
     if (total) {
       total.classList.toggle("hidden", items.length === 0);
-      total.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} تومان` : items.length ? "قیمت این سفارش توافقی است." : "";
+      total.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش توافقی است." : "";
     }
   }
 

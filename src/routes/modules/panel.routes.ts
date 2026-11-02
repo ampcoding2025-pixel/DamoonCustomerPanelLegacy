@@ -12,7 +12,7 @@ import {
   SerializeExpert,
 } from "../../utils/expert-access";
 import { ResolvedCustomerAccount, SerializeCustomer } from "../../utils/customer-access";
-import { LoadCustomerInsights, TomanLabel } from "../../utils/customer-insights";
+import { LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
 import { FaNumber } from "../../utils/purchase-request";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../../types/user";
 import { FetchNewsPage } from "../../utils/news";
@@ -43,7 +43,7 @@ async function RenderPanel(req: Request, res: Response): Promise<void> {
       page: "dashboard",
       insights: await LoadCustomerInsights(sessionUser.id, String((customer as Record<string, unknown>).Id || "")),
       profileMissing: !account.deliveryAddress || !account.invoiceAddress || !account.receiverName,
-      TomanLabel,
+      RialLabel,
       FaNumber,
     });
     return;

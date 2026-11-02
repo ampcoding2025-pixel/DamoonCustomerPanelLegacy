@@ -32,4 +32,5 @@ export interface PurchaseHistoryItem {
   customerRating?: number;
   customerReview?: string;
   customerReviewAt?: string;
+  didarDealId?: string;
 }

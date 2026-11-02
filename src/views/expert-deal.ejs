@@ -103,13 +103,13 @@
           </p>
         </div>
         <% if (Number(line.total) || Number(line.unitPrice)) { %>
-        <p class="m-0 text-sm font-semibold text-brand"><%= FaNumber(Number(line.total) || Number(line.unitPrice)) %> تومان</p>
+        <p class="m-0 text-sm font-semibold text-brand"><%= FaNumber(Number(line.total) || Number(line.unitPrice)) %> ریال</p>
         <% } %>
       </div>
       <% }) %>
     </div>
     <% if (displayPrice) { %>
-    <p class="mt-4 mb-0 text-sm font-bold text-brand">مبلغ نهایی معامله: <%= FaNumber(displayPrice) %> تومان</p>
+    <p class="mt-4 mb-0 text-sm font-bold text-brand">مبلغ نهایی معامله: <%= FaNumber(displayPrice) %> ریال</p>
     <% } %>
     <% } %>
   </article>
