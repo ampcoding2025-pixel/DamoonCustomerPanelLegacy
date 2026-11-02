@@ -19,7 +19,7 @@
     </div>
     <% if (!hasTrend) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-      <p class="m-0 font-semibold text-brand">در ۱۲ ماه اخیر سندی صادر نشده</p>
+      <p class="m-0 font-semibold text-brand">در ۱۲ ماه اخیر سندی برای شما صادر نشده است</p>
       <p class="mt-2 mb-0 text-sm text-muted">با صدور فاکتور برای خریدهای شما، نمودار روند تکمیل می‌شود.</p>
     </div>
     <% } else { %>
@@ -48,7 +48,7 @@
       <p class="mt-0 mb-5 text-sm text-muted">سهم هر دسته از <%= FaNumber(reports.orderedLines) %> قلم سفارش‌داده‌شده از طریق پنل.</p>
       <% if (!reports.categories.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">هنوز قلمی سفارش نداده‌اید</p>
+        <p class="m-0 font-semibold text-brand">هنوز کالایی سفارش نداده‌اید</p>
         <a class="mt-3 inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
       </div>
       <% } else { %>
@@ -73,7 +73,7 @@
       <p class="mt-0 mb-5 text-sm text-muted">تفکیک فاکتورهای رسمی بر اساس ارز صدور.</p>
       <% if (!totalDocs) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">فاکتوری صادر نشده</p>
+        <p class="m-0 font-semibold text-brand">هنوز فاکتوری صادر نشده است</p>
         <p class="mt-2 mb-0 text-sm text-muted">پس از صدور فاکتور، سهم ریالی و ارزی اینجا نمایش داده می‌شود.</p>
       </div>
       <% } else { %>

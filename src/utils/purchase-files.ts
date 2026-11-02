@@ -87,7 +87,7 @@ export const PurchaseFileUpload = multer({
 export async function SavePurchaseFiles(requestId: string, files: Array<{ buffer: Buffer; mimetype: string; size: number; originalname: string }>): Promise<PurchaseAttachment[]> {
   const id = String(requestId || "").trim();
   if (!id) {
-    throw new HttpError("شناسه درخواست برای ذخیره فایل پیدا نشد.", 500);
+    throw new HttpError("شناسه درخواست برای ذخیره فایل یافت نشد.", 500);
   }
   if (files.length > PURCHASE_FILE_LIMIT) {
     throw new HttpError(`حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`, 400);
@@ -121,12 +121,12 @@ export async function ReadPurchaseFile(requestId: string, storedName: string): P
   const dir = RequestStorageDir(requestId);
   const name = path.basename(String(storedName || ""));
   if (!name || name !== storedName) {
-    throw new HttpError("فایل پیدا نشد.", 404);
+    throw new HttpError("فایل یافت نشد.", 404);
   }
   try {
     return await fs.readFile(path.join(dir, name));
   } catch {
-    throw new HttpError("فایل پیدا نشد.", 404);
+    throw new HttpError("فایل یافت نشد.", 404);
   }
 }
 

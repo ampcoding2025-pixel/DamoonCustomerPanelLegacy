@@ -184,7 +184,7 @@ export function CreateSettingsRoutes(): Router {
       StartDidarSync("users");
       req.session.flash = {
         type: "ok",
-        message: "سینک کاربران دیدار شروع شد. پیشرفت را در صفحه کاربران ببینید.",
+        message: "همگام‌سازی کاربران دیدار شروع شد. پیشرفت را در صفحه کاربران ببینید.",
       };
       res.redirect("/developer/members");
     })
@@ -250,7 +250,7 @@ export function CreateSettingsRoutes(): Router {
         type: "ok",
         message: enabled
           ? `حالت Live «${label}» فعال شد.`
-          : `حالت Live «${label}» غیرفعال شد — فقط داده سینک‌شده.`,
+          : `حالت Live «${label}» غیرفعال شد — فقط داده همگام‌سازی‌شده.`,
       };
       res.redirect("/developer/settings");
     })

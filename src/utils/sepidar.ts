@@ -321,7 +321,7 @@ export function StartSepidarProductSync(): SepidarSyncProgress {
       running: true,
       upserted: 0,
       total: 0,
-      message: "شروع سینک...",
+      message: "شروع همگام‌سازی…",
       error: "",
       done: false,
     });
@@ -333,7 +333,7 @@ export function StartSepidarProductSync(): SepidarSyncProgress {
 
 export async function RunSepidarProductSync(): Promise<{ count: number }> {
   if (job.busy) {
-    throw new HttpError("سینک محصولات در حال انجام است. کمی بعد دوباره تلاش کنید.", 429);
+    throw new HttpError("همگام‌سازی محصولات در حال انجام است. کمی بعد دوباره تلاش کنید.", 429);
   }
 
   job.busy = true;
@@ -341,7 +341,7 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
     running: true,
     upserted: 0,
     total: 0,
-    message: "در حال اتصال به سپیدار...",
+    message: "در حال اتصال به سپیدار…",
     error: "",
     done: false,
   });
@@ -355,7 +355,7 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
     while (offset <= MAX_PAGES) {
       try {
         setProgress({
-          message: offset === 1 ? "در حال دریافت اولین دسته از سپیدار..." : `در حال دریافت صفحه ${offset.toLocaleString("fa-IR")}...`,
+          message: offset === 1 ? "در حال دریافت اولین دسته از سپیدار…" : `در حال دریافت صفحه ${offset.toLocaleString("fa-IR")}…`,
         });
 
         const items = await fetchItemList({
@@ -386,12 +386,12 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
 
         offset += 1;
       } catch (err) {
-        const fail = err instanceof Error ? sanitizeSepidarText(err.message) : "سینک محصولات با سپیدار انجام نشد.";
+        const fail = err instanceof Error ? sanitizeSepidarText(err.message) : "همگام‌سازی محصولات با سپیدار انجام نشد.";
         setProgress({
           running: true,
           done: false,
           error: "",
-          message: `${fail} یک دقیقه وقفه، ادامه از صفحه ${offset.toLocaleString("fa-IR")}...`,
+          message: `${fail} یک دقیقه وقفه، ادامه از صفحه ${offset.toLocaleString("fa-IR")}…`,
         });
         await sleep(SYNC_ERROR_BREAK_MS);
       }
@@ -403,11 +403,11 @@ export async function RunSepidarProductSync(): Promise<{ count: number }> {
       done: true,
       upserted,
       total: upserted,
-      message: `${upserted.toLocaleString("fa-IR")} محصول از سپیدار با موفقیت سینک شد.`,
+      message: `${upserted.toLocaleString("fa-IR")} محصول از سپیدار با موفقیت همگام‌سازی شد.`,
     });
     return { count: upserted };
   } catch (err) {
-    const message = err instanceof Error ? sanitizeSepidarText(err.message) : "سینک محصولات با سپیدار انجام نشد.";
+    const message = err instanceof Error ? sanitizeSepidarText(err.message) : "همگام‌سازی محصولات با سپیدار انجام نشد.";
     setProgress({
       running: false,
       done: true,

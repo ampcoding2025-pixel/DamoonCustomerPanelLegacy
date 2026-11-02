@@ -28,7 +28,7 @@ export function CreateWebhookLogRoutes(): Router {
     AsyncHandler(async (req, res) => {
       const item = await GetWebhookLogById(String(req.params.id || ""));
       if (!item) {
-        res.status(404).json({ ok: false, message: "لاگ پیدا نشد." });
+        res.status(404).json({ ok: false, message: "لاگ یافت نشد." });
         return;
       }
       res.json({ ok: true, item, copyText: FormatWebhookLogForCopy(item) });

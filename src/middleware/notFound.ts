@@ -12,7 +12,7 @@ export default function NotFound(req: Request, res: Response, _next: NextFunctio
   }
 
   res.status(404).render("404", {
-    title: "صفحه پیدا نشد",
+    title: "صفحه مورد نظر یافت نشد",
     appName: config.appName,
     page: "404",
   });

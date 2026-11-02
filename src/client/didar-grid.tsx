@@ -533,10 +533,10 @@ function BaleChatIdCard({
       <div className="relative overflow-hidden rounded-[24px] border border-[#d3dce8] bg-gradient-to-l from-[#eef3fb] via-white to-white p-4 shadow-sm">
         <div className="pointer-events-none absolute -top-12 -left-8 h-32 w-32 rounded-full bg-brand/8" />
         <div className="relative">
-          <p className="m-0 text-[11px] font-bold text-muted">آیدی در بله</p>
+          <p className="m-0 text-[11px] font-bold text-muted">شناسه در بله</p>
           <p className="mt-0.5 mb-2 text-base font-black text-ink">اعلان درخواست خرید</p>
           <p className="mt-0 mb-3 text-xs leading-6 text-muted">
-            شناسه گفتگوی کارشناس در بله را وارد کنید. با ثبت درخواست خرید توسط مشتری، پیام برای این آیدی ارسال می‌شود.
+            شناسه گفتگوی کارشناس در بله را وارد کنید. با ثبت درخواست خرید توسط مشتری، پیام برای این شناسه ارسال می‌شود.
           </p>
           <label className="mb-2 block text-[11px] font-bold text-muted" htmlFor="expert-bale-chat-id">
             chat_id یا @channel
@@ -559,7 +559,7 @@ function BaleChatIdCard({
                 value ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
               }`}
             >
-              {value ? "آیدی بله ثبت شده" : "آیدی بله ثبت نشده"}
+              {value ? "شناسه بله ثبت شده" : "شناسه بله ثبت نشده"}
             </span>
             <button
               className="inline-flex h-9 items-center rounded-full bg-brand px-3.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
@@ -567,7 +567,7 @@ function BaleChatIdCard({
               disabled={busy}
               onClick={() => onSave(draft.trim())}
             >
-              {busy ? "در حال ذخیره..." : "ذخیره آیدی بله"}
+              {busy ? "در حال ذخیره…" : "ذخیره شناسه بله"}
             </button>
           </div>
         </div>
@@ -813,12 +813,12 @@ function DetailsModal({
       });
       const payload = (await res.json()) as { ok?: boolean; message?: string; baleChatId?: string };
       if (!res.ok || !payload?.ok) {
-        throw new Error(payload?.message || "ذخیره آیدی بله انجام نشد.");
+        throw new Error(payload?.message || "ذخیره شناسه بله انجام نشد.");
       }
       onBaleChatIdChange(String(payload.baleChatId || ""));
-      setBaleSuccess(payload.message || "آیدی بله ذخیره شد.");
+      setBaleSuccess(payload.message || "شناسه بله ذخیره شد.");
     } catch (err) {
-      setBaleError(err instanceof Error ? err.message : "ذخیره آیدی بله انجام نشد.");
+      setBaleError(err instanceof Error ? err.message : "ذخیره شناسه بله انجام نشد.");
     } finally {
       setBaleBusy(false);
     }
@@ -1029,7 +1029,7 @@ function GridPager({
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="m-0 text-xs text-muted">
-        {loading ? "در حال بارگذاری..." : `${faCount(from)} تا ${faCount(to)} از ${faCount(total)} مورد`}
+        {loading ? "در حال بارگذاری…" : `${faCount(from)} تا ${faCount(to)} از ${faCount(total)} مورد`}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <select
@@ -1339,13 +1339,13 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="جستجو در نام، موبایل، کد یا شناسه..."
+          placeholder="جستجو در نام، موبایل، کد یا شناسه…"
         />
       </div>
       {loadError ? <p className="mb-4 text-sm text-red-600">{loadError}</p> : null}
       <div className="relative h-[min(640px,calc(100vh-360px))] min-h-[420px] overflow-hidden rounded-[24px] border border-line">
         {loading ? (
-          <div className="absolute inset-0 z-10 grid place-items-center bg-white/70 text-sm font-bold text-brand">در حال بارگذاری...</div>
+          <div className="absolute inset-0 z-10 grid place-items-center bg-white/70 text-sm font-bold text-brand">در حال بارگذاری…</div>
         ) : null}
         <AgGridProvider modules={[AllCommunityModule]}>
           <div className="h-full w-full">
@@ -1356,7 +1356,7 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
               defaultColDef={defaultColDef}
               enableRtl
               localeText={localeText}
-              overlayNoRowsTemplate={emptyText || "ردیفی برای نمایش نیست"}
+              overlayNoRowsTemplate={emptyText || "موردی برای نمایش وجود ندارد"}
               pagination={false}
               context={{ openDetails, actionLabel: detailsLabel, manageUrl }}
               animateRows

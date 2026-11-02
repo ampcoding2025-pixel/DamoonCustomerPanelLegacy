@@ -21,7 +21,7 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
           ? "ارسال فایل در ثبت سفارش امکان‌پذیر نیست."
-          : GetErrorMessage(err, "آپلود فایل انجام نشد.");
+          : GetErrorMessage(err, "بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.");
 
     if (WantsJson(req)) {
       res.status(400).json({ ok: false, message });
@@ -46,7 +46,7 @@ export function AcceptRequestFiles(req: Request, res: Response, next: NextFuncti
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
           ? `حداکثر ${PURCHASE_FILE_LIMIT.toLocaleString("fa-IR")} فایل می‌توانید پیوست کنید.`
-          : GetErrorMessage(err, "آپلود فایل انجام نشد.");
+          : GetErrorMessage(err, "بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.");
     req.session.flash = { type: "error", message };
     res.redirect("/requests/new");
   });

@@ -214,7 +214,7 @@ export function CreateDeveloperRoutes(): Router {
       const record = await FindDidarUserByPanelId(String(req.params.id || ""));
 
       if (!record) {
-        res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+        res.status(404).json({ ok: false, message: "کاربر یافت نشد." });
         return;
       }
 
@@ -241,12 +241,12 @@ export function CreateDeveloperRoutes(): Router {
       const id = String(req.params.id || "");
       const record = await FindDidarUserByPanelId(id);
       if (!record) {
-        res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+        res.status(404).json({ ok: false, message: "کاربر یافت نشد." });
         return;
       }
 
       if (!req.body || typeof req.body !== "object" || !("baleChatId" in req.body)) {
-        res.status(400).json({ ok: false, message: "مقدار آیدی بله ارسال نشد." });
+        res.status(400).json({ ok: false, message: "مقدار شناسه بله ارسال نشد." });
         return;
       }
 
@@ -254,7 +254,7 @@ export function CreateDeveloperRoutes(): Router {
       if (raw && !/^-?\d+$/.test(raw) && !/^@[A-Za-z0-9_]{3,32}$/.test(raw)) {
         res.status(400).json({
           ok: false,
-          message: "آیدی بله باید عددی (chat_id) یا نام کاربری کانال با @ باشد.",
+          message: "شناسه بله باید عددی (chat_id) یا نام کاربری کانال با @ باشد.",
         });
         return;
       }
@@ -263,7 +263,7 @@ export function CreateDeveloperRoutes(): Router {
       res.json({
         ok: true,
         baleChatId,
-        message: baleChatId ? "آیدی بله ذخیره شد." : "آیدی بله پاک شد.",
+        message: baleChatId ? "شناسه بله ذخیره شد." : "شناسه بله پاک شد.",
       });
     })
   );
@@ -290,7 +290,7 @@ export function CreateDeveloperRoutes(): Router {
           rowsUrl: "/developer/members/data",
           detailUrl: "/developer/members/data/",
           columns: GridColumns(UserGridKeys),
-          emptyText: "هنوز کاربری سینک نشده",
+          emptyText: "هنوز کاربری همگام‌سازی نشده",
           actionLabel: "ویرایش",
           entityLabel: "کاربر",
         },
@@ -306,13 +306,13 @@ export function CreateDeveloperRoutes(): Router {
       const reset = Boolean(BodyValue(req, "resetPassword"));
       const record = await DidarUser.findOne({ Id: id }).lean();
       if (!record) {
-        res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+        res.status(404).json({ ok: false, message: "کاربر یافت نشد." });
         return;
       }
       const access = reset ? await ResetExpertPassword(id) : await EnsureExpertAccess(record);
 
       if (!access) {
-        res.status(404).json({ ok: false, message: "کاربر پیدا نشد." });
+        res.status(404).json({ ok: false, message: "کاربر یافت نشد." });
         return;
       }
 
@@ -328,7 +328,7 @@ export function CreateDeveloperRoutes(): Router {
     }
   );
 
-  router.post("/developer/members/sync", RequireDeveloper, DidarSyncPost("users", "/developer/members", "سینک کاربران با دیدار انجام نشد."));
+  router.post("/developer/members/sync", RequireDeveloper, DidarSyncPost("users", "/developer/members", "همگام‌سازی کاربران با دیدار انجام نشد."));
 
   router.get(
     "/developer/companies/data",
@@ -370,7 +370,7 @@ export function CreateDeveloperRoutes(): Router {
       const record = await DidarCompany.findOne({ Id: String(req.params.id || "") }).lean();
 
       if (!record) {
-        res.status(404).json({ ok: false, message: "شرکت پیدا نشد." });
+        res.status(404).json({ ok: false, message: "شرکت یافت نشد." });
         return;
       }
 
@@ -410,7 +410,7 @@ export function CreateDeveloperRoutes(): Router {
           rowsUrl: "/developer/companies/data",
           detailUrl: "/developer/companies/data/",
           columns: GridColumns(CompanyGridKeys),
-          emptyText: "هنوز شرکتی سینک نشده",
+          emptyText: "هنوز شرکتی همگام‌سازی نشده",
           actionLabel: "جزئیات",
           entityLabel: "شرکت",
         },
@@ -426,7 +426,7 @@ export function CreateDeveloperRoutes(): Router {
     }
   );
 
-  router.post("/developer/companies/sync", RequireDeveloper, DidarSyncPost("companies", "/developer/companies", "سینک شرکت‌ها با دیدار انجام نشد."));
+  router.post("/developer/companies/sync", RequireDeveloper, DidarSyncPost("companies", "/developer/companies", "همگام‌سازی شرکت‌ها با دیدار انجام نشد."));
 
   router.get(
     "/developer/customers/data",
@@ -470,7 +470,7 @@ export function CreateDeveloperRoutes(): Router {
       const record = await DidarCustomer.findOne({ Id: String(req.params.id || "") }).lean();
 
       if (!record) {
-        res.status(404).json({ ok: false, message: "مشتری پیدا نشد." });
+        res.status(404).json({ ok: false, message: "مشتری یافت نشد." });
         return;
       }
 
@@ -505,7 +505,7 @@ export function CreateDeveloperRoutes(): Router {
           : await EnsureCustomerAccessByDidarId(id);
 
       if (!access) {
-        res.status(404).json({ ok: false, message: "مشتری پیدا نشد." });
+        res.status(404).json({ ok: false, message: "مشتری یافت نشد." });
         return;
       }
 
@@ -531,7 +531,7 @@ export function CreateDeveloperRoutes(): Router {
           rowsUrl: "/developer/customers/data",
           detailUrl: "/developer/customers/data/",
           columns: GridColumns(CustomerGridKeys),
-          emptyText: "هنوز مشتری‌ای سینک نشده",
+          emptyText: "هنوز مشتری‌ای همگام‌سازی نشده",
           actionLabel: "جزئیات",
           entityLabel: "مشتری",
         },
@@ -547,7 +547,7 @@ export function CreateDeveloperRoutes(): Router {
     }
   );
 
-  router.post("/developer/customers/sync", RequireDeveloper, DidarSyncPost("customers", "/developer/customers", "سینک مشتریان با دیدار انجام نشد."));
+  router.post("/developer/customers/sync", RequireDeveloper, DidarSyncPost("customers", "/developer/customers", "همگام‌سازی مشتریان با دیدار انجام نشد."));
 
   router.get(
     "/developer/products/data",
@@ -582,7 +582,7 @@ export function CreateDeveloperRoutes(): Router {
       const record = await DidarProduct.findOne({ Id: String(req.params.id || "") }).lean();
 
       if (!record) {
-        res.status(404).json({ ok: false, message: "محصول پیدا نشد." });
+        res.status(404).json({ ok: false, message: "محصول یافت نشد." });
         return;
       }
 
@@ -614,7 +614,7 @@ export function CreateDeveloperRoutes(): Router {
           rowsUrl: "/developer/products/data",
           detailUrl: "/developer/products/data/",
           columns: GridColumns(ProductGridKeys),
-          emptyText: "هنوز محصولی سینک نشده",
+          emptyText: "هنوز محصولی همگام‌سازی نشده",
           actionLabel: "جزئیات",
           entityLabel: "محصول",
         },
@@ -630,7 +630,7 @@ export function CreateDeveloperRoutes(): Router {
     }
   );
 
-  router.post("/developer/products/sync", RequireDeveloper, DidarSyncPost("products", "/developer/products", "سینک محصولات با دیدار انجام نشد."));
+  router.post("/developer/products/sync", RequireDeveloper, DidarSyncPost("products", "/developer/products", "همگام‌سازی محصولات با دیدار انجام نشد."));
 
   router.post(
     "/developer/products/sync-files",
@@ -642,10 +642,10 @@ export function CreateDeveloperRoutes(): Router {
           type: upserted ? "ok" : "error",
           message: upserted
             ? `${upserted.toLocaleString("fa-IR")} محصول از فایل‌های پوشه products در جدول محصولات ثبت شد${removed ? ` و ${removed.toLocaleString("fa-IR")} محصول حذف‌شده از فایل‌ها پاک شد` : ""}.`
-            : "در پوشه products محصولی پیدا نشد.",
+            : "در پوشه products محصولی یافت نشد.",
         };
       } catch (err) {
-        req.session.flash = { type: "error", message: GetErrorMessage(err, "سینک محصولات از فایل‌ها انجام نشد.") };
+        req.session.flash = { type: "error", message: GetErrorMessage(err, "همگام‌سازی محصولات از فایل‌ها انجام نشد.") };
       }
       res.redirect("/developer/products");
     })
@@ -681,7 +681,7 @@ export function CreateDeveloperRoutes(): Router {
       const record = await DidarDeal.findOne({ Id: String(req.params.id || "") }).lean();
 
       if (!record) {
-        res.status(404).json({ ok: false, message: "معامله پیدا نشد." });
+        res.status(404).json({ ok: false, message: "معامله یافت نشد." });
         return;
       }
 
@@ -711,7 +711,7 @@ export function CreateDeveloperRoutes(): Router {
           detailUrl: "/developer/deals/data/",
           manageUrl: "/developer/deal/",
           columns: GridColumns(DealGridKeys),
-          emptyText: "هنوز معامله‌ای سینک نشده",
+          emptyText: "هنوز معامله‌ای همگام‌سازی نشده",
           actionLabel: "مدیریت",
           entityLabel: "معامله",
         },
@@ -727,7 +727,7 @@ export function CreateDeveloperRoutes(): Router {
     }
   );
 
-  router.post("/developer/deals/sync", RequireDeveloper, DidarSyncPost("deals", "/developer/deals", "سینک معاملات با دیدار انجام نشد."));
+  router.post("/developer/deals/sync", RequireDeveloper, DidarSyncPost("deals", "/developer/deals", "همگام‌سازی معاملات با دیدار انجام نشد."));
 
   router.get(
     "/developer/deal/:id",
@@ -735,7 +735,7 @@ export function CreateDeveloperRoutes(): Router {
     asyncHandler(async (req, res) => {
       const deal = await LoadDealWorkspace(String(req.params.id || ""));
       if (!deal) {
-        throw new HttpError("معامله پیدا نشد.", 404);
+        throw new HttpError("معامله یافت نشد.", 404);
       }
 
       res.render("expert-deal", {
@@ -765,7 +765,7 @@ export function CreateDeveloperRoutes(): Router {
       try {
         const deal = await LoadDealWorkspace(String(req.params.id || ""));
         if (!deal) {
-          throw new HttpError("معامله پیدا نشد.", 404);
+          throw new HttpError("معامله یافت نشد.", 404);
         }
         await UpdateDealOrder(deal.id, BodyValue(req, "items"));
         FinishDealAction(req, res, true, "اقلام سفارش در دیدار به‌روز شد.", redirectTo);
@@ -783,7 +783,7 @@ export function CreateDeveloperRoutes(): Router {
       try {
         const deal = await LoadDealWorkspace(String(req.params.id || ""));
         if (!deal) {
-          throw new HttpError("معامله پیدا نشد.", 404);
+          throw new HttpError("معامله یافت نشد.", 404);
         }
         const kind = DocumentKindFrom(BodyValue(req, "kind"));
         await IssueDealDocument(deal.id, kind, {}, {

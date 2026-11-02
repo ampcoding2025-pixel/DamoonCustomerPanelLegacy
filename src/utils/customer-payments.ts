@@ -84,24 +84,24 @@ export function ParsePaymentForm(body: Record<string, unknown>, dealOptions: Arr
   const errors: PaymentFormErrors = {};
   const method = field(body, "method") as PaymentMethod;
   if (!PAYMENT_METHODS.includes(method)) {
-    errors.method = "روش پرداخت را انتخاب کنید.";
+    errors.method = "لطفاً روش پرداخت را انتخاب کنید.";
   }
 
   const amount = Number(digits(body, "amount"));
   if (!Number.isInteger(amount) || amount < 10000 || amount > MAX_AMOUNT) {
-    errors.amount = "مبلغ را به ریال و حداقل ۱۰٬۰۰۰ ریال وارد کنید.";
+    errors.amount = "لطفاً مبلغ را به ریال و دست‌کم ۱۰٬۰۰۰ ریال وارد کنید.";
   }
 
   const date = ParseJalaliDate(body.paidAt);
   if (!date) {
-    errors.paidAt = "تاریخ را به شکل ۱۴۰۵/۰۸/۱۰ وارد کنید.";
+    errors.paidAt = "لطفاً تاریخ را به شکل ۱۴۰۵/۰۸/۱۰ وارد کنید.";
   } else if (method === "deposit" && date.date.getTime() > Date.now() + DAY_MS) {
     errors.paidAt = "تاریخ واریز نمی‌تواند در آینده باشد.";
   }
 
   const bank = field(body, "bank", 40);
   if (!(IRAN_BANKS as readonly string[]).includes(bank)) {
-    errors.bank = "بانک را از فهرست انتخاب کنید.";
+    errors.bank = "لطفاً بانک را از فهرست انتخاب کنید.";
   }
 
   const dealId = field(body, "dealId", 64);
@@ -125,7 +125,7 @@ export function ParsePaymentForm(body: Record<string, unknown>, dealOptions: Arr
     doc.trackingCode = digits(body, "trackingCode");
     doc.depositorName = field(body, "depositorName", 80);
     if (!/^\d{4,30}$/.test(String(doc.trackingCode))) {
-      errors.trackingCode = "شماره پیگیری یا مرجع فیش را (فقط عدد) وارد کنید.";
+      errors.trackingCode = "لطفاً شماره پیگیری یا شماره مرجع فیش را فقط به صورت عدد وارد کنید.";
     }
   } else if (method === "cheque") {
     doc.sayadId = digits(body, "sayadId");
@@ -133,13 +133,13 @@ export function ParsePaymentForm(body: Record<string, unknown>, dealOptions: Arr
     doc.branch = field(body, "branch", 80);
     doc.issuerName = field(body, "issuerName", 80);
     if (!/^\d{16}$/.test(String(doc.sayadId))) {
-      errors.sayadId = "شناسه صیادی ۱۶ رقمی چک را وارد کنید.";
+      errors.sayadId = "لطفاً شناسه صیادی ۱۶ رقمی چک را وارد کنید.";
     }
     if (!/^\d{4,20}$/.test(String(doc.chequeNumber))) {
-      errors.chequeNumber = "شماره سریال چک را وارد کنید.";
+      errors.chequeNumber = "لطفاً شماره سریال چک را وارد کنید.";
     }
     if (!doc.issuerName) {
-      errors.issuerName = "نام صاحب حساب چک را وارد کنید.";
+      errors.issuerName = "لطفاً نام صاحب حساب چک را وارد کنید.";
     }
   }
 
@@ -161,7 +161,7 @@ export async function SubmitCustomerPayment(
   const duplicate = await CustomerPayment.exists({ ...duplicateKey, method: doc.method, status: { $ne: "rejected" } } as Record<string, unknown>);
   if (duplicate) {
     const key = doc.method === "deposit" ? "trackingCode" : "sayadId";
-    return { ok: false as const, errors: { [key]: "این مورد قبلاً ثبت شده و در حال بررسی یا تأیید شده است." } };
+    return { ok: false as const, errors: { [key]: "این پرداخت قبلاً ثبت شده و در حال بررسی است یا تأیید شده است." } };
   }
 
   const created = await CustomerPayment.create({
@@ -258,7 +258,7 @@ export async function ListPaymentsForReview(status: PaymentStatus | "", page: nu
 
 export async function ReviewCustomerPayment(id: string, status: unknown, note: unknown, reviewer: string): Promise<void> {
   if (!mongoose.isValidObjectId(id)) {
-    throw new HttpError("پرداخت پیدا نشد.", 404);
+    throw new HttpError("پرداخت یافت نشد.", 404);
   }
   const next = String(status || "") as PaymentStatus;
   if (!PAYMENT_STATUSES.includes(next)) {
@@ -266,12 +266,12 @@ export async function ReviewCustomerPayment(id: string, status: unknown, note: u
   }
   const reviewNote = String(note ?? "").trim().slice(0, 500);
   if (next === "rejected" && !reviewNote) {
-    throw new HttpError("برای رد پرداخت، دلیل را بنویسید تا مشتری ببیند.", 400);
+    throw new HttpError("برای رد پرداخت، لطفاً دلیل آن را بنویسید تا برای مشتری نمایش داده شود.", 400);
   }
   const updated = await CustomerPayment.findByIdAndUpdate(id, {
     $set: { status: next, reviewNote, reviewedBy: reviewer, reviewedAt: next === "pending" ? null : new Date() },
   });
   if (!updated) {
-    throw new HttpError("پرداخت پیدا نشد.", 404);
+    throw new HttpError("پرداخت یافت نشد.", 404);
   }
 }

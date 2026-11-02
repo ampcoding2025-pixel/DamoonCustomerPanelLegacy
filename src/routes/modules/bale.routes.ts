@@ -105,7 +105,7 @@ export function CreateBaleRoutes(): Router {
       const webhook = await GetBaleWebhookStatus(base);
 
       res.render("bale-messenger", {
-        title: "پیامرسان بله",
+        title: "پیام‌رسان بله",
         page: "bale-messenger",
         history,
         users,
@@ -139,8 +139,8 @@ export function CreateBaleRoutes(): Router {
       const support = clear ? "" : raw;
       await SetBaleSupportChatId(support);
       const message = support
-        ? "آیدی اکانت پشتیبانی ذخیره شد. پیام‌های دریافتی مشتریان از طریق ربات به این اکانت ارسال می‌شوند."
-        : "آیدی اکانت پشتیبانی پاک شد.";
+        ? "شناسه حساب پشتیبانی ذخیره شد. پیام‌های دریافتی مشتریان از طریق ربات به این حساب ارسال می‌شوند."
+        : "شناسه حساب پشتیبانی پاک شد.";
       if (WantsJson(req)) {
         res.json({ ok: true, message, supportChatId: support });
         return;
@@ -231,10 +231,10 @@ export function CreateBaleRoutes(): Router {
         }
         if (result.users.created > 0 || result.users.updated > 0) {
           parts.push(
-            `${result.users.total.toLocaleString("fa-IR")} کاربر بله (${result.users.created.toLocaleString("fa-IR")} جدید، ${result.users.updated.toLocaleString("fa-IR")} بروزرسانی).`
+            `${result.users.total.toLocaleString("fa-IR")} کاربر بله (${result.users.created.toLocaleString("fa-IR")} جدید، ${result.users.updated.toLocaleString("fa-IR")} به‌روزرسانی).`
           );
         } else {
-          parts.push("لیست کاربران بله بروزرسانی شد.");
+          parts.push("فهرست کاربران بله به‌روزرسانی شد.");
         }
         if (result.webhook.active) {
           parts.push("Webhook فعال است.");
@@ -248,7 +248,7 @@ export function CreateBaleRoutes(): Router {
         }
         req.session.flash = { type: "ok", message };
       } catch (err) {
-        const message = GetErrorMessage(err, "بروزرسانی پیام‌های دریافتی انجام نشد.");
+        const message = GetErrorMessage(err, "به‌روزرسانی پیام‌های دریافتی انجام نشد.");
         if (WantsJson(req)) {
           res.status(400).json({ ok: false, message });
           return;

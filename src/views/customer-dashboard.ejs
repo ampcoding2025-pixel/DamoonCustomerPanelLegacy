@@ -22,7 +22,7 @@
 
   <% if (profileMissing) { %>
   <a class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-amber-50 px-5 py-4 text-amber-900 no-underline hover:bg-amber-100" href="/account#delivery">
-    <span class="text-sm font-semibold">آدرس فاکتور، آدرس تحویل یا شخص تحویل‌گیرنده را در پروفایل کامل کنید تا سفارش‌ها سریع‌تر ارسال شوند.</span>
+    <span class="text-sm font-semibold">برای ارسال سریع‌تر سفارش‌ها، لطفاً آدرس فاکتور، آدرس تحویل و مشخصات تحویل‌گیرنده را در پروفایل خود تکمیل کنید.</span>
     <span class="text-sm font-bold">تکمیل پروفایل</span>
   </a>
   <% } %>
@@ -50,8 +50,8 @@
       </div>
       <% if (!recentRequests.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نشده</p>
-        <p class="mt-2 mb-4 text-sm text-muted">محصول را از جستجوی بالای صفحه یا فهرست محصولات به سبد اضافه کنید یا از «ثبت درخواست» نیازتان را بنویسید.</p>
+        <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نکرده‌اید</p>
+        <p class="mt-2 mb-4 text-sm text-muted">کالای مورد نظر را از جستجوی بالای صفحه یا فهرست محصولات به سبد اضافه کنید، یا نیاز خود را از بخش «ثبت درخواست» برای ما بنویسید.</p>
         <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
       </div>
       <% } else { %>
@@ -81,8 +81,8 @@
       </div>
       <% if (!recentDocs.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">فاکتوری صادر نشده</p>
-        <p class="mt-2 mb-0 text-sm text-muted">فاکتورها پس از صدور اینجا می‌آیند؛ پیش‌فاکتورها در کارت هر درخواست هستند.</p>
+        <p class="m-0 font-semibold text-brand">هنوز فاکتوری صادر نشده است</p>
+        <p class="mt-2 mb-0 text-sm text-muted">فاکتورها پس از صدور در این بخش نمایش داده می‌شوند و پیش‌فاکتورها در کارت هر درخواست قرار دارند.</p>
       </div>
       <% } else { %>
       <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">

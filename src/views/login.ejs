@@ -18,7 +18,7 @@
       <section class="grid place-items-center px-6 pt-24 pb-12 lg:border-l-4 lg:border-brand lg:bg-white">
         <form class="w-full max-w-[360px] overflow-hidden rounded-2xl border-t-4 border-brand bg-white p-6 shadow-xl lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" method="post" action="/login" dir="rtl" autocomplete="on">
           <h1 class="m-0 text-[42px] leading-tight tracking-tight text-brand">ورود</h1>
-          <p class="mt-2.5 mb-7 text-[15px] text-muted"><% if (typeof expertPanelEnabled !== "undefined" && expertPanelEnabled) { %>کارشناسان و اعضای باشگاه با ایمیل، مشتریان با ایمیل یا موبایل وارد می‌شوند.<% } else { %>اعضای باشگاه با ایمیل، مشتریان با ایمیل یا موبایل وارد می‌شوند.<% } %></p>
+          <p class="mt-2.5 mb-7 text-[15px] text-muted"><% if (typeof expertPanelEnabled !== "undefined" && expertPanelEnabled) { %>به باشگاه مشتریان دامون خوش آمدید. مشتریان گرامی با ایمیل یا شماره موبایل، و کارشناسان و اعضای باشگاه با ایمیل وارد شوند.<% } else { %>به باشگاه مشتریان دامون خوش آمدید. مشتریان گرامی با ایمیل یا شماره موبایل، و اعضای باشگاه با ایمیل وارد شوند.<% } %></p>
 
           <% if (loginError) { %>
           <p class="mb-3.5 rounded-lg bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><%= loginError %></p>
@@ -26,7 +26,7 @@
           <p class="mb-3.5 rounded-lg px-3 py-2.5 text-[13px] <%= flash.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800' %>"><%= flash.message %></p>
           <% } %>
 
-          <label class="mb-2 block text-[13px] text-muted" for="email">ایمیل یا موبایل</label>
+          <label class="mb-2 block text-[13px] text-muted" for="email">ایمیل یا شماره موبایل</label>
           <input
             class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             id="email"
@@ -52,7 +52,7 @@
             autocomplete="current-password"
           />
 
-          <label class="mb-2 block text-[13px] text-muted" for="captcha">کپچا</label>
+          <label class="mb-2 block text-[13px] text-muted" for="captcha">کد امنیتی</label>
           <%- include("partials/captcha") %>
           <input
             class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -66,13 +66,13 @@
             autocapitalize="off"
             spellcheck="false"
             inputmode="text"
-            placeholder="کد تصویر"
+            placeholder="کد امنیتی"
           />
 
           <button class="mt-1 flex h-12 w-full items-center justify-center rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark" type="submit">ورود به پنل</button>
 
           <% if (typeof registrationEnabled === "undefined" || registrationEnabled) { %>
-          <p class="mt-5 text-center text-sm text-muted">حساب ندارید؟ <a class="font-semibold text-brand no-underline" href="/register">ثبت‌نام کنید</a></p>
+          <p class="mt-5 text-center text-sm text-muted">حساب کاربری ندارید؟ <a class="font-semibold text-brand no-underline" href="/register">ثبت‌نام کنید</a></p>
           <% } %>
         </form>
       </section>

@@ -5,7 +5,7 @@
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">سفارش</p>
     <h1 class="mt-2 mb-1 text-2xl font-bold">ثبت سفارش خرید</h1>
-    <p class="mt-0 mb-0 text-sm text-white/75">محصولات سبد را بررسی کنید و از ستون کنار، سفارش را ثبت کنید.</p>
+    <p class="mt-0 mb-0 text-sm text-white/75">محصولات سبد خرید را بررسی کنید و سفارش خود را از ستون کناری ثبت کنید.</p>
   </div>
 
   <div class="grid gap-4 xl:grid-cols-12">
@@ -13,12 +13,12 @@
       <div class="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 class="mt-0 mb-1 text-lg font-bold text-brand">محصولات سفارش</h2>
-          <p class="mt-0 mb-0 text-sm text-muted">تعداد را همین‌جا کم و زیاد کنید.</p>
+          <p class="mt-0 mb-0 text-sm text-muted">در صورت نیاز، تعداد هر کالا را در همین بخش تغییر دهید.</p>
         </div>
         <span class="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-brand-soft px-2 text-xs font-bold text-brand" data-purchase-badge>۰</span>
       </div>
       <div class="max-h-[min(70vh,44rem)] space-y-2 overflow-y-auto" data-purchase-cart></div>
-      <p class="mb-0 text-sm text-muted" data-purchase-empty>سبد خالی است. از صفحه محصولات «افزودن به سبد خرید» را بزنید.</p>
+      <p class="mb-0 text-sm text-muted" data-purchase-empty>سبد خرید شما خالی است. از صفحه محصولات، گزینه «افزودن به سبد خرید» را انتخاب کنید.</p>
       <p class="mt-4 mb-0 hidden rounded-2xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand" data-purchase-total></p>
       <p class="mt-4 mb-0">
         <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/products">بازگشت به محصولات</a>
@@ -35,10 +35,10 @@
     >
       <input type="hidden" name="items" value="[]" data-purchase-items />
       <h2 class="mt-0 mb-1 text-lg font-bold text-brand">ثبت سفارش</h2>
-      <p class="mt-0 mb-4 text-sm text-muted">توضیح اختیاری است. سپس کپچا را وارد کنید.</p>
+      <p class="mt-0 mb-4 text-sm text-muted">در صورت تمایل توضیحی بنویسید و سپس کد امنیتی را وارد کنید.</p>
       <label class="mb-2 block text-[13px] text-muted" for="note">توضیح سفارش <span class="font-normal text-muted/70">(اختیاری)</span></label>
       <textarea class="mb-3 min-h-24 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="note" name="note" maxlength="500" placeholder="مثلاً زمان تحویل یا توضیح سفارش"></textarea>
-      <label class="mb-2 block text-[13px] text-muted" for="purchase-captcha">کپچا</label>
+      <label class="mb-2 block text-[13px] text-muted" for="purchase-captcha">کد امنیتی</label>
       <%- include("partials/captcha", { captchaImage }) %>
       <input
         class="mb-4 h-12 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 text-sm tracking-[0.35em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -50,7 +50,7 @@
         autocapitalize="off"
         spellcheck="false"
         maxlength="8"
-        placeholder="کد تصویر را وارد کنید"
+        placeholder="کد امنیتی را وارد کنید"
         required
       />
       <p class="mb-3 hidden rounded-2xl px-4 py-3 text-sm" data-purchase-form-error></p>

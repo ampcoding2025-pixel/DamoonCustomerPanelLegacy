@@ -66,10 +66,10 @@ export function MemberSinceLabel(iso?: string | null): string {
   years = Math.max(0, years);
 
   if (years < 1) {
-    return "کمتر از یک ساله که در کنار هم هستیم";
+    return "کمتر از یک سال است که همراه ما هستید";
   }
 
-  return `${years.toLocaleString("fa-IR")} ساله که در کنار هم هستیم`;
+  return `${years.toLocaleString("fa-IR")} سال است که همراه ما هستید`;
 }
 
 /** Loads joinedAt for sessions created before this field existed. */

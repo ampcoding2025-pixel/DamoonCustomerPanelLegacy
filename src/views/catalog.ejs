@@ -18,7 +18,7 @@
         : mode === "groups"
           ? sel.subcategory.groups.map((group) => ({ href: groupUrl(sel.category, sel.subcategory, group), title: group.title, meta: `${fa(group.rows.length)} محصول` }))
           : [];
-  const emptyText = mode === "cats" ? "هنوز دسته‌بندی‌ای ثبت نشده است." : mode === "subs" ? "در این دسته زیردسته‌ای نیست." : "در این زیردسته فهرستی نیست.";
+  const emptyText = mode === "cats" ? "هنوز دسته‌بندی‌ای ثبت نشده است." : mode === "subs" ? "این دسته زیردسته‌ای ندارد." : "در این زیردسته هنوز محصولی ثبت نشده است.";
 %>
 
 <section class="catalog-page" data-catalog-page>
@@ -91,7 +91,7 @@
         <% if (mode === "table") { %>
         با جستجو یا فیلتر روی هر ستون، سریع‌تر به محصول مورد نظرتان برسید.
         <% } else { %>
-        از سایدبار یا کارت‌ها وارد زیردسته شوید؛ فهرست محصولات در مرحله آخر به صورت جدول نمایش داده می‌شود.
+        دسته مورد نظر را از منوی کناری یا کارت‌های زیر انتخاب کنید تا فهرست محصولات آن نمایش داده شود.
         <% } %>
       </p>
     </div>
@@ -137,7 +137,7 @@
     <section class="club-card p-4 sm:p-5">
       <script type="application/json" id="catalog-grid-config"><%- JSON.stringify(tableConfig).replace(/</g, "\\u003c") %></script>
       <div id="catalog-grid-root">
-        <p class="m-0 py-10 text-center text-sm text-muted">در حال بارگذاری جدول...</p>
+        <p class="m-0 py-10 text-center text-sm text-muted">در حال بارگذاری جدول…</p>
       </div>
     </section>
     <script src="/js/catalog-grid.js"></script>

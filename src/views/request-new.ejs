@@ -4,7 +4,7 @@
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
     <h1 class="mt-2 mb-1 text-2xl font-bold">ثبت درخواست</h1>
-    <p class="mt-0 mb-0 text-sm text-white/75">نیازتان را بنویسید و در صورت نیاز تصویر یا فایل PDF پیوست کنید؛ کارشناس فروش بررسی می‌کند و پیش‌فاکتور را در کارت همین درخواست می‌بینید.</p>
+    <p class="mt-0 mb-0 text-sm text-white/75">نیاز خود را شرح دهید و در صورت تمایل، تصویر یا فایل PDF پیوست کنید. کارشناسان فروش درخواست شما را بررسی می‌کنند و پیش‌فاکتور در کارت همین درخواست نمایش داده می‌شود.</p>
   </div>
 
   <form
@@ -41,7 +41,7 @@
     </div>
 
     <div class="max-w-sm">
-      <label class="mb-2 block text-sm font-semibold text-brand" for="request-captcha">کد تصویر</label>
+      <label class="mb-2 block text-sm font-semibold text-brand" for="request-captcha">کد امنیتی</label>
       <%- include("partials/captcha", { captchaImage }) %>
       <input
         class="h-12 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 text-sm tracking-[0.35em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -52,7 +52,7 @@
         autocapitalize="off"
         spellcheck="false"
         maxlength="8"
-        placeholder="کد تصویر را وارد کنید"
+        placeholder="کد امنیتی را وارد کنید"
         required
       />
     </div>
@@ -92,8 +92,8 @@
         size.textContent = (file.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 1 }) + " مگابایت";
         li.append(name, size);
         list.append(li);
-        if (!allowed.test(file.name)) problem = "«" + file.name + "» مجاز نیست؛ فقط JPG، JPEG، PNG یا PDF.";
-        else if (file.size > maxBytes) problem = "«" + file.name + "» بیشتر از ۵ مگابایت است.";
+        if (!allowed.test(file.name)) problem = "«" + file.name + "» پشتیبانی نمی‌شود؛ فقط فایل‌های JPG، JPEG، PNG یا PDF مجاز است.";
+        else if (file.size > maxBytes) problem = "«" + file.name + "» بیش از ۵ مگابایت حجم دارد.";
       });
       if (!problem && files.length > limit) problem = "حداکثر " + limit.toLocaleString("fa-IR") + " فایل می‌توانید پیوست کنید.";
       error.textContent = problem;

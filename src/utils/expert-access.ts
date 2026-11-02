@@ -99,13 +99,13 @@ export function ExpertBaleChatId(doc: unknown): string {
 export async function SetExpertBaleChatId(didarId: string, value: string): Promise<string> {
   const record = await FindDidarUserByPanelId(didarId);
   if (!record) {
-    throw new Error("کاربر پیدا نشد.");
+    throw new Error("کاربر یافت نشد.");
   }
 
   const baleChatId = NormalizeBaleChatId(value);
   const id = stringField(asRecord(record), "Id") || stringField(asRecord(record), "UserId");
   if (!id) {
-    throw new Error("شناسه کاربر در دیتابیس پیدا نشد.");
+    throw new Error("شناسه کاربر در پایگاه داده یافت نشد.");
   }
 
   await DidarUser.updateOne({ _id: record._id }, { $set: { baleChatId } });

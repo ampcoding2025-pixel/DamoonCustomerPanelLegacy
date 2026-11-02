@@ -24,15 +24,15 @@
       <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="developers"><%= Number(stats.developerCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="club-card p-5">
-      <p class="m-0 text-xs text-muted">مشتریان سینک‌شده</p>
+      <p class="m-0 text-xs text-muted">مشتریان همگام‌سازی‌شده</p>
       <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="customers"><%= Number(stats.customerCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="club-card p-5">
-      <p class="m-0 text-xs text-muted">محصولات سینک‌شده</p>
+      <p class="m-0 text-xs text-muted">محصولات همگام‌سازی‌شده</p>
       <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="products"><%= Number(stats.productCount).toLocaleString("fa-IR") %></p>
     </article>
     <article class="club-card p-5">
-      <p class="m-0 text-xs text-muted">معاملات سینک‌شده</p>
+      <p class="m-0 text-xs text-muted">معاملات همگام‌سازی‌شده</p>
       <p class="mt-2 mb-0 text-2xl font-bold text-brand" data-live-stat="deals"><%= Number(typeof stats.dealCount !== "undefined" ? stats.dealCount : 0).toLocaleString("fa-IR") %></p>
     </article>
   </div>
@@ -59,21 +59,21 @@
         <%- include("partials/icon", { name: "users", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">کاربران</h2>
-      <p class="m-0 text-sm leading-6 text-muted">کاربران سینک‌شده از دیدار و حساب‌های محلی باشگاه.</p>
+      <p class="m-0 text-sm leading-6 text-muted">کاربران همگام‌سازی‌شده از دیدار و حساب‌های محلی باشگاه.</p>
     </a>
     <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/companies">
       <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "building", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">شرکت‌ها</h2>
-      <p class="m-0 text-sm leading-6 text-muted">شرکت‌های سینک‌شده از دیدار، با دکمه سینک در همین صفحه.</p>
+      <p class="m-0 text-sm leading-6 text-muted">شرکت‌های همگام‌سازی‌شده از دیدار، با دکمه همگام‌سازی در همین صفحه.</p>
     </a>
     <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/customers">
       <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
         <%- include("partials/icon", { name: "bag", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">مشتریان</h2>
-      <p class="m-0 text-sm leading-6 text-muted">اشخاص سینک‌شده از دیدار. هر نوبت ۵۰ مورد با فاصله ۵ ثانیه ذخیره یا به‌روز می‌شود.</p>
+      <p class="m-0 text-sm leading-6 text-muted">اشخاص همگام‌سازی‌شده از دیدار. هر نوبت ۵۰ مورد با فاصله ۵ ثانیه ذخیره یا به‌روز می‌شود.</p>
     </a>
     <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/deals">
       <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">
@@ -87,7 +87,7 @@
         <%- include("partials/icon", { name: "box", className: "size-5" }) %>
       </span>
       <h2 class="mt-4 mb-2 text-lg font-bold">محصولات</h2>
-      <p class="m-0 text-sm leading-6 text-muted">محصولات سینک‌شده از ERP سپیدار؛ هر نوبت ۵۰۰ مورد با فاصله ۱۵ ثانیه.</p>
+      <p class="m-0 text-sm leading-6 text-muted">محصولات همگام‌سازی‌شده از ERP سپیدار؛ هر نوبت ۵۰۰ مورد با فاصله ۱۵ ثانیه.</p>
     </a>
     <a class="club-card block p-6 text-inherit no-underline transition hover:-translate-y-0.5 hover:shadow-md" href="/developer/settings">
       <span class="grid size-11 place-items-center rounded-2xl bg-brand text-white">

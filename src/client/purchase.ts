@@ -127,7 +127,7 @@ export function WirePurchaseForm(): void {
     const minus = document.createElement("button");
     minus.type = "button";
     minus.className = "grid size-9 place-items-center rounded-full bg-white text-lg font-bold text-brand shadow-sm hover:bg-brand-soft";
-    minus.setAttribute("aria-label", "کم کردن");
+    minus.setAttribute("aria-label", "کاهش تعداد");
     minus.textContent = "−";
     minus.addEventListener("click", () => setQty(product, quantity - 1));
     const label = document.createElement("span");
@@ -227,7 +227,7 @@ export function WirePurchaseForm(): void {
     }
     if (totalBox) {
       totalBox.classList.toggle("hidden", items.length === 0);
-      totalBox.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش توافقی است." : "";
+      totalBox.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش پس از بررسی کارشناس اعلام می‌شود." : "";
     }
     if (dock) {
       dock.classList.toggle("hidden", items.length === 0);
@@ -300,16 +300,16 @@ export function WirePurchaseForm(): void {
       return;
     }
     if (searching) {
-      count.textContent = "در حال جستجو...";
+      count.textContent = "در حال جستجو…";
       return;
     }
     if (!total) {
-      count.textContent = query ? "محصولی با این جستجو پیدا نشد." : "اگر فهرست خالی است، ابتدا باید محصولات در بخش توسعه‌دهنده سینک شوند.";
+      count.textContent = query ? "محصولی با این جستجو یافت نشد." : "عبارت دیگری را امتحان کنید یا کد کالا را جستجو کنید.";
       return;
     }
     count.textContent = query
-      ? `${FaNumber(total)} محصول برای «${query}» پیدا شد.`
-      : `${FaNumber(total)} محصول در فهرست است. نام یا کد را بنویسید.`;
+      ? `${FaNumber(total)} محصول برای «${query}» یافت شد.`
+      : `${FaNumber(total)} محصول در فهرست موجود است. برای یافتن سریع‌تر، نام یا کد کالا را جستجو کنید.`;
   }
 
   async function loadPage(nextPage: number, replace: boolean): Promise<void> {
@@ -326,7 +326,7 @@ export function WirePurchaseForm(): void {
     }
     if (more) {
       more.disabled = true;
-      more.textContent = "در حال بارگذاری...";
+      more.textContent = "در حال بارگذاری…";
     }
     try {
       const params = new URLSearchParams();
@@ -350,7 +350,7 @@ export function WirePurchaseForm(): void {
         return;
       }
       if (!res.ok || !payload.ok) {
-        throw new Error(payload.message || "فهرست محصولات دریافت نشد.");
+        throw new Error(payload.message || "دریافت فهرست محصولات انجام نشد. لطفاً دوباره تلاش کنید.");
       }
       page = Number(payload.page) || nextPage;
       done = Boolean(payload.done);
@@ -360,8 +360,8 @@ export function WirePurchaseForm(): void {
       }
       if (!products.length && (replace || !listBox.querySelector("[data-product-card]"))) {
         emptyCatalog(
-          query ? "محصولی با این جستجو پیدا نشد" : "محصولی پیدا نشد",
-          query ? "عبارت دیگری امتحان کنید یا کد محصول را بنویسید." : "اگر فهرست خالی است، ابتدا باید محصولات در بخش توسعه‌دهنده سینک شوند."
+          query ? "محصولی با این جستجو یافت نشد" : "محصولی یافت نشد",
+          query ? "عبارت دیگری را امتحان کنید یا کد کالا را جستجو کنید." : "عبارت دیگری را امتحان کنید یا کد کالا را جستجو کنید."
         );
       } else {
         appendProducts(products);
@@ -379,11 +379,11 @@ export function WirePurchaseForm(): void {
       }
       setCount(0, false);
       if (replace) {
-        emptyCatalog("فهرست محصولات دریافت نشد", err instanceof Error ? err.message : "بعداً دوباره تلاش کنید.");
+        emptyCatalog("فهرست محصولات دریافت نشد", err instanceof Error ? err.message : "لطفاً کمی بعد دوباره تلاش کنید.");
       }
       if (more) {
         more.disabled = false;
-        more.textContent = "تلاش دوباره";
+        more.textContent = "تلاش مجدد";
       }
     } finally {
       if (seq === loadSeq) {
@@ -483,7 +483,7 @@ export function WirePurchaseForm(): void {
       return;
     }
     if (!canSubmit()) {
-      setFormError("حداقل یک محصول، توضیح یا پیوست وارد کنید.");
+      setFormError("لطفاً دست‌کم یک کالا انتخاب کنید یا توضیحی بنویسید.");
       return;
     }
 
@@ -491,7 +491,7 @@ export function WirePurchaseForm(): void {
     const idleLabels = submits.map((button) => button.textContent || "ثبت سفارش");
     submits.forEach((button) => {
       button.disabled = true;
-      button.textContent = "در حال ارسال...";
+      button.textContent = "در حال ارسال…";
     });
     setFormError("");
 
@@ -534,9 +534,9 @@ export function WirePurchaseForm(): void {
         }
         render();
         await refreshCaptcha();
-        setFormError("سفارش شما ثبت شد و بزودی همکاران ما با شما تماس میگیرند.", "ok");
+        setFormError("سفارش شما با موفقیت ثبت شد. همکاران ما به‌زودی با شما تماس خواهند گرفت.", "ok");
       } catch {
-        setFormError("ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.");
+        setFormError("ثبت سفارش انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.");
       } finally {
         submitting = false;
         submits.forEach((button, index) => {
@@ -710,7 +710,7 @@ export function WirePurchaseHistory(): void {
   }
 
   async function loadHistory(page = historyPage): Promise<void> {
-    setHistoryStatus("در حال بارگذاری سوابق...");
+    setHistoryStatus("در حال بارگذاری درخواست‌ها…");
 
     try {
       const params = new URLSearchParams({ page: String(page) });
@@ -724,7 +724,7 @@ export function WirePurchaseHistory(): void {
         pageCount?: number;
       };
       if (!res.ok || !payload.ok || !Array.isArray(payload.requests)) {
-        throw new Error(payload.message || "دریافت سوابق انجام نشد.");
+        throw new Error(payload.message || "دریافت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.");
       }
       renderHistory(
         payload.requests,
@@ -734,7 +734,7 @@ export function WirePurchaseHistory(): void {
       );
       setHistoryStatus("");
     } catch (err) {
-      setHistoryStatus(err instanceof Error ? err.message : "دریافت سوابق انجام نشد.");
+      setHistoryStatus(err instanceof Error ? err.message : "دریافت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.");
     }
   }
 
@@ -816,7 +816,7 @@ export function WirePurchaseReview(): void {
     submitting = true;
     renderStars();
     setStatus("", "");
-    submitBtn.textContent = "در حال ثبت...";
+    submitBtn.textContent = "در حال ثبت…";
 
     void (async () => {
       try {
@@ -869,7 +869,7 @@ export function WirePurchaseReview(): void {
 
         form.classList.add("hidden");
         done.classList.remove("hidden");
-        setStatus(payload.message || "امتیاز شما ثبت شد.", "success");
+        setStatus(payload.message || "از شما سپاسگزاریم؛ امتیازتان ثبت شد.", "success");
       } catch (err) {
         setStatus(err instanceof Error ? err.message : "ثبت امتیاز انجام نشد.", "error");
       } finally {

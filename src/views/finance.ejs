@@ -6,7 +6,7 @@
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">مالی</p>
     <h1 class="mt-2 mb-1 text-2xl font-bold">واریزی‌ها و وضعیت پرداخت</h1>
-    <p class="mt-0 mb-0 text-sm text-white/75">پرداخت‌های ثبت‌شده برای معاملات شما در دیدار و مانده هر فاکتور.</p>
+    <p class="mt-0 mb-0 text-sm text-white/75">پرداخت‌های ثبت‌شده برای سفارش‌های شما و مانده هر فاکتور.</p>
   </div>
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -38,11 +38,11 @@
   <article class="club-card p-6">
     <% if (tab === "payments") { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">واریزی‌ها</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">واریزهای ثبت‌شده و اقساط سررسید نشده، به ترتیب تاریخ.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">واریزهای ثبت‌شده و اقساط سررسیدنشده به ترتیب تاریخ.</p>
 
     <% if (!insights.payments.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-      <p class="m-0 font-semibold text-brand">واریزی ثبت نشده</p>
+      <p class="m-0 font-semibold text-brand">هنوز واریزی ثبت نشده است</p>
       <p class="mt-2 mb-0 text-sm text-muted">پس از ثبت پرداخت توسط واحد مالی، واریزی‌ها همین‌جا نمایش داده می‌شوند.</p>
     </div>
     <% } else { %>
@@ -86,7 +86,7 @@
     <div class="grid gap-6 xl:grid-cols-12">
       <form class="payment-form xl:col-span-7" id="payment-form" method="post" action="/finance/payments" data-payment-form novalidate>
         <h2 class="mt-0 mb-1 text-lg font-bold text-brand">اعلام پرداخت</h2>
-        <p class="mt-0 mb-5 text-sm text-muted">پرداخت با چک یا واریز بانکی را اینجا ثبت کنید. واحد مالی آن را بررسی می‌کند و وضعیت در فهرست کنار همین فرم نمایش داده می‌شود.</p>
+        <p class="mt-0 mb-5 text-sm text-muted">پرداخت خود را با چک یا فیش واریز بانکی در این بخش اعلام کنید. واحد مالی پرداخت را بررسی می‌کند و نتیجه در فهرست کنار همین فرم نمایش داده می‌شود.</p>
 
         <fieldset class="m-0 mb-5 border-0 p-0">
           <legend class="mb-2 text-[13px] font-semibold text-ink">روش پرداخت</legend>
@@ -138,7 +138,7 @@
             <textarea class="min-h-20 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="pay-note" name="note" maxlength="500"><%= values.note || "" %></textarea>
           </div>
         </div>
-        <button class="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark sm:w-auto" type="submit">ثبت پرداخت برای بررسی</button>
+        <button class="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark sm:w-auto" type="submit">ارسال برای بررسی</button>
       </form>
 
       <section class="xl:col-span-5" aria-labelledby="my-payments-title">
@@ -170,7 +170,7 @@
     </div>
     <% } else { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">وضعیت پرداخت</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">برای هر معامله دارای فاکتور ریالی: مبلغ فاکتور، پرداخت‌شده و مانده.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">مبلغ فاکتور، مبلغ پرداخت‌شده و مانده هر سفارش دارای فاکتور ریالی.</p>
 
     <% if (!insights.balances.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">

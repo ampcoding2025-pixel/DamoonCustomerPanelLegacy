@@ -7,18 +7,18 @@
     <div class="min-w-0">
       <p class="m-0 text-sm font-medium text-brand">مدیریت</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold">شرکت‌ها</h1>
-      <p class="mt-0 mb-0 text-sm text-muted"><%= totalCompanies.toLocaleString("fa-IR") %> شرکت از دیدار — سینک در هر نوبت ۱۰۰ مورد با فاصله ۵ ثانیه است.</p>
+      <p class="mt-0 mb-0 text-sm text-muted"><%= totalCompanies.toLocaleString("fa-IR") %> شرکت از دیدار — همگام‌سازی در هر نوبت ۱۰۰ مورد با فاصله ۵ ثانیه است.</p>
     </div>
     <%- include("partials/didar-sync", { syncAction: "/developer/companies/sync", settings }) %>
   </div>
 
   <p class="mt-0 mb-6 text-xs text-muted">
     <% if (settings && settings.didarCompanyLastSyncAt) { %>
-    آخرین سینک: <%= new Date(settings.didarCompanyLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarCompanyLastSyncCount).toLocaleString("fa-IR") %> مورد
+    آخرین همگام‌سازی: <%= new Date(settings.didarCompanyLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarCompanyLastSyncCount).toLocaleString("fa-IR") %> مورد
     <% } else if (!canSync) { %>
     ابتدا کلید API دیدار را در <a class="font-semibold text-brand no-underline" href="/developer/settings">تنظیمات پنل</a> ذخیره کنید.
     <% } else { %>
-    هنوز سینکی انجام نشده است.
+    هنوز همگام‌سازی انجام نشده است.
     <% } %>
   </p>
 

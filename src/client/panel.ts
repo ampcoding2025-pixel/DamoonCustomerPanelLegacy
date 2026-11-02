@@ -190,7 +190,7 @@ import { WireProductSearch } from "./product-search";
       }
 
       loading = true;
-      setStatus(page === 0 ? "در حال دریافت اخبار..." : "در حال بارگذاری بیشتر...");
+      setStatus(page === 0 ? "در حال دریافت اخبار…" : "در حال بارگذاری بیشتر…");
       try {
         const res = await fetch(`/news?page=${page + 1}`, { headers: { Accept: "application/json" } });
         const payload = (await res.json()) as {
@@ -207,7 +207,7 @@ import { WireProductSearch } from "./product-search";
         appendPosts(payload.posts || []);
         done = Boolean(payload.done) || !(payload.posts || []).length;
         if (!newsList.children.length) {
-          setStatus("خبری برای نمایش نیست.");
+          setStatus("خبری برای نمایش وجود ندارد.");
         } else {
           setStatus(done ? "همه اخبار بارگذاری شد." : "");
           if (!done && newsSentinel.getBoundingClientRect().bottom <= newsPane.getBoundingClientRect().bottom + 80) {
@@ -252,7 +252,7 @@ import { WireProductSearch } from "./product-search";
     }
 
     const action = form.getAttribute("action") || "/developer/customers/sync";
-    const idleLabel = button.textContent || "سینک کردن";
+    const idleLabel = button.textContent || "همگام‌سازی";
     const syncButton = button;
 
     function render(payload: DidarSyncStatus): void {
@@ -262,7 +262,7 @@ import { WireProductSearch } from "./product-search";
       const percent = total > 0 ? Math.min(100, Math.round((upserted / total) * 100)) : running ? 8 : payload.done ? 100 : 0;
 
       syncButton.disabled = running || syncButton.hasAttribute("data-sync-locked");
-      syncButton.textContent = running ? "در حال سینک..." : idleLabel;
+      syncButton.textContent = running ? "در حال همگام‌سازی…" : idleLabel;
       panel?.classList.toggle("hidden", !running && !payload.done && !payload.error);
       if (fill) {
         fill.style.width = `${percent}%`;
@@ -282,7 +282,7 @@ import { WireProductSearch } from "./product-search";
       }
 
       syncButton.disabled = true;
-      render({ running: true, message: "شروع سینک...", upserted: 0, total: 0, from: 0 });
+      render({ running: true, message: "شروع همگام‌سازی…", upserted: 0, total: 0, from: 0 });
 
       void (async () => {
         let from = 0;
@@ -301,7 +301,7 @@ import { WireProductSearch } from "./product-search";
             last = { ...last, ...payload, from };
             render({ ...payload, running: payload.done ? false : true });
             if (payload.error || !res.ok) {
-              throw new Error(payload.error || payload.message || "سینک انجام نشد.");
+              throw new Error(payload.error || payload.message || "همگام‌سازی انجام نشد.");
             }
             if (payload.done) {
               window.setTimeout(() => {
@@ -311,17 +311,17 @@ import { WireProductSearch } from "./product-search";
             }
             const next = Number(payload.nextFrom);
             if (!Number.isFinite(next) || next <= from) {
-              throw new Error("ادامه سینک از دیدار دریافت نشد.");
+              throw new Error("ادامه همگام‌سازی از دیدار دریافت نشد.");
             }
             from = next;
           } catch (err) {
-            const message = err instanceof Error ? err.message : "سینک انجام نشد.";
+            const message = err instanceof Error ? err.message : "همگام‌سازی انجام نشد.";
             render({
               ...last,
               running: true,
               error: "",
               done: false,
-              message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}...`,
+              message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}…`,
             });
             await new Promise((resolve) => window.setTimeout(resolve, 60_000));
           }
@@ -806,13 +806,13 @@ import { WireProductSearch } from "./product-search";
         const res = await fetch(url, { headers: { Accept: "application/json" } });
         const payload = (await res.json()) as BaleApiResponse;
         if (!res.ok || !payload.ok) {
-          throw new Error(payload.message || "دریافت سوابق انجام نشد.");
+          throw new Error(payload.message || "دریافت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.");
         }
         renderHistory(payload);
         const nextUrl = query ? `/developer/bale-messenger?${query}` : "/developer/bale-messenger";
         window.history.replaceState(null, "", nextUrl);
       } catch (err) {
-        showFeedback(false, err instanceof Error ? err.message : "دریافت سوابق انجام نشد.");
+        showFeedback(false, err instanceof Error ? err.message : "دریافت اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.");
       } finally {
         if (filterButton) {
           filterButton.disabled = false;
@@ -917,7 +917,7 @@ import { WireProductSearch } from "./product-search";
       const idleLabel = sendButton?.textContent || "ارسال در بله";
       if (sendButton) {
         sendButton.disabled = true;
-        sendButton.textContent = "در حال ارسال...";
+        sendButton.textContent = "در حال ارسال…";
       }
 
       void (async () => {
@@ -950,13 +950,13 @@ import { WireProductSearch } from "./product-search";
       const idleLabel = syncButton?.textContent || "همگام‌سازی کاربران";
       if (syncButton) {
         syncButton.disabled = true;
-        syncButton.textContent = "در حال همگام‌سازی...";
+        syncButton.textContent = "در حال همگام‌سازی…";
       }
 
       void (async () => {
         try {
           const payload = await postForm(syncForm);
-          showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "بروزرسانی انجام شد." : "بروزرسانی انجام نشد."));
+          showFeedback(Boolean(payload.ok), payload.message || (payload.ok ? "به‌روزرسانی انجام شد." : "به‌روزرسانی انجام نشد."));
           if (payload.ok) {
             void loadHistory({ page: 1 });
             void loadUsers({ page: 1 });
@@ -986,7 +986,7 @@ import { WireProductSearch } from "./product-search";
       const idleSaveLabel = supportSave?.textContent || "ذخیره";
       if (supportSave) {
         supportSave.disabled = true;
-        supportSave.textContent = "در حال ذخیره...";
+        supportSave.textContent = "در حال ذخیره…";
       }
       supportClear?.setAttribute("disabled", "true");
 
@@ -1011,7 +1011,7 @@ import { WireProductSearch } from "./product-search";
             window.location.reload();
           }
         } catch {
-          showFeedback(false, "ذخیره آیدی پشتیبانی انجام نشد.");
+          showFeedback(false, "ذخیره شناسه پشتیبانی انجام نشد.");
         } finally {
           if (supportSave) {
             supportSave.disabled = false;
@@ -1030,7 +1030,7 @@ import { WireProductSearch } from "./product-search";
       const idleLabel = webhookButton?.textContent || "ثبت مجدد Webhook";
       if (webhookButton) {
         webhookButton.disabled = true;
-        webhookButton.textContent = "در حال ثبت...";
+        webhookButton.textContent = "در حال ثبت…";
       }
 
       void (async () => {
@@ -1118,7 +1118,7 @@ import { WireProductSearch } from "./product-search";
 
       const idleLabel = button.textContent || "کپی لاگ";
       button.disabled = true;
-      button.textContent = "در حال کپی...";
+      button.textContent = "در حال کپی…";
 
       void (async () => {
         try {

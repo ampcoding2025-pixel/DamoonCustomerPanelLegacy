@@ -184,7 +184,7 @@ function CartCell(params: ICellRendererParams<CatalogRow, unknown, GridContext>)
       <button
         className="grid size-8 place-items-center rounded-full bg-brand-soft text-base font-bold text-brand hover:bg-line"
         type="button"
-        aria-label="کم کردن"
+        aria-label="کاهش تعداد"
         onClick={() => SetCartQty(customerId, item, quantity - 1)}
       >
         −
@@ -346,7 +346,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="جستجو در همه ستون‌ها (نام، کد، مدل، توان...)"
+          placeholder="جستجو در همه ستون‌ها (نام، کد، مدل، توان…)"
           aria-label="جستجو در محصولات"
         />
         <div className="flex items-center gap-2">
@@ -373,7 +373,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
             defaultColDef={defaultColDef}
             context={context}
             enableRtl
-            localeText={{ ...gridLocaleText, noRowsToShow: "محصولی با این جستجو و فیلترها پیدا نشد" }}
+            localeText={{ ...gridLocaleText, noRowsToShow: "محصولی با این جستجو و فیلترها یافت نشد" }}
             domLayout="autoHeight"
             pagination
             paginationPageSize={25}

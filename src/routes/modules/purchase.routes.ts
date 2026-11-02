@@ -74,13 +74,13 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const sessionUser = req.session.user;
       if (!sessionUser) {
-        res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+        res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
         return;
       }
 
       const customer = await LoadPanelCustomer(sessionUser.id);
       if (!customer) {
-        res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+        res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
         return;
       }
 
@@ -109,7 +109,7 @@ export function CreatePurchaseRoutes(): Router {
       const sessionUser = req.session.user;
       if (!sessionUser) {
         if (WantsJson(req)) {
-          res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+          res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
           return;
         }
         res.redirect("/login");
@@ -120,7 +120,7 @@ export function CreatePurchaseRoutes(): Router {
       if (!customer) {
         req.session.destroy(() => {
           if (WantsJson(req)) {
-            res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+            res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
             return;
           }
           res.redirect("/login");
@@ -134,11 +134,11 @@ export function CreatePurchaseRoutes(): Router {
           const captchaImage = AttachCaptcha(req);
           if (WantsJson(req)) {
             req.session.save(() => {
-            res.status(400).json({ ok: false, message: "ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.", captchaImage });
+            res.status(400).json({ ok: false, message: "ثبت سفارش انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.", captchaImage });
             });
             return;
           }
-          req.session.flash = { type: "error", message: "کپچا درست نیست." };
+          req.session.flash = { type: "error", message: "کد امنیتی صحیح نیست." };
           res.redirect("/checkout");
           return;
         }
@@ -152,10 +152,10 @@ export function CreatePurchaseRoutes(): Router {
           PanelBaseUrl(req)
         );
         const history = await ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1);
-        FinishPurchase(req, res, true, "سفارش شما ثبت شد و بزودی همکاران ما با شما تماس میگیرند.", history);
+        FinishPurchase(req, res, true, "سفارش شما با موفقیت ثبت شد. همکاران ما به‌زودی با شما تماس خواهند گرفت.", history);
       } catch (err) {
         const captchaImage = AttachCaptcha(req);
-        const message = "ثبت سفارش ناموفق بود لطفا دقایقی دیگر تلاش کنید.";
+        const message = "ثبت سفارش انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.";
         if (WantsJson(req)) {
           req.session.save(() => {
             res.status(400).json({ ok: false, message, captchaImage });
@@ -174,13 +174,13 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const sessionUser = req.session.user;
       if (!sessionUser) {
-        res.status(401).json({ ok: false, message: "لطفاً وارد شوید." });
+        res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
         return;
       }
 
       const customer = await LoadPanelCustomer(sessionUser.id);
       if (!customer) {
-        res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+        res.status(401).json({ ok: false, message: "حساب کاربری شما یافت نشد. لطفاً دوباره وارد شوید." });
         return;
       }
 
@@ -195,7 +195,7 @@ export function CreatePurchaseRoutes(): Router {
           rating,
           review
         );
-        res.json({ ok: true, message: "امتیاز شما ثبت شد و در دیدار برای تیم فروش نمایش داده می‌شود.", ...result });
+        res.json({ ok: true, message: "از شما سپاسگزاریم؛ امتیازتان ثبت شد و در اختیار تیم فروش قرار گرفت.", ...result });
       } catch (err) {
         res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err) });
       }
@@ -208,7 +208,7 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const sessionUser = req.session.user;
       if (!sessionUser) {
-        res.status(401).json({ ok: false, message: "لطفاً وارد شوید." });
+        res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
         return;
       }
 
@@ -220,7 +220,7 @@ export function CreatePurchaseRoutes(): Router {
 
       const customer = await LoadPanelCustomer(sessionUser.id);
       if (!customer) {
-        res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+        res.status(401).json({ ok: false, message: "حساب کاربری شما یافت نشد. لطفاً دوباره وارد شوید." });
         return;
       }
 
@@ -235,7 +235,7 @@ export function CreatePurchaseRoutes(): Router {
           rating,
           review
         );
-        res.json({ ok: true, message: "امتیاز شما ثبت شد و در دیدار برای تیم فروش نمایش داده می‌شود.", ...result });
+        res.json({ ok: true, message: "از شما سپاسگزاریم؛ امتیازتان ثبت شد و در اختیار تیم فروش قرار گرفت.", ...result });
       } catch (err) {
         res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err) });
       }
@@ -267,11 +267,11 @@ export function CreatePurchaseRoutes(): Router {
         String(customer.Id || "")
       );
       if (!request) {
-        throw new HttpError("معامله پیدا نشد.", 404);
+        throw new HttpError("سفارش مورد نظر یافت نشد.", 404);
       }
 
       res.render("purchase-request-detail", {
-        title: String(request.title || "جزئیات معامله"),
+        title: String(request.title || "جزئیات سفارش"),
         page: "requests",
         request,
         DealStatusLabel,
@@ -303,7 +303,7 @@ export function CreatePurchaseRoutes(): Router {
       req.session.user = SerializeCustomer(customer);
       const request = await GetPurchaseRequest(String(req.params.id || ""), sessionUser.id);
       if (!request) {
-        throw new HttpError("درخواست پیدا نشد.", 404);
+        throw new HttpError("درخواست مورد نظر یافت نشد.", 404);
       }
 
       res.render("purchase-request-detail", {
@@ -346,7 +346,7 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const record = await PurchaseRequest.findById(String(req.params.requestId || "")).lean();
       if (!record) {
-        throw new HttpError("درخواست پیدا نشد.", 404);
+        throw new HttpError("درخواست مورد نظر یافت نشد.", 404);
       }
 
       const attachments = Array.isArray((record as { attachments?: unknown }).attachments)
@@ -358,7 +358,7 @@ export function CreatePurchaseRoutes(): Router {
           String(item.token || "") === String(req.params.token || "")
       );
       if (!file?.storedName) {
-        throw new HttpError("فایل پیدا نشد.", 404);
+        throw new HttpError("فایل یافت نشد.", 404);
       }
 
       await SendPurchaseAttachment(res, String(record._id), file);
@@ -380,7 +380,7 @@ export function CreatePurchaseRoutes(): Router {
         customerMongoId: sessionUser.id,
       }).lean();
       if (!record) {
-        throw new HttpError("درخواست پیدا نشد.", 404);
+        throw new HttpError("درخواست مورد نظر یافت نشد.", 404);
       }
 
       const attachments = Array.isArray((record as { attachments?: unknown }).attachments)
@@ -388,7 +388,7 @@ export function CreatePurchaseRoutes(): Router {
         : [];
       const file = attachments.find((item) => String(item.id) === String(req.params.fileId || ""));
       if (!file?.storedName) {
-        throw new HttpError("فایل پیدا نشد.", 404);
+        throw new HttpError("فایل یافت نشد.", 404);
       }
 
       await SendPurchaseAttachment(res, String(record._id), file);
