@@ -149,7 +149,7 @@
           <p class="mt-2 mb-0 text-sm text-muted">پس از ثبت فرم، وضعیت بررسی هر پرداخت اینجا نمایش داده می‌شود.</p>
         </div>
         <% } else { %>
-        <ul class="m-0 list-none space-y-2 p-0">
+        <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">
           <% submittedPayments.forEach((item) => { %>
           <li class="rounded-2xl bg-paper p-4">
             <div class="flex items-start justify-between gap-3">
@@ -178,7 +178,7 @@
       <p class="mt-2 mb-0 text-sm text-muted">وضعیت پرداخت پس از صدور فاکتور رسمی محاسبه می‌شود.</p>
     </div>
     <% } else { %>
-    <div class="space-y-3">
+    <div class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       <% insights.balances.forEach((item) => { %>
       <% const progress = item.invoiced ? Math.min(100, Math.round((item.paid / item.invoiced) * 100)) : 0; %>
       <div class="rounded-[24px] bg-paper p-4">

@@ -1,7 +1,7 @@
 <%- include("partials/panel-start") %>
 <% const totals = insights.totals; %>
-<% const recentRequests = insights.requests.slice(0, 5); %>
-<% const recentDocs = [...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 4); %>
+<% const recentRequests = insights.requests.slice(0, 6); %>
+<% const recentDocs = [...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 6); %>
 <% const cards = [
   { label: "درخواست‌های باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
   { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "در کارت درخواست‌ها", icon: "bag", href: "/requests", tone: "white" },
@@ -55,7 +55,7 @@
         <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
       </div>
       <% } else { %>
-      <ul class="m-0 list-none space-y-2 p-0">
+      <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">
         <% recentRequests.forEach((item) => { %>
         <li>
           <a class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-ink no-underline hover:bg-brand-soft" href="<%= item.detailPath %>">
@@ -85,7 +85,7 @@
         <p class="mt-2 mb-0 text-sm text-muted">فاکتورها پس از صدور اینجا می‌آیند؛ پیش‌فاکتورها در کارت هر درخواست هستند.</p>
       </div>
       <% } else { %>
-      <ul class="m-0 list-none space-y-2 p-0">
+      <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">
         <% recentDocs.forEach((doc) => { %>
         <% const docHref = doc.kind === "proforma" && doc.id ? "/proformas/" + encodeURIComponent(doc.id) : doc.link || doc.dealHref || ""; %>
         <% const external = docHref && /^https?:/i.test(docHref); %>
