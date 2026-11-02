@@ -679,9 +679,9 @@ export function WirePurchaseHistory(): void {
   }
 
   function renderHistory(rows: PurchaseHistoryItem[], page = historyPage, pageCount = historyPageCount, total = historyTotal): void {
-    historyList.replaceChildren();
+    historyList?.replaceChildren();
     rows.forEach((item) => {
-      historyList.append(buildHistoryItem(item));
+      historyList?.append(buildHistoryItem(item));
     });
     historyEmpty?.classList.toggle("hidden", rows.length > 0);
     renderHistoryPager(page, pageCount, total);
