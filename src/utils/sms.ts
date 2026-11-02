@@ -13,7 +13,7 @@ const GHASEDAK_API_BASE =
   (process.env.GHASEDAK_API_BASE || "https://gw.ghasedak.me/Rest/api/v1/WebService").replace(/\/$/, "");
 
 export const PRE_INVOICE_SMS_TEMPLATE =
-  "برای معامله {dealId} پیش‌فاکتور صادر شد. شما می‌توانید با مراجعه به پورتال مشتریان آن را مشاهده کنید.";
+  "مشتری گرامی، پیش‌فاکتور سفارش {dealId} صادر شد. برای مشاهده و تأیید آن به پنل باشگاه مشتریان دامون مراجعه فرمایید.";
 
 export const SMS_PROVIDER = "ghasedak" as const;
 

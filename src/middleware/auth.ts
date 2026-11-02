@@ -26,7 +26,7 @@ function rejectDisabledExpert(req: Request, res: Response, next: NextFunction): 
   if (!PUBLIC_AUTH_PATHS.has(req.path)) {
     req.session.flash = {
       type: "error",
-      message: "پنل کارشناس فعلاً غیرفعال است.",
+      message: "پنل کارشناسان در حال حاضر در دسترس نیست.",
     };
 
     req.session.save((err) => {
@@ -36,7 +36,7 @@ function rejectDisabledExpert(req: Request, res: Response, next: NextFunction): 
       }
 
       if (wantsJson(req)) {
-        res.status(403).json({ ok: false, message: "پنل کارشناس فعلاً غیرفعال است." });
+        res.status(403).json({ ok: false, message: "پنل کارشناسان در حال حاضر در دسترس نیست." });
         return;
       }
 
@@ -61,7 +61,7 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
       if (!PUBLIC_AUTH_PATHS.has(req.path)) {
         req.session.flash = {
           type: "error",
-          message: "دسترسی شما به پنل غیرفعال شده است.",
+          message: "دسترسی شما به پنل غیرفعال شده است. لطفاً با پشتیبانی دامون تماس بگیرید.",
         };
 
         req.session.save((err) => {
@@ -71,7 +71,7 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
           }
 
           if (wantsJson(req)) {
-            res.status(401).json({ ok: false, message: "دسترسی شما به پنل غیرفعال شده است." });
+            res.status(401).json({ ok: false, message: "دسترسی شما به پنل غیرفعال شده است. لطفاً با پشتیبانی دامون تماس بگیرید." });
             return;
           }
 
@@ -183,7 +183,7 @@ export function RequireDeveloper(req: Request, res: Response, next: NextFunction
 
   if (!IsDeveloper(req.session.user)) {
     res.status(403).render("error", {
-      title: "دسترسی غیرمجاز",
+      title: "عدم دسترسی",
       message: "فقط حساب توسعه‌دهنده به این بخش دسترسی دارد.",
     });
     return;
@@ -196,7 +196,7 @@ export function RequireDeveloper(req: Request, res: Response, next: NextFunction
 export function RequireCustomer(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     if (wantsJson(req)) {
-      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
       return;
     }
     res.redirect("/login");
@@ -205,12 +205,12 @@ export function RequireCustomer(req: Request, res: Response, next: NextFunction)
 
   if (req.session.user.role !== CUSTOMER_ROLE) {
     if (wantsJson(req)) {
-      res.status(403).json({ ok: false, message: "این بخش فقط برای مشتریان باشگاه است." });
+      res.status(403).json({ ok: false, message: "این بخش ویژه مشتریان باشگاه است." });
       return;
     }
     res.status(403).render("error", {
-      title: "دسترسی غیرمجاز",
-      message: "این بخش فقط برای مشتریان باشگاه است.",
+      title: "عدم دسترسی",
+      message: "این بخش ویژه مشتریان باشگاه است.",
     });
     return;
   }
@@ -222,19 +222,19 @@ export function RequireCustomer(req: Request, res: Response, next: NextFunction)
 export function RequireExpert(req: Request, res: Response, next: NextFunction): void {
   if (!config.expertPanelEnabled) {
     if (wantsJson(req)) {
-      res.status(403).json({ ok: false, message: "پنل کارشناس فعلاً غیرفعال است." });
+      res.status(403).json({ ok: false, message: "پنل کارشناسان در حال حاضر در دسترس نیست." });
       return;
     }
     res.status(403).render("error", {
       title: "غیرفعال",
-      message: "پنل کارشناس فعلاً غیرفعال است.",
+      message: "پنل کارشناسان در حال حاضر در دسترس نیست.",
     });
     return;
   }
 
   if (!req.session.user) {
     if (wantsJson(req)) {
-      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
       return;
     }
     res.redirect("/login");
@@ -243,12 +243,12 @@ export function RequireExpert(req: Request, res: Response, next: NextFunction): 
 
   if (req.session.user.role !== EXPERT_ROLE) {
     if (wantsJson(req)) {
-      res.status(403).json({ ok: false, message: "این بخش فقط برای کارشناسان است." });
+      res.status(403).json({ ok: false, message: "این بخش ویژه کارشناسان است." });
       return;
     }
     res.status(403).render("error", {
-      title: "دسترسی غیرمجاز",
-      message: "این بخش فقط برای کارشناسان است.",
+      title: "عدم دسترسی",
+      message: "این بخش ویژه کارشناسان است.",
     });
     return;
   }
@@ -260,7 +260,7 @@ export function RequireExpert(req: Request, res: Response, next: NextFunction): 
 export function RequireStaff(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.user) {
     if (wantsJson(req)) {
-      res.status(401).json({ ok: false, message: "وارد حساب شوید." });
+      res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
       return;
     }
     res.redirect("/login");
@@ -279,23 +279,23 @@ export function RequireStaff(req: Request, res: Response, next: NextFunction): v
 
   if (req.session.user.role === EXPERT_ROLE && !config.expertPanelEnabled) {
     if (wantsJson(req)) {
-      res.status(403).json({ ok: false, message: "پنل کارشناس فعلاً غیرفعال است." });
+      res.status(403).json({ ok: false, message: "پنل کارشناسان در حال حاضر در دسترس نیست." });
       return;
     }
     res.status(403).render("error", {
       title: "غیرفعال",
-      message: "پنل کارشناس فعلاً غیرفعال است.",
+      message: "پنل کارشناسان در حال حاضر در دسترس نیست.",
     });
     return;
   }
 
   if (wantsJson(req)) {
-    res.status(403).json({ ok: false, message: "این بخش فقط برای کارشناس یا توسعه‌دهنده است." });
+    res.status(403).json({ ok: false, message: "این بخش ویژه کارشناسان و توسعه‌دهندگان است." });
     return;
   }
   res.status(403).render("error", {
-    title: "دسترسی غیرمجاز",
-    message: "این بخش فقط برای کارشناس یا توسعه‌دهنده است.",
+    title: "عدم دسترسی",
+    message: "این بخش ویژه کارشناسان و توسعه‌دهندگان است.",
   });
 }
 

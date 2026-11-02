@@ -46,7 +46,7 @@ export function CreateAuthRoutes(): Router {
     RedirectIfAuthenticated,
     asyncHandler(async (req, res) => {
       if (!(await IsRegistrationEnabled())) {
-        req.session.flash = { type: "error", message: "ثبت‌نام فعلاً غیرفعال است." };
+        req.session.flash = { type: "error", message: "امکان ثبت‌نام در حال حاضر فراهم نیست." };
         res.redirect("/login");
         return;
       }
@@ -80,7 +80,7 @@ export function CreateAuthRoutes(): Router {
         res.status(429).render(
           "login",
           LoginPayload(req, {
-            loginError: "تعداد تلاش بیش از حد بود. چند دقیقه دیگر دوباره امتحان کنید.",
+            loginError: "تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
             loginValues,
           })
         );
@@ -94,7 +94,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "login",
           LoginPayload(req, {
-            loginError: "کپچا نادرست یا منقضی است.",
+            loginError: "کد امنیتی صحیح نیست یا منقضی شده است. لطفاً دوباره وارد کنید.",
             loginValues,
           })
         );
@@ -106,7 +106,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "login",
           LoginPayload(req, {
-            loginError: "ایمیل یا موبایل و رمز عبور را وارد کنید.",
+            loginError: "لطفاً ایمیل یا شماره موبایل و رمز عبور خود را وارد کنید.",
             loginValues,
           })
         );
@@ -121,7 +121,7 @@ export function CreateAuthRoutes(): Router {
           res.status(401).render(
             "login",
             LoginPayload(req, {
-              loginError: "ایمیل یا رمز عبور نادرست است.",
+              loginError: "ایمیل، شماره موبایل یا رمز عبور وارد‌شده صحیح نیست.",
               loginValues,
             })
           );
@@ -135,7 +135,7 @@ export function CreateAuthRoutes(): Router {
           res.status(401).render(
             "login",
             LoginPayload(req, {
-              loginError: "ایمیل یا رمز عبور نادرست است.",
+              loginError: "ایمیل، شماره موبایل یا رمز عبور وارد‌شده صحیح نیست.",
               loginValues,
             })
           );
@@ -170,7 +170,7 @@ export function CreateAuthRoutes(): Router {
           res.status(403).render(
             "login",
             LoginPayload(req, {
-              loginError: "پنل کارشناس فعلاً غیرفعال است.",
+              loginError: "پنل کارشناسان در حال حاضر در دسترس نیست.",
               loginValues,
             })
           );
@@ -218,7 +218,7 @@ export function CreateAuthRoutes(): Router {
           res.status(403).render(
             "login",
             LoginPayload(req, {
-              loginError: "دسترسی شما به پنل هنوز فعال نشده است.",
+              loginError: "دسترسی شما به پنل هنوز فعال نشده است. لطفاً با کارشناس فروش دامون تماس بگیرید.",
               loginValues,
             })
           );
@@ -242,8 +242,8 @@ export function CreateAuthRoutes(): Router {
         "login",
         LoginPayload(req, {
           loginError: needsExpertPassword
-            ? "رمز پنل کارشناس هنوز ساخته نشده است. از مدیر بخواهید کاربران را سینک کند یا پرونده را در بخش کاربران باز کند."
-            : "ایمیل یا رمز عبور نادرست است.",
+            ? "رمز ورود پنل کارشناس هنوز ایجاد نشده است. لطفاً از مدیر سامانه بخواهید آن را از بخش کاربران ایجاد کند."
+            : "ایمیل، شماره موبایل یا رمز عبور وارد‌شده صحیح نیست.",
           loginValues,
         })
       );
@@ -255,7 +255,7 @@ export function CreateAuthRoutes(): Router {
     RedirectIfAuthenticated,
     asyncHandler(async (req, res) => {
       if (!(await IsRegistrationEnabled())) {
-        req.session.flash = { type: "error", message: "ثبت‌نام فعلاً غیرفعال است." };
+        req.session.flash = { type: "error", message: "امکان ثبت‌نام در حال حاضر فراهم نیست." };
         res.redirect("/login");
         return;
       }
@@ -271,7 +271,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "register",
           RegisterPayload(req, {
-            registerError: "کپچا نادرست یا منقضی است.",
+            registerError: "کد امنیتی صحیح نیست یا منقضی شده است. لطفاً دوباره وارد کنید.",
             registerValues,
           })
         );
@@ -282,7 +282,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "register",
           RegisterPayload(req, {
-            registerError: "همه فیلدهای ثبت‌نام را کامل کنید.",
+            registerError: "لطفاً همه فیلدهای فرم ثبت‌نام را تکمیل کنید.",
             registerValues,
           })
         );
@@ -293,7 +293,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "register",
           RegisterPayload(req, {
-            registerError: "ایمیل معتبر وارد کنید.",
+            registerError: "لطفاً یک نشانی ایمیل معتبر وارد کنید.",
             registerValues,
           })
         );
@@ -304,7 +304,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "register",
           RegisterPayload(req, {
-            registerError: "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.",
+            registerError: "شماره موبایل باید ۱۱ رقم باشد و با ۰۹ آغاز شود.",
             registerValues,
           })
         );
@@ -315,7 +315,7 @@ export function CreateAuthRoutes(): Router {
         res.status(400).render(
           "register",
           RegisterPayload(req, {
-            registerError: "رمز عبور باید حداقل ۸ کاراکتر باشد.",
+            registerError: "رمز عبور باید دست‌کم ۸ کاراکتر داشته باشد.",
             registerValues,
           })
         );
@@ -331,7 +331,7 @@ export function CreateAuthRoutes(): Router {
         res.status(409).render(
           "register",
           RegisterPayload(req, {
-            registerError: "این ایمیل یا موبایل قبلاً ثبت شده است.",
+            registerError: "این ایمیل یا شماره موبایل قبلاً ثبت شده است.",
             registerValues,
           })
         );

@@ -73,7 +73,7 @@
 
         <section class="flex w-[280px] shrink-0 flex-col border-r border-white/10 bg-brand px-5 py-5 text-white">
           <div class="min-h-0 flex-1 overflow-y-auto" data-panel-pane="general">
-            <p class="mb-3 hidden px-1 text-sm text-white/70" data-nav-empty>موردی در منو پیدا نشد.</p>
+            <p class="mb-3 hidden px-1 text-sm text-white/70" data-nav-empty>موردی در منو یافت نشد.</p>
             <% navGroups.forEach((group) => { %>
             <% if (group.id !== "overview") { %>
             <p class="mb-2 px-3 text-[11px] font-bold tracking-[0.18em] text-white/55"><%= group.label %></p>
@@ -185,7 +185,7 @@
                   <strong class="text-sm text-brand">سبد خرید</strong>
                 </div>
                 <div class="max-h-[min(60vh,22rem)] space-y-2 overflow-y-auto px-4 py-3" data-panel-cart-list></div>
-                <p class="px-4 pb-3 text-sm text-muted" data-panel-cart-empty>سبد خالی است. از صفحه محصولات محصول اضافه کنید.</p>
+                <p class="px-4 pb-3 text-sm text-muted" data-panel-cart-empty>سبد خرید شما خالی است. کالای مورد نظر را از صفحه محصولات اضافه کنید.</p>
                 <p class="hidden border-t border-brand/10 px-4 py-3 text-sm font-semibold text-brand" data-panel-cart-total></p>
                 <div class="border-t border-brand/10 p-3" data-panel-cart-checkout-wrap>
                   <a

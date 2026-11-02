@@ -17,11 +17,11 @@
 
   <p class="mt-0 mb-6 text-xs text-muted">
     <% if (settings && settings.didarLastSyncAt) { %>
-    آخرین سینک: <%= new Date(settings.didarLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarLastSyncCount).toLocaleString("fa-IR") %> کاربر
+    آخرین همگام‌سازی: <%= new Date(settings.didarLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarLastSyncCount).toLocaleString("fa-IR") %> کاربر
     <% } else if (!canSync) { %>
     ابتدا کلید API دیدار را در <a class="font-semibold text-brand no-underline" href="/developer/settings">تنظیمات پنل</a> ذخیره کنید.
     <% } else { %>
-    هنوز سینکی انجام نشده است.
+    هنوز همگام‌سازی انجام نشده است.
     <% } %>
   </p>
 

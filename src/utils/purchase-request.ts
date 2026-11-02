@@ -87,7 +87,7 @@ export function DealStatusLabel(status: unknown, stageTitle = ""): string {
     return "حذف شده";
   }
   if (/won|success|closedwon/i.test(value)) {
-    return "تایید شده";
+    return "تأیید شده";
   }
   if (/lost|reject|closedlost/i.test(value)) {
     return "رد شده";
@@ -310,7 +310,7 @@ function dealDescriptionHtml(
     delivery.deliveryAddress ? `آدرس تحویل: ${escapeHtml(delivery.deliveryAddress)}` : "",
     receiver ? `تحویل‌گیرنده: ${escapeHtml(receiver)}` : "",
   ].filter(Boolean);
-  const lines = ["لیست محصولات:", "", ...list, "", ...(shipping.length ? [...shipping, ""] : []), `در تاریخ ${date} ساعت ${time} ثبت شد`];
+  const lines = ["فهرست محصولات:", "", ...list, "", ...(shipping.length ? [...shipping, ""] : []), `در تاریخ ${date} ساعت ${time} ثبت شد`];
   return `<p>${lines.join("<br>")}</p>`;
 }
 
@@ -323,13 +323,13 @@ export async function CreatePurchaseRequest(
 ) {
   const contactId = String(customer.Id || "").trim();
   if (!contactId) {
-    throw new HttpError("شناسه مشتری در دیدار پیدا نشد.", 400);
+    throw new HttpError("شناسه مشتری در دیدار یافت نشد.", 400);
   }
 
   const trimmedNote = String(note || "").trim().slice(0, 2000);
   const wanted = ParsePurchaseItems(rawItems);
   if (!wanted.length && !trimmedNote && !uploaded.length) {
-    throw new HttpError("حداقل یک محصول، توضیح یا پیوست وارد کنید.", 400);
+    throw new HttpError("لطفاً دست‌کم یک کالا انتخاب کنید یا توضیحی بنویسید.", 400);
   }
 
   const catalogCode = (id: string) => (id.startsWith(CATALOG_ITEM_PREFIX) ? id.slice(CATALOG_ITEM_PREFIX.length).trim() : "");
@@ -347,7 +347,7 @@ export async function CreatePurchaseRequest(
     if (code) {
       const entry = catalogItems.get(code);
       if (!entry) {
-        throw new HttpError("یکی از محصولات انتخاب‌شده در کاتالوگ پیدا نشد.", 400);
+        throw new HttpError("یکی از محصولات انتخاب‌شده در کاتالوگ یافت نشد.", 400);
       }
       const didar = catalogMatches[code];
       return {
@@ -361,7 +361,7 @@ export async function CreatePurchaseRequest(
     }
     const product = byId.get(item.id);
     if (!product) {
-      throw new HttpError("یکی از محصولات انتخاب‌شده پیدا نشد.", 400);
+      throw new HttpError("یکی از محصولات انتخاب‌شده یافت نشد.", 400);
     }
     return {
       productId: product.id,
@@ -1046,7 +1046,7 @@ export async function SubmitCustomerPurchaseReview(
 ): Promise<{ rating: number; review: string; reviewedAt: string }> {
   const ratingValue = Math.min(5, Math.max(1, Math.floor(Number(rating) || 0)));
   if (!ratingValue) {
-    throw new HttpError("امتیاز بین ۱ تا ۵ انتخاب کنید.", 400);
+    throw new HttpError("لطفاً امتیازی بین ۱ تا ۵ انتخاب کنید.", 400);
   }
 
   const review = String(reviewText || "").trim().slice(0, 500);
@@ -1067,7 +1067,7 @@ export async function SubmitCustomerPurchaseReview(
   }
 
   if (Number(row?.customerRating) > 0) {
-    throw new HttpError("قبلاً برای این سفارش امتیاز ثبت شده است.", 400);
+    throw new HttpError("شما قبلاً برای این سفارش امتیاز ثبت کرده‌اید.", 400);
   }
 
   if (!row) {
@@ -1079,7 +1079,7 @@ export async function SubmitCustomerPurchaseReview(
       .select("_id customerRating")
       .lean();
     if (existing?.customerRating) {
-      throw new HttpError("قبلاً برای این سفارش امتیاز ثبت شده است.", 400);
+      throw new HttpError("شما قبلاً برای این سفارش امتیاز ثبت کرده‌اید.", 400);
     }
   }
 
@@ -1090,12 +1090,12 @@ export async function SubmitCustomerPurchaseReview(
 
   const loaded = await loadDidarDealForCustomer(dealId);
   if (!loaded) {
-    throw new HttpError("معامله در دیدار پیدا نشد.", 404);
+    throw new HttpError("معامله در دیدار یافت نشد.", 404);
   }
 
   const fields = DealFields(loaded.deal);
   if (!dealBelongsToContact(fields, contactId)) {
-    throw new HttpError("دسترسی به این معامله مجاز نیست.", 403);
+    throw new HttpError("شما به این سفارش دسترسی ندارید.", 403);
   }
 
   const hydrated = await HydrateDidarRecord(fields);
@@ -1175,7 +1175,7 @@ function presentProformaDecision(entry: StoredProformaDecision | undefined): Pro
 /** Loads a Didar quote through our backend and proves it belongs to one of the customer's deals. */
 async function loadOwnedProforma(customerMongoId: string, customerDidarId: string, rawQuoteId: unknown) {
   const quoteId = AccountingQuoteId(ToEnglishDigits(String(rawQuoteId ?? "")));
-  const notFound = new HttpError("پیش‌فاکتور پیدا نشد.", 404);
+  const notFound = new HttpError("پیش‌فاکتور یافت نشد.", 404);
   if (!quoteId) {
     throw notFound;
   }
@@ -1240,7 +1240,7 @@ export async function DecideCustomerProforma(
 ): Promise<ProformaDecisionView> {
   const decision = String(rawDecision || "") as ProformaDecisionKind;
   if (!PROFORMA_DECISION_LABEL[decision]) {
-    throw new HttpError("تأیید یا رد پیش‌فاکتور را انتخاب کنید.", 400);
+    throw new HttpError("لطفاً تأیید یا رد پیش‌فاکتور را انتخاب کنید.", 400);
   }
   const note = String(noteText ?? "").trim().slice(0, 500);
 

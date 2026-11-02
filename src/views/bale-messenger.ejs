@@ -26,7 +26,7 @@
 <section class="space-y-4" data-bale-page>
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">توسعه‌دهنده</p>
-    <h1 class="mt-2 mb-1 text-2xl font-bold">پیامرسان بله</h1>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">پیام‌رسان بله</h1>
     <p class="mt-0 mb-0 max-w-[54ch] text-sm leading-6 text-white/75">پیام‌های دریافتی از طریق webhook بله به‌صورت آنی پردازش می‌شوند.</p>
   </div>
 
@@ -84,11 +84,11 @@
   </article>
 
   <article class="club-card p-6">
-    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">آیدی اکانت پشتیبانی</h2>
-    <p class="mt-0 mb-5 text-sm leading-6 text-muted">با وارد کردن <span dir="ltr">chat_id</span> اکانت پشتیبانی در بله، هر پیامی که مشتری به ربات بفرستد از طرف ربات به این اکانت ارسال می‌شود تا تیم پشتیبانی سریع‌تر پاسخ دهد.</p>
+    <h2 class="mt-0 mb-1 text-lg font-bold text-brand">شناسه حساب پشتیبانی</h2>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted">با وارد کردن <span dir="ltr">chat_id</span> حساب پشتیبانی در بله، هر پیامی که مشتری به ربات بفرستد از طرف ربات به این حساب ارسال می‌شود تا تیم پشتیبانی سریع‌تر پاسخ دهد.</p>
     <form class="flex flex-wrap items-end gap-3" method="post" action="/developer/bale-messenger/support-account" data-bale-support-form>
       <div class="min-w-[240px] flex-1">
-        <label class="mb-2 block text-[13px] text-muted" for="bale-support-chat-id">chat_id اکانت پشتیبانی</label>
+        <label class="mb-2 block text-[13px] text-muted" for="bale-support-chat-id">chat_id حساب پشتیبانی</label>
         <input
           class="h-12 w-full rounded-xl border border-brand/15 bg-paper px-3.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           id="bale-support-chat-id"
@@ -127,7 +127,7 @@
           name="q"
           value="<%= userFilterData.q %>"
           maxlength="120"
-          placeholder="نام، آیدی، chat_id"
+          placeholder="نام، شناسه، chat_id"
         />
       </div>
       <div>
@@ -210,7 +210,7 @@
 
     <div class="<%= usersData.total ? 'hidden' : '' %> mt-4 rounded-[28px] bg-paper px-6 py-12 text-center" data-bale-users-empty>
       <p class="m-0 text-lg font-bold">هنوز کاربری ثبت نشده است</p>
-      <p class="mt-2 mb-0 text-sm text-muted">بعد از اولین پیام کاربران در بله و بروزرسانی پیام‌های دریافتی، اطلاعات آن‌ها اینجا نمایش داده می‌شود.</p>
+      <p class="mt-2 mb-0 text-sm text-muted">بعد از اولین پیام کاربران در بله و به‌روزرسانی پیام‌های دریافتی، اطلاعات آن‌ها اینجا نمایش داده می‌شود.</p>
     </div>
 
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3 <%= usersData.pageCount <= 1 ? 'hidden' : '' %>" data-bale-users-pagination>
@@ -260,7 +260,7 @@
             name="text"
             required
             maxlength="4096"
-            placeholder="متن پیام را بنویسید..."
+            placeholder="متن پیام را بنویسید…"
           ></textarea>
         </div>
       </div>
@@ -274,7 +274,7 @@
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 class="mt-0 mb-1 text-lg font-bold">سوابق پیام بله</h2>
-        <p class="mt-0 mb-0 text-sm text-muted">پیام‌های دریافتی از webhook و پیام‌های ارسالی از پنل در دیتابیس ذخیره می‌شوند.</p>
+        <p class="mt-0 mb-0 text-sm text-muted">پیام‌های دریافتی از webhook و پیام‌های ارسالی از پنل در پایگاه داده ذخیره می‌شوند.</p>
       </div>
       <form method="post" action="/developer/bale-messenger/sync" data-bale-sync-form>
         <button class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-bale-sync-button>همگام‌سازی کاربران</button>
@@ -337,7 +337,7 @@
         data-bale-hide-commands
         <%= filterData.hideCommands !== false ? "checked" : "" %>
       />
-      کامندها را مخفی کن
+      پنهان کردن دستورها
     </label>
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted" data-bale-summary>

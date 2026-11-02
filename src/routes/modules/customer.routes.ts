@@ -102,19 +102,19 @@ export function CreateCustomerRoutes(): Router {
       const files = Array.isArray(req.files) ? req.files : [];
       try {
         if (!ConsumeCaptcha(req, String(req.body?.captcha ?? ""))) {
-          throw new HttpError("کد تصویر درست نیست؛ دوباره وارد کنید.", 400);
+          throw new HttpError("کد امنیتی صحیح نیست؛ لطفاً دوباره وارد کنید.", 400);
         }
         if (description.length < 5) {
-          throw new HttpError("درخواستتان را در چند کلمه توضیح دهید.", 400);
+          throw new HttpError("لطفاً درخواست خود را در چند کلمه شرح دهید.", 400);
         }
         await CreatePurchaseRequest(customer, [], description, files, PanelBaseUrl(req));
-        req.session.flash = { type: "ok", message: "درخواست شما ثبت شد و کارشناسان ما به‌زودی با شما تماس می‌گیرند." };
+        req.session.flash = { type: "ok", message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت." };
         res.redirect("/requests");
       } catch (err) {
         req.session.requestDraft = description;
         req.session.flash = {
           type: "error",
-          message: err instanceof HttpError && err.status < 500 ? err.message : "ثبت درخواست انجام نشد؛ لطفاً دقایقی دیگر دوباره تلاش کنید.",
+          message: err instanceof HttpError && err.status < 500 ? err.message : "ثبت درخواست انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
         };
         res.redirect("/requests/new");
       }
@@ -191,9 +191,9 @@ export function CreateCustomerRoutes(): Router {
       if (!result.ok) {
         // Keep what the customer typed so a fix doesn't mean retyping the whole form.
         req.session.paymentDraft = { values: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, String(v ?? "").slice(0, 500)])), errors: result.errors };
-        req.session.flash = { type: "error", message: "اطلاعات پرداخت کامل یا درست نیست؛ موارد مشخص‌شده را اصلاح کنید." };
+        req.session.flash = { type: "error", message: "برخی از اطلاعات پرداخت ناقص یا نادرست است. لطفاً موارد مشخص‌شده را اصلاح کنید." };
       } else {
-        req.session.flash = { type: "ok", message: "پرداخت شما ثبت شد و پس از بررسی واحد مالی، وضعیت آن همین‌جا به‌روز می‌شود." };
+        req.session.flash = { type: "ok", message: "پرداخت شما با موفقیت ثبت شد. پس از بررسی واحد مالی، وضعیت آن در همین بخش به‌روز می‌شود." };
       }
       res.redirect("/finance?tab=submit#payment-form");
     })
@@ -210,7 +210,7 @@ export function CreateCustomerRoutes(): Router {
     asyncHandler(async (req, res) => {
       const customer = await LoadPanelCustomer(String(req.session.user?.id || ""));
       if (!customer) {
-        res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+        res.status(401).json({ ok: false, message: "حساب کاربری شما یافت نشد. لطفاً دوباره وارد شوید." });
         return;
       }
       try {
@@ -229,7 +229,7 @@ export function CreateCustomerRoutes(): Router {
       const sessionUser = req.session.user;
       const customer = await LoadPanelCustomer(String(sessionUser?.id || ""));
       if (!sessionUser || !customer) {
-        res.status(401).json({ ok: false, message: "حساب کاربری یافت نشد." });
+        res.status(401).json({ ok: false, message: "حساب کاربری شما یافت نشد. لطفاً دوباره وارد شوید." });
         return;
       }
       try {
@@ -241,7 +241,7 @@ export function CreateCustomerRoutes(): Router {
           req.body?.decision,
           req.body?.note
         );
-        res.json({ ok: true, message: "پاسخ شما ثبت شد و برای کارشناس فروش در دیدار ارسال شد.", decision });
+        res.json({ ok: true, message: "پاسخ شما ثبت شد و برای کارشناس فروش ارسال شد.", decision });
       } catch (err) {
         res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err, "ثبت پاسخ انجام نشد.") });
       }

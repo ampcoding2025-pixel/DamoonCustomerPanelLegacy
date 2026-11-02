@@ -112,7 +112,7 @@ export function WireProductSearch(): void {
     const count = document.createElement("span");
     count.className = "min-w-7 text-center text-sm font-bold text-brand";
     count.textContent = FaNumber(quantity);
-    wrap.append(step(-1, "کم کردن", "−", "bg-brand-soft text-brand hover:bg-line"), count, step(1, "افزودن", "+", "bg-brand text-white hover:bg-brand-dark"));
+    wrap.append(step(-1, "کاهش تعداد", "−", "bg-brand-soft text-brand hover:bg-line"), count, step(1, "افزودن", "+", "bg-brand text-white hover:bg-brand-dark"));
     return wrap;
   }
 
@@ -156,13 +156,13 @@ export function WireProductSearch(): void {
 
   function render(query: string, total = products.length): void {
     if (!products.length) {
-      message(`محصولی برای «${query}» پیدا نشد. نام دیگر یا کد کالا را امتحان کنید.`);
+      message(`محصولی برای «${query}» یافت نشد. لطفاً نام دیگری یا کد کالا را امتحان کنید.`);
       return;
     }
     const keep = active;
     const head = document.createElement("p");
     head.className = "m-0 border-b border-brand/10 px-4 py-2 text-[11px] font-bold text-muted";
-    head.textContent = total > products.length ? `${FaNumber(products.length)} نتیجه از ${FaNumber(total)} — جستجو را دقیق‌تر کنید` : `${FaNumber(products.length)} محصول`;
+    head.textContent = total > products.length ? `${FaNumber(products.length)} نتیجه از ${FaNumber(total)} — برای نتایج دقیق‌تر، عبارت جستجو را کامل‌تر کنید` : `${FaNumber(products.length)} محصول`;
 
     const list = document.createElement("ul");
     list.className = "m-0 max-h-[min(60vh,26rem)] list-none overflow-y-auto p-1.5";
@@ -215,7 +215,7 @@ export function WireProductSearch(): void {
       const res = await fetch(`${endpoint}?${params.toString()}`, { headers: { Accept: "application/json" }, signal: request.signal });
       const payload = (await res.json()) as SearchReply;
       if (!res.ok || !payload.ok) {
-        message(payload.message || "جستجوی محصولات انجام نشد.", "error");
+        message(payload.message || "جستجوی محصولات انجام نشد. لطفاً دوباره تلاش کنید.", "error");
         return;
       }
       products = (payload.products || []).slice(0, LIMIT);
@@ -223,7 +223,7 @@ export function WireProductSearch(): void {
       render(query, payload.total || products.length);
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        message("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", "error");
+        message("ارتباط با سرور برقرار نشد. لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.", "error");
       }
     }
   }

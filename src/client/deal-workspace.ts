@@ -267,7 +267,7 @@ export function WireDealWorkspace(): void {
     if (!list.length) {
       const empty = document.createElement("p");
       empty.className = "rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted";
-      empty.textContent = query ? "محصولی با این جستجو پیدا نشد." : "محصولی در فهرست نیست.";
+      empty.textContent = query ? "محصولی با این جستجو یافت نشد." : "محصولی در فهرست نیست.";
       catalogBox.appendChild(empty);
       return;
     }
@@ -320,11 +320,11 @@ export function WireDealWorkspace(): void {
     const controller = new AbortController();
     request = controller;
     if (countBox && replace) {
-      countBox.textContent = "در حال جستجو...";
+      countBox.textContent = "در حال جستجو…";
     }
     if (moreButton) {
       moreButton.disabled = true;
-      moreButton.textContent = "در حال بارگذاری...";
+      moreButton.textContent = "در حال بارگذاری…";
     }
     try {
       const params = new URLSearchParams();
@@ -348,7 +348,7 @@ export function WireDealWorkspace(): void {
         return;
       }
       if (!res.ok || payload.ok === false) {
-        throw new Error(payload.message || "فهرست محصولات دریافت نشد.");
+        throw new Error(payload.message || "دریافت فهرست محصولات انجام نشد. لطفاً دوباره تلاش کنید.");
       }
       page = Number(payload.page) || nextPage;
       done = Boolean(payload.done);
@@ -377,11 +377,11 @@ export function WireDealWorkspace(): void {
         return;
       }
       if (countBox && replace) {
-        countBox.textContent = "فهرست محصولات دریافت نشد.";
+        countBox.textContent = "دریافت فهرست محصولات انجام نشد. لطفاً دوباره تلاش کنید.";
       }
       if (moreButton) {
         moreButton.disabled = false;
-        moreButton.textContent = "تلاش دوباره";
+        moreButton.textContent = "تلاش مجدد";
       }
     } finally {
       if (seq === loadSeq) {
@@ -448,7 +448,7 @@ export function WireDealWorkspace(): void {
     if (!items.length || !itemsAction) {
       return;
     }
-    saveButton.textContent = "در حال ذخیره...";
+    saveButton.textContent = "در حال ذخیره…";
     void postJson(itemsAction, { items: itemsPayload(items) }, saveButton);
   });
 
@@ -457,7 +457,7 @@ export function WireDealWorkspace(): void {
       const kind = button.getAttribute("data-deal-issue") || "proforma";
       const idle = button.textContent || "";
       button.disabled = true;
-      button.textContent = "در حال صدور...";
+      button.textContent = "در حال صدور…";
       const body: Record<string, unknown> = {
         kind,
         note: noteField?.value || "",

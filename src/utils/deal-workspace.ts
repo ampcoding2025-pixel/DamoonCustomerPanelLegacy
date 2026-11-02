@@ -146,7 +146,7 @@ async function resolveLineItems(rawItems: unknown) {
   return wanted.map((item) => {
     const product = byId.get(item.id);
     if (!product) {
-      throw new HttpError("یکی از محصولات انتخاب‌شده پیدا نشد.", 400);
+      throw new HttpError("یکی از محصولات انتخاب‌شده یافت نشد.", 400);
     }
     return {
       productId: product.id,
@@ -245,7 +245,7 @@ export async function IssueDealDocument(
 
   const deal = await GetDidarDeal(id);
   if (!deal) {
-    throw new HttpError("معامله در دیدار پیدا نشد.", 404);
+    throw new HttpError("معامله در دیدار یافت نشد.", 404);
   }
   const fields = DealFields(deal);
   const actorRow = asRecord(actor);
@@ -255,7 +255,7 @@ export async function IssueDealDocument(
     IsUsableDidarId(fields.OwnerId) ||
     IsUsableDidarId(fields.CreatorId);
   if (!creatorId) {
-    throw new HttpError("مسئول صدور سند در دیدار پیدا نشد.", 400);
+    throw new HttpError("مسئول صدور سند در دیدار یافت نشد.", 400);
   }
 
   const personId = IsUsableDidarId(fields.PersonId ?? fields.ContactId);

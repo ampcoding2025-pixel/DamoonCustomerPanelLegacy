@@ -24,11 +24,11 @@ import type { BaleMessageView, BaleMessageQuery, BaleMessagesPage, BaleWebhookSt
 export type { BaleMessageView, BaleMessageQuery, BaleMessagesPage, BaleWebhookStatus } from "@/types/bale";
 
 const BALE_PHONE_PROMPT =
-  "در صورتی که میخواهید پیامی ارسال کنید ابتدا شماره تلفن خود را وارد کنید ، نگران نباشید شماره شما نزد ما محفوظ است و تنها جهت سرعت بخشیدن برای پشتیبانی و ارتباط مستقیم استفاده خواهد شد";
+  "برای ارسال پیام، لطفاً ابتدا شماره تماس خود را ثبت کنید. شماره شما نزد ما محفوظ می‌ماند و تنها برای پاسخ‌گویی سریع‌تر و ارتباط مستقیم با پشتیبانی استفاده می‌شود.";
 
 const BALE_PHONE_REMINDER = "برای ادامه، لطفاً شماره تماس خود را با دکمه «ارسال شماره تماس» بفرستید.";
-const BALE_FIRST_NAME_PROMPT = "ممنون. لطفاً نام خود را بنویسید.";
-const BALE_LAST_NAME_PROMPT = "حالا نام خانوادگی خود را بنویسید.";
+const BALE_FIRST_NAME_PROMPT = "سپاسگزاریم. لطفاً نام خود را بنویسید.";
+const BALE_LAST_NAME_PROMPT = "لطفاً نام خانوادگی خود را نیز بنویسید.";
 const BALE_ONBOARDING_DONE =
   "اطلاعات شما ثبت شد. از این پس پیام‌های شما دریافت می‌شود و تیم پشتیبانی در اسرع وقت پاسخ می‌دهد.";
 

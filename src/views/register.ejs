@@ -18,7 +18,7 @@
       <section class="grid place-items-center px-6 pt-24 pb-12 lg:border-l-4 lg:border-brand lg:bg-white">
         <form class="w-full max-w-[360px] overflow-hidden rounded-2xl border-t-4 border-brand bg-white p-6 shadow-xl lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" method="post" action="/register" dir="rtl">
           <h1 class="m-0 text-[42px] leading-tight tracking-tight text-brand">ثبت‌نام</h1>
-          <p class="mt-2.5 mb-7 text-[15px] text-muted">حساب باشگاه مشتریان دامون را بسازید.</p>
+          <p class="mt-2.5 mb-7 text-[15px] text-muted">به باشگاه مشتریان دامون بپیوندید.</p>
 
           <% if (registerError) { %>
           <p class="mb-3.5 rounded-lg bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><%= registerError %></p>
@@ -36,13 +36,13 @@
           <label class="mb-2 block text-[13px] text-muted" for="password">رمز عبور</label>
           <input class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="password" type="password" name="password" required minlength="8" />
 
-          <label class="mb-2 block text-[13px] text-muted" for="captcha">کپچا</label>
+          <label class="mb-2 block text-[13px] text-muted" for="captcha">کد امنیتی</label>
           <%- include("partials/captcha") %>
-          <input class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="captcha" type="text" name="captcha" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="کد تصویر" />
+          <input class="mb-4 h-12 w-full rounded-lg border border-brand/20 bg-white px-3.5 font-sans tracking-[0.2em] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="captcha" type="text" name="captcha" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="کد امنیتی" />
 
           <button class="mt-1 flex h-12 w-full items-center justify-center rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark" type="submit">ثبت‌نام</button>
 
-          <p class="mt-5 text-center text-sm text-muted">حساب دارید؟ <a class="font-semibold text-brand no-underline" href="/login">وارد شوید</a></p>
+          <p class="mt-5 text-center text-sm text-muted">حساب کاربری دارید؟ <a class="font-semibold text-brand no-underline" href="/login">وارد شوید</a></p>
         </form>
       </section>
 

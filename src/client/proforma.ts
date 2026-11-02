@@ -78,7 +78,7 @@ function valueAt(source: unknown, path: string): string {
       }
       render(payload.proforma);
     } catch {
-      showStatus("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", true);
+      showStatus("ارتباط با سرور برقرار نشد. لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.", true);
     }
   }
 
@@ -86,8 +86,8 @@ function valueAt(source: unknown, path: string): string {
     event.preventDefault();
     const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
     const decision = submitter?.getAttribute("data-pf-decide") || "";
-    if (decision === "rejected" && !window.confirm("پیش‌فاکتور رد شود؟")) return;
-    if (decision === "approved" && !window.confirm("پیش‌فاکتور تأیید شود؟")) return;
+    if (decision === "rejected" && !window.confirm("آیا از رد این پیش‌فاکتور اطمینان دارید؟")) return;
+    if (decision === "approved" && !window.confirm("آیا این پیش‌فاکتور را تأیید می‌کنید؟")) return;
 
     const buttons = Array.from(form.querySelectorAll<HTMLButtonElement>("button"));
     buttons.forEach((button) => (button.disabled = true));
@@ -104,9 +104,9 @@ function valueAt(source: unknown, path: string): string {
         return;
       }
       renderDecision(payload.decision, false);
-      showStatus(payload.message || "پاسخ شما ثبت شد.");
+      showStatus(payload.message || "پاسخ شما با موفقیت ثبت شد.");
     } catch {
-      showStatus("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", true);
+      showStatus("ارتباط با سرور برقرار نشد. لطفاً اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.", true);
     } finally {
       buttons.forEach((button) => (button.disabled = false));
     }

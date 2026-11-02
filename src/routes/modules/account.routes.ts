@@ -198,41 +198,41 @@ export function CreateAccountRoutes(): Router {
         };
 
         if (!firstName || !lastName) {
-          fail("نام و نام خانوادگی را وارد کنید.", accountForm);
+          fail("لطفاً نام و نام خانوادگی را وارد کنید.", accountForm);
           return;
         }
 
         if (email && !email.includes("@")) {
-          fail("ایمیل معتبر وارد کنید.", accountForm);
+          fail("لطفاً یک نشانی ایمیل معتبر وارد کنید.", accountForm);
           return;
         }
 
         if (mobile && !/^09\d{9}$/.test(mobile)) {
-          fail("شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.", accountForm);
+          fail("شماره موبایل باید ۱۱ رقم باشد و با ۰۹ آغاز شود.", accountForm);
           return;
         }
 
         if (receiverMobile && !/^09\d{9}$/.test(receiverMobile)) {
-          fail("موبایل تحویل‌گیرنده باید با ۰۹ شروع شود و ۱۱ رقم باشد.", accountForm);
+          fail("شماره موبایل تحویل‌گیرنده باید ۱۱ رقم باشد و با ۰۹ آغاز شود.", accountForm);
           return;
         }
 
         const customerDoc = await DidarCustomer.findById(sessionUser.id).lean();
         if (!customerDoc) {
-          fail("ذخیره مشخصات انجام نشد.", accountForm);
+          fail("ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید.", accountForm);
           return;
         }
 
         const didarId = String((customerDoc as { Id?: unknown }).Id || "").trim();
         if (!didarId) {
-          fail("شناسه مشتری در دیدار پیدا نشد.", accountForm);
+          fail("شناسه مشتری در دیدار یافت نشد.", accountForm);
           return;
         }
 
         try {
           await UpdateDidarPersonProfile(didarId, { firstName, lastName, email, mobile, workPhone, city, address }, customerDoc as Record<string, unknown>);
         } catch (err) {
-          fail(GetErrorMessage(err, "ذخیره مشخصات در دیدار انجام نشد."), accountForm);
+          fail(GetErrorMessage(err, "ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید."), accountForm);
           return;
         }
 
@@ -250,7 +250,7 @@ export function CreateAccountRoutes(): Router {
           receiverMobile,
         });
         if (!saved) {
-          fail("ذخیره مشخصات انجام نشد.", accountForm);
+          fail("ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید.", accountForm);
           return;
         }
 
@@ -258,7 +258,7 @@ export function CreateAccountRoutes(): Router {
         if (customer) {
           req.session.user = SerializeCustomer(customer);
         }
-        req.session.flash = { type: "ok", message: "مشخصات حساب در باشگاه و دیدار ذخیره شد." };
+        req.session.flash = { type: "ok", message: "مشخصات حساب شما با موفقیت ذخیره شد." };
         res.redirect("/account");
         return;
       }
@@ -280,17 +280,17 @@ export function CreateAccountRoutes(): Router {
       };
 
       if (!fullName || !email || !mobile) {
-        fail("نام، ایمیل و موبایل را کامل کنید.", accountForm);
+        fail("لطفاً نام، ایمیل و شماره موبایل را تکمیل کنید.", accountForm);
         return;
       }
 
       if (!email.includes("@")) {
-        fail("ایمیل معتبر وارد کنید.", accountForm);
+        fail("لطفاً یک نشانی ایمیل معتبر وارد کنید.", accountForm);
         return;
       }
 
       if (!/^09\d{9}$/.test(mobile)) {
-        fail("شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.", accountForm);
+        fail("شماره موبایل باید ۱۱ رقم باشد و با ۰۹ آغاز شود.", accountForm);
         return;
       }
 
@@ -299,7 +299,7 @@ export function CreateAccountRoutes(): Router {
         $or: [{ email }, { mobile }],
       });
       if (taken) {
-        fail("این ایمیل یا موبایل قبلاً ثبت شده است.", accountForm);
+        fail("این ایمیل یا شماره موبایل قبلاً ثبت شده است.", accountForm);
         return;
       }
 
@@ -315,7 +315,7 @@ export function CreateAccountRoutes(): Router {
       member.username = email;
       await member.save();
       req.session.user = SerializeMember(member);
-      req.session.flash = { type: "ok", message: "مشخصات حساب ذخیره شد." };
+      req.session.flash = { type: "ok", message: "مشخصات حساب با موفقیت ذخیره شد." };
       res.redirect("/account");
     })
   );
@@ -340,27 +340,27 @@ export function CreateAccountRoutes(): Router {
       }
 
       if (!currentPassword || !newPassword || !confirmPassword) {
-        fail("هر سه فیلد رمز عبور را کامل کنید.");
+        fail("لطفاً هر سه فیلد رمز عبور را تکمیل کنید.");
         return;
       }
 
       if (newPassword.length < 8) {
-        fail("رمز جدید باید حداقل ۸ کاراکتر باشد.");
+        fail("رمز عبور جدید باید دست‌کم ۸ کاراکتر داشته باشد.");
         return;
       }
 
       if (newPassword !== confirmPassword) {
-        fail("رمز جدید و تکرار آن یکسان نیستند.");
+        fail("رمز عبور جدید با تکرار آن مطابقت ندارد.");
         return;
       }
 
       if (sessionUser.role === CUSTOMER_ROLE) {
         const ok = await UpdateCustomerPassword(sessionUser.id, currentPassword, newPassword);
         if (!ok) {
-          fail("رمز فعلی نادرست است.");
+          fail("رمز عبور فعلی صحیح نیست.");
           return;
         }
-        req.session.flash = { type: "ok", message: "رمز عبور ذخیره شد." };
+        req.session.flash = { type: "ok", message: "رمز عبور با موفقیت تغییر کرد." };
         res.redirect("/account");
         return;
       }
@@ -368,10 +368,10 @@ export function CreateAccountRoutes(): Router {
       if (sessionUser.role === EXPERT_ROLE) {
         const ok = await UpdateExpertPassword(sessionUser.id, currentPassword, newPassword);
         if (!ok) {
-          fail("رمز فعلی نادرست است.");
+          fail("رمز عبور فعلی صحیح نیست.");
           return;
         }
-        req.session.flash = { type: "ok", message: "رمز عبور ذخیره شد." };
+        req.session.flash = { type: "ok", message: "رمز عبور با موفقیت تغییر کرد." };
         res.redirect("/account");
         return;
       }
@@ -384,13 +384,13 @@ export function CreateAccountRoutes(): Router {
 
       const matches = await ComparePassword(currentPassword, member.password);
       if (!matches) {
-        fail("رمز فعلی نادرست است.");
+        fail("رمز عبور فعلی صحیح نیست.");
         return;
       }
 
       member.password = newPassword;
       await member.save();
-      req.session.flash = { type: "ok", message: "رمز عبور ذخیره شد." };
+      req.session.flash = { type: "ok", message: "رمز عبور با موفقیت تغییر کرد." };
       res.redirect("/account");
     })
   );

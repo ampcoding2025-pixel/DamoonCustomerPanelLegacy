@@ -11,7 +11,7 @@
     <h1 class="mt-2 mb-1 text-2xl font-bold"><%= isDevAccount ? "پروفایل کاربری توسعه‌دهنده" : isExpertAccount ? "حساب کارشناس" : "تنظیمات حساب" %></h1>
     <p class="mt-0 mb-0 text-sm text-white/75">
       <% if (isCustomerAccount) { %>
-      مشخصاتی که اینجا ذخیره می‌کنید در باشگاه دامون و CRM دیدار به‌روز می‌شود.
+      مشخصاتی که در این بخش ذخیره می‌کنید، در پرونده شما نزد دامون نیز به‌روز می‌شود.
       <% } else if (isExpertAccount) { %>
       مشخصات از دیدار خوانده می‌شود. ورود به پنل با ایمیل دیدار و رمز همین صفحه است.
       <% } else if (isDevAccount) { %>
@@ -46,7 +46,7 @@
     </dl>
     <% } else { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">مشخصات قابل ویرایش</h2>
-    <p class="mt-0 mb-5 text-sm leading-6 text-muted"><%= isCustomerAccount ? "این فیلدها در باشگاه و پرونده شخص در دیدار ذخیره می‌شوند." : "این فیلدها را می‌توانید خودتان به‌روز کنید." %></p>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted"><%= isCustomerAccount ? "این اطلاعات در حساب باشگاه و پرونده شما نزد دامون ذخیره می‌شود." : "این فیلدها را می‌توانید خودتان به‌روز کنید." %></p>
 
     <form class="grid gap-4 sm:grid-cols-2" method="post" action="/account/profile" autocomplete="on">
       <% if (isCustomerAccount) { %>
@@ -90,7 +90,7 @@
 
       <div class="sm:col-span-2 mt-2 border-t border-brand/10 pt-5" id="delivery">
         <h3 class="mt-0 mb-1 text-base font-bold text-brand">فاکتور و تحویل</h3>
-        <p class="mt-0 mb-0 text-sm leading-6 text-muted">این اطلاعات در باشگاه نگه‌داری می‌شود و هنگام ثبت هر سفارش برای کارشناس فروش در دیدار ارسال می‌شود.</p>
+        <p class="mt-0 mb-0 text-sm leading-6 text-muted">این اطلاعات در حساب شما نگه‌داری می‌شود و هنگام ثبت هر سفارش در اختیار کارشناس فروش قرار می‌گیرد.</p>
       </div>
       <div class="sm:col-span-2">
         <label class="mb-2 block text-[13px] text-muted" for="invoiceAddress">آدرس فاکتور</label>
@@ -119,7 +119,7 @@
 
   <article class="club-card p-6">
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">تغییر رمز عبور</h2>
-    <p class="mt-0 mb-5 text-sm leading-6 text-muted">برای ورود بعدی، رمز جدید باید حداقل ۸ کاراکتر باشد.</p>
+    <p class="mt-0 mb-5 text-sm leading-6 text-muted">رمز عبور جدید باید دست‌کم ۸ کاراکتر داشته باشد.</p>
     <form class="grid gap-4 md:grid-cols-3" method="post" action="/account/password" autocomplete="off">
       <div>
         <label class="mb-2 block text-[13px] text-muted" for="currentPassword">رمز فعلی</label>

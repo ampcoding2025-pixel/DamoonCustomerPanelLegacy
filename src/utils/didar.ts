@@ -375,7 +375,7 @@ export async function SaveDidarContact(contact: Record<string, unknown>): Promis
   const apiKey = await requireDidarApiKey();
   const id = didarRowId(contact);
   if (!id) {
-    throw new HttpError("شناسه مخاطب دیدار پیدا نشد.", 400);
+    throw new HttpError("شناسه مخاطب دیدار یافت نشد.", 400);
   }
 
   const payloadContact = contactPayloadFromRecord(contact);
@@ -410,7 +410,7 @@ export async function UpdateDidarPersonProfile(
 ): Promise<Record<string, unknown>> {
   const id = String(didarId || "").trim();
   if (!id) {
-    throw new HttpError("شناسه مشتری در دیدار پیدا نشد.", 400);
+    throw new HttpError("شناسه مشتری در دیدار یافت نشد.", 400);
   }
 
   const base = existing ? contactPayloadFromRecord(existing) : { Id: id, Type: "Person" };
@@ -564,7 +564,7 @@ export async function PickDefaultDealPipeline(): Promise<{ pipelineId: string; s
   if (!pipelines.length) {
     const names = all.map((item) => item.title).filter(Boolean).slice(0, 5).join("، ");
     throw new HttpError(
-      names ? `کاریز فروش مرحله ندارد (${names}).` : "کاریز فروش در دیدار پیدا نشد.",
+      names ? `کاریز فروش مرحله ندارد (${names}).` : "کاریز فروش در دیدار یافت نشد.",
       400
     );
   }
@@ -580,7 +580,7 @@ export async function PickDefaultDealPipeline(): Promise<{ pipelineId: string; s
   const pipelineId = IsUsableDidarId(preferred.id);
   const stageId = IsUsableDidarId(stage?.id);
   if (!pipelineId || !stageId) {
-    throw new HttpError("مرحله کاریز فروش در دیدار پیدا نشد.", 400);
+    throw new HttpError("مرحله کاریز فروش در دیدار یافت نشد.", 400);
   }
 
   if (process.env.NODE_ENV !== "production") {
@@ -612,7 +612,7 @@ export async function ResolveDidarOwnerId(preferredId = ""): Promise<string> {
     (await DidarUser.findOne({ IsDisabled: { $ne: true } }).lean()) ||
     (await DidarUser.findOne({}).lean());
   if (!ownerUser) {
-    throw new HttpError("مسئول معامله در دیدار پیدا نشد. ابتدا کاربران را سینک کنید.", 400);
+    throw new HttpError("مسئول معامله در دیدار یافت نشد. ابتدا کاربران را همگام‌سازی کنید.", 400);
   }
 
   const record = ownerUser as Record<string, unknown>;
@@ -1088,7 +1088,7 @@ export async function UpdateDidarDeal(dealId: string, patch: Record<string, unkn
 
   const current = await GetDidarDeal(id);
   if (!current) {
-    throw new HttpError("معامله در دیدار پیدا نشد.", 404);
+    throw new HttpError("معامله در دیدار یافت نشد.", 404);
   }
 
   const next = {
@@ -1466,7 +1466,7 @@ async function executeSyncPage(kind: DidarSyncKind, from: number): Promise<Didar
       from: 0,
       nextFrom: 0,
       pageSize,
-      message: "در حال اتصال به دیدار...",
+      message: "در حال اتصال به دیدار…",
       error: "",
       done: false,
     });
@@ -1477,7 +1477,7 @@ async function executeSyncPage(kind: DidarSyncKind, from: number): Promise<Didar
       pageSize,
       error: "",
       done: false,
-      message: "در حال دریافت از دیدار...",
+      message: "در حال دریافت از دیدار…",
     });
   }
 
@@ -1509,7 +1509,7 @@ async function executeSyncPage(kind: DidarSyncKind, from: number): Promise<Didar
       done,
       error: "",
       message: done
-        ? `${upserted.toLocaleString("fa-IR")} ${spec.noun} با موفقیت سینک شد.`
+        ? `${upserted.toLocaleString("fa-IR")} ${spec.noun} با موفقیت همگام‌سازی شد.`
         : `${upserted.toLocaleString("fa-IR")} از ${Number(total).toLocaleString("fa-IR")} ${spec.noun} ذخیره شد.`,
     });
 
@@ -1523,7 +1523,7 @@ async function executeSyncPage(kind: DidarSyncKind, from: number): Promise<Didar
 
     return GetDidarSyncProgress(kind);
   } catch (err) {
-    const message = err instanceof Error ? err.message : `سینک ${spec.noun} با دیدار انجام نشد.`;
+    const message = err instanceof Error ? err.message : `همگام‌سازی ${spec.noun} با دیدار انجام نشد.`;
     setSyncProgress(kind, {
       running: false,
       done: true,
@@ -1537,7 +1537,7 @@ async function executeSyncPage(kind: DidarSyncKind, from: number): Promise<Didar
 export async function RunDidarSyncPage(kind: DidarSyncKind, from = 0): Promise<DidarSyncProgress> {
   const job = syncJobs[kind];
   if (job.busy) {
-    throw new HttpError(`سینک ${syncKindSpec(kind).noun} در حال انجام است. کمی بعد دوباره تلاش کنید.`, 429);
+    throw new HttpError(`همگام‌سازی ${syncKindSpec(kind).noun} در حال انجام است. کمی بعد دوباره تلاش کنید.`, 429);
   }
 
   job.busy = true;
@@ -1562,7 +1562,7 @@ export function StartDidarSync(kind: DidarSyncKind): DidarSyncProgress {
     from: 0,
     nextFrom: 0,
     pageSize: DIDAR_SYNC_PAGE_SIZE,
-    message: "شروع سینک...",
+    message: "شروع همگام‌سازی…",
     error: "",
     done: false,
   });
@@ -1579,12 +1579,12 @@ export function StartDidarSync(kind: DidarSyncKind): DidarSyncProgress {
           }
           from = page.nextFrom;
         } catch (err) {
-          const message = err instanceof Error ? err.message : `سینک ${syncKindSpec(kind).noun} با دیدار انجام نشد.`;
+          const message = err instanceof Error ? err.message : `همگام‌سازی ${syncKindSpec(kind).noun} با دیدار انجام نشد.`;
           setSyncProgress(kind, {
             running: true,
             done: false,
             error: "",
-            message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}...`,
+            message: `${message} یک دقیقه وقفه، ادامه از ردیف ${from.toLocaleString("fa-IR")}…`,
           });
           await sleep(DIDAR_SYNC_ERROR_BREAK_MS);
         }

@@ -11,19 +11,19 @@
     </div>
     <div class="flex flex-wrap items-start gap-2">
       <form method="post" action="/developer/products/sync-files">
-        <button class="inline-flex h-11 items-center rounded-full border border-brand/20 bg-paper px-5 text-sm font-semibold text-brand hover:bg-brand-soft" type="submit">سینک از فایل‌ها</button>
+        <button class="inline-flex h-11 items-center rounded-full border border-brand/20 bg-paper px-5 text-sm font-semibold text-brand hover:bg-brand-soft" type="submit">همگام‌سازی از فایل‌ها</button>
       </form>
-      <%- include("partials/didar-sync", { syncAction: "/developer/products/sync", settings, canSync, syncLabel: "سینک از دیدار" }) %>
+      <%- include("partials/didar-sync", { syncAction: "/developer/products/sync", settings, canSync, syncLabel: "همگام‌سازی از دیدار" }) %>
     </div>
   </div>
 
   <p class="mt-0 mb-6 text-xs text-muted">
     <% if (settings && settings.didarProductLastSyncAt) { %>
-    آخرین سینک: <%= new Date(settings.didarProductLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarProductLastSyncCount).toLocaleString("fa-IR") %> مورد
+    آخرین همگام‌سازی: <%= new Date(settings.didarProductLastSyncAt).toLocaleString("fa-IR") %> — <%= Number(settings.didarProductLastSyncCount).toLocaleString("fa-IR") %> مورد
     <% } else if (!canSync) { %>
     ابتدا کلید API دیدار را در <a class="font-semibold text-brand no-underline" href="/developer/settings">تنظیمات پنل</a> ذخیره کنید.
     <% } else { %>
-    هنوز سینکی انجام نشده است. با یک نوبت سینک، همه محصولات فعال دیدار وارد پنل می‌شوند.
+    هنوز همگام‌سازی انجام نشده است. با یک نوبت همگام‌سازی، همه محصولات فعال دیدار به پنل افزوده می‌شوند.
     <% } %>
   </p>
 

@@ -34,7 +34,7 @@ export function BuildDeveloperDocsView(publicBaseUrl = ""): DeveloperDocsView {
       title: "نمای کلی",
       summary: "باشگاه مشتریان دامون — اتصال دیدار، webhook پیش‌فاکتور و ارسال SMS از طریق قاصدک.",
       steps: [
-        "کلید API دیدار را در تنظیمات پنل ذخیره کنید و داده‌ها را سینک کنید.",
+        "کلید API دیدار را در تنظیمات پنل ذخیره کنید و داده‌ها را همگام‌سازی کنید.",
         "PUBLIC_URL را در .env تنظیم کنید (آدرس HTTPS عمومی سرور).",
         "Webhook پیش‌فاکتور را در دیدار به آدرس زیر وصل کنید.",
         "ApiKey و lineNumber قاصدک را در بخش پیامک وارد و SMS را فعال کنید.",
@@ -65,17 +65,17 @@ export function BuildDeveloperDocsView(publicBaseUrl = ""): DeveloperDocsView {
     {
       id: "didar",
       title: "اتصال دیدار (CRM)",
-      summary: "سینک کاربران، شرکت‌ها، مشتریان، معاملات و محصولات از API دیدار.",
+      summary: "همگام‌سازی کاربران، شرکت‌ها، مشتریان، معاملات و محصولات از API دیدار.",
       steps: [
         "از پنل دیدار کلید API بگیرید.",
         "در تنظیمات پنل → دیدار → کلید را ذخیره کنید.",
-        "از منوی مدیریت هر بخش (مشتریان، معاملات، …) دکمه سینک را بزنید.",
+        "از منوی مدیریت هر بخش (مشتریان، معاملات، …) دکمه همگام‌سازی را بزنید.",
       ],
       links: [
         { title: "تنظیمات", path: "/developer/settings", description: "ذخیره کلید API" },
-        { title: "مشتریان", path: "/developer/customers", description: "سینک مخاطبین" },
-        { title: "معاملات", path: "/developer/deals", description: "سینک معاملات" },
-        { title: "محصولات", path: "/developer/products", description: "سینک کatalog" },
+        { title: "مشتریان", path: "/developer/customers", description: "همگام‌سازی مخاطبین" },
+        { title: "معاملات", path: "/developer/deals", description: "همگام‌سازی معاملات" },
+        { title: "محصولات", path: "/developer/products", description: "همگام‌سازی کاتالوگ" },
       ],
     },
     {
@@ -153,8 +153,8 @@ export function BuildDeveloperDocsView(publicBaseUrl = ""): DeveloperDocsView {
     { title: "مستندات", path: "/developer/docs", description: "همین صفحه" },
     { title: "وب‌هوک‌ها", path: "/developer/webhook-logs", description: "لاگ درخواست‌های ورودی" },
     { title: "پیامک", path: "/developer/sms", description: "قاصدک و سوابق SMS" },
-    { title: "پیامرسان بله", path: "/developer/bale-messenger", description: "ربات و پیام‌ها" },
-    { title: "کاربران / شرکت‌ها / مشتریان / معاملات / محصولات", path: "/developer/members", description: "گرید و سینک دیدار" },
+    { title: "پیام‌رسان بله", path: "/developer/bale-messenger", description: "ربات و پیام‌ها" },
+    { title: "کاربران / شرکت‌ها / مشتریان / معاملات / محصولات", path: "/developer/members", description: "جدول و همگام‌سازی دیدار" },
   ];
 
   return {

@@ -83,7 +83,7 @@ export function CreateExpertRoutes(): Router {
       req.session.user = SerializeExpert(expert);
       const deal = await GetExpertDeal(String(req.params.id || ""), expert);
       if (!deal) {
-        throw new HttpError("معامله پیدا نشد.", 404);
+        throw new HttpError("معامله یافت نشد.", 404);
       }
 
       res.render("expert-deal", {
@@ -123,7 +123,7 @@ export function CreateExpertRoutes(): Router {
       const sessionUser = req.session.user;
       const redirectTo = `/expert/deals/${encodeURIComponent(String(req.params.id || ""))}`;
       if (!sessionUser) {
-        FinishDealAction(req, res, false, "وارد حساب شوید.", "/login");
+        FinishDealAction(req, res, false, "لطفاً وارد حساب کاربری خود شوید.", "/login");
         return;
       }
       const expert = await DidarUser.findById(sessionUser.id).lean();
@@ -133,7 +133,7 @@ export function CreateExpertRoutes(): Router {
       }
       const deal = await GetExpertDeal(String(req.params.id || ""), expert);
       if (!deal) {
-        FinishDealAction(req, res, false, "معامله پیدا نشد.", "/expert");
+        FinishDealAction(req, res, false, "معامله یافت نشد.", "/expert");
         return;
       }
       try {
@@ -152,7 +152,7 @@ export function CreateExpertRoutes(): Router {
       const sessionUser = req.session.user;
       const redirectTo = `/expert/deals/${encodeURIComponent(String(req.params.id || ""))}`;
       if (!sessionUser) {
-        FinishDealAction(req, res, false, "وارد حساب شوید.", "/login");
+        FinishDealAction(req, res, false, "لطفاً وارد حساب کاربری خود شوید.", "/login");
         return;
       }
       const expert = await DidarUser.findById(sessionUser.id).lean();
@@ -162,7 +162,7 @@ export function CreateExpertRoutes(): Router {
       }
       const deal = await GetExpertDeal(String(req.params.id || ""), expert);
       if (!deal) {
-        FinishDealAction(req, res, false, "معامله پیدا نشد.", "/expert");
+        FinishDealAction(req, res, false, "معامله یافت نشد.", "/expert");
         return;
       }
       try {

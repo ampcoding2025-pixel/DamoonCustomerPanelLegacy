@@ -21,7 +21,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     id: "panel",
     path: "/",
-    title: "داشبورد",
+    title: "پیشخوان",
     group: "overview",
     icon: "home",
     rail: true,
@@ -165,7 +165,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     id: "bale-messenger",
     path: "/developer/bale-messenger",
-    title: "پیامرسان بله",
+    title: "پیام‌رسان بله",
     group: "developer",
     icon: "message",
     rail: false,

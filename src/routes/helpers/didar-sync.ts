@@ -40,7 +40,7 @@ export function DidarSyncPost(kind: DidarSyncKind, redirectTo: string, failMessa
       }
       req.session.flash = {
         type: "ok",
-        message: done.message || `${Number(done.upserted).toLocaleString("fa-IR")} مورد از دیدار سینک شد.`,
+        message: done.message || `${Number(done.upserted).toLocaleString("fa-IR")} مورد از دیدار همگام‌سازی شد.`,
       };
     } catch (err) {
       req.session.flash = {

@@ -16,8 +16,8 @@ export function CreateCatalogRoutes(): Router {
       const role = req.session.user?.role;
       if (role !== CUSTOMER_ROLE && role !== ROLES.DEVELOPER) {
         res.status(403).render("error", {
-          title: "دسترسی غیرمجاز",
-          message: "این بخش فقط برای مشتریان باشگاه است.",
+          title: "عدم دسترسی",
+          message: "این بخش ویژه مشتریان باشگاه است.",
         });
         return;
       }

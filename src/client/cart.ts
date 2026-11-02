@@ -133,7 +133,7 @@ function stepper(customerId: string, item: CartItem): HTMLElement {
   const minus = document.createElement("button");
   minus.type = "button";
   minus.className = "grid size-8 place-items-center rounded-full bg-brand-soft text-base font-bold text-brand hover:bg-line";
-  minus.setAttribute("aria-label", "کم کردن");
+  minus.setAttribute("aria-label", "کاهش تعداد");
   minus.textContent = "−";
   minus.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -252,7 +252,7 @@ export function WirePanelCart(): void {
     checkoutWrap?.classList.toggle("hidden", items.length === 0);
     if (total) {
       total.classList.toggle("hidden", items.length === 0);
-      total.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش توافقی است." : "";
+      total.textContent = money > 0 ? `جمع تقریبی: ${FaNumber(money)} ریال` : items.length ? "قیمت این سفارش پس از بررسی کارشناس اعلام می‌شود." : "";
     }
   }
 

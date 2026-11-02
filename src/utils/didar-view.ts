@@ -814,7 +814,7 @@ export function DidarOwnerCard(record: DidarView): DidarOwnerCardData {
 export function MissingOwnerCard(ownerId: string): DidarOwnerCardData {
   return {
     id: ownerId,
-    name: "این مالک در فهرست کاربران سینک نشده",
+    name: "این مالک در فهرست کاربران همگام‌سازی نشده",
     username: "",
     code: "",
     pictureUrl: DidarNoPictureUrl,

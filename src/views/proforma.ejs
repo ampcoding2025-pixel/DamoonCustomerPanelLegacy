@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>پیش فاکتور دامون</title>
+    <title>پیش‌فاکتور دامون</title>
     <%- include("partials/head-icons") %>
     <link rel="stylesheet" href="/css/proforma.css?v=2" />
   </head>
@@ -13,13 +13,13 @@
       <button type="button" data-pf-print>چاپ / ذخیره PDF</button>
     </div>
     <p class="pf-status" data-pf-status role="status">در حال دریافت پیش‌فاکتور…</p>
-    <main class="sheet" aria-label="پیش فاکتور دامون" hidden data-pf-sheet>
+    <main class="sheet" aria-label="پیش‌فاکتور دامون" hidden data-pf-sheet>
       <header class="brand">
         <img src="/img/proforma/logo.png" alt="دامون؛ هایپرصنعت، پشتیبان جریان تولید" />
       </header>
       <div class="content">
         <section class="parties rounded">
-          <h1>پیش فاکتور</h1>
+          <h1>پیش‌فاکتور</h1>
           <div class="party-grid">
             <div class="label">فروشنده</div>
             <div class="fields">
@@ -27,9 +27,9 @@
               <p>شماره ثبت: <span class="editable" data-pf="seller.registration"></span></p>
               <p>شناسه ملی: <span class="editable" data-pf="seller.nationalId"></span></p>
             </div>
-            <div class="label">پیش فاکتور</div>
+            <div class="label">پیش‌فاکتور</div>
             <div class="fields metadata">
-              <p>شماره پیش فاکتور: <span class="editable" data-pf="number"></span></p>
+              <p>شماره پیش‌فاکتور: <span class="editable" data-pf="number"></span></p>
               <p>تاریخ صدور: <span class="editable" data-pf="issueDate"></span></p>
               <p>مدت اعتبار: <span class="editable" data-pf="validity"></span></p>
             </div>
@@ -46,7 +46,7 @@
             </div>
           </div>
         </section>
-        <section class="items rounded" aria-label="اقلام پیش فاکتور" data-pf-items-box>
+        <section class="items rounded" aria-label="اقلام پیش‌فاکتور" data-pf-items-box>
           <table>
             <colgroup>
               <col style="width: 8.3%" />
@@ -64,8 +64,8 @@
                 <th scope="col">شرح کالا</th>
                 <th scope="col">تعداد</th>
                 <th scope="col">واحد</th>
-                <th scope="col">قیمت واحد(<span data-pf="currencyLabel"></span>)</th>
-                <th scope="col">مبلغ کل(<span data-pf="currencyLabel"></span>)</th>
+                <th scope="col">قیمت واحد (<span data-pf="currencyLabel"></span>)</th>
+                <th scope="col">مبلغ کل (<span data-pf="currencyLabel"></span>)</th>
               </tr>
             </thead>
             <tbody data-pf-items></tbody>
@@ -77,7 +77,7 @@
             <div class="term">زمان تحویل: <span class="editable">حداکثر ۱۵ روز کاری</span></div>
           </section>
           <section class="totals rounded" aria-label="خلاصه مبالغ">
-            <div>جمع کل(<span data-pf="currencyLabel"></span>)</div>
+            <div>جمع کل (<span data-pf="currencyLabel"></span>)</div>
             <div class="money" data-pf="totals.subtotal"></div>
             <div>مالیات بر ارزش افزوده</div>
             <div class="money" data-pf="totals.tax"></div>
@@ -93,12 +93,12 @@
           <div class="approval">
             <h2>تأیید فروشنده</h2>
             <p>نام و سمت: <span class="editable" data-pf="expert.name"></span></p>
-            <p>امضاء/ مهر:</p>
+            <p>امضا و مهر:</p>
           </div>
           <div class="approval">
             <h2>تأیید خریدار</h2>
             <p>نام و سمت: <span class="editable" data-pf="buyer.name"></span></p>
-            <p>امضاء/ مهر:</p>
+            <p>امضا و مهر:</p>
             <p class="pf-answer" data-pf-answer hidden></p>
             <form class="pf-decision" data-pf-decision hidden>
               <textarea name="note" maxlength="500" placeholder="توضیح (اختیاری)" aria-label="توضیح پاسخ به پیش‌فاکتور"></textarea>

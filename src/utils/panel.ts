@@ -4,18 +4,18 @@ export function Greeting(date = new Date()): string {
   const hour = date.getHours();
 
   if (hour < 12) {
-    return "صبح بخیر";
+    return "صبح به‌خیر";
   }
 
   if (hour < 17) {
-    return "ظهر بخیر";
+    return "ظهر به‌خیر";
   }
 
   if (hour < 21) {
-    return "عصر بخیر";
+    return "عصر به‌خیر";
   }
 
-  return "شب بخیر";
+  return "شب به‌خیر";
 }
 
 export function FaNumber(value: unknown): string {
