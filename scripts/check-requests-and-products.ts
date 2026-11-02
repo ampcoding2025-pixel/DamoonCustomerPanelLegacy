@@ -23,6 +23,7 @@ rejects("a.jpg", "image/jpeg", png); // PNG bytes behind a .jpg name
 assert.equal(ResolvePurchaseMime({ originalname: "x.png", mimetype: "" }), "image/png");
 assert.throws(() => AssertPurchaseFile({ originalname: "big.png", mimetype: "image/png", size: 6 * 1024 * 1024, buffer: png }));
 
+assert.ok(!/\\u/.test(PersianLooseSource("شیر برقی")), "MongoDB (PCRE) rejects \\u escapes");
 const rx = new RegExp(PersianLooseSource("شیر برقی"), "i");
 assert.ok(rx.test("شير برقي")); // Arabic yeh typed into the data
 assert.ok(rx.test("شیر‌برقی")); // ZWNJ instead of a space

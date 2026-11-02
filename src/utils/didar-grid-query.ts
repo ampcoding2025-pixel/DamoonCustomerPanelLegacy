@@ -23,7 +23,8 @@ export function PersianLooseSource(term: string): string {
         .map((ch) => (/[یيى]/.test(ch) ? "[یيى]" : /[کك]/.test(ch) ? "[کك]" : /[هة]/.test(ch) ? "[هة]" : escapeRegex(ch)))
         .join("")
     )
-    .join("[\\s\\u200c]*");
+    // Literal ZWNJ, not "\\u200c": the pattern runs in MongoDB (PCRE), which rejects \u escapes.
+    .join("[\\s‌]*");
 }
 
 export function ParseGridPage(req: Request): GridPageQuery {
