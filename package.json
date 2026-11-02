@@ -6,8 +6,8 @@
   "scripts": {
     "css:build": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css",
     "css:watch": "npx @tailwindcss/cli -i ./src/styles/app.css -o ./public/css/app.css --watch",
-    "js:build": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --minify",
-    "js:watch": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --watch",
+    "js:build": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts src/client/proforma.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --minify",
+    "js:watch": "npx esbuild src/client/didar-grid.tsx src/client/catalog-grid.tsx src/client/panel.ts src/client/auth.ts src/client/main.ts src/client/particles-init.ts src/client/proforma.ts --bundle --outdir=public/js --format=iife --jsx=automatic --platform=browser --watch",
     "build:clean": "node scripts/clean-dist.cjs",
     "build:server": "node scripts/build-server.cjs",
     "build:views": "node scripts/copy-views.cjs",

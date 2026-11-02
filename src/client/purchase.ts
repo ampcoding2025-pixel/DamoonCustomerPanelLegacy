@@ -60,10 +60,6 @@ export function WirePurchaseForm(): void {
   const dock = document.querySelector("[data-purchase-dock]");
   const dockLabel = document.querySelector("[data-purchase-dock-label]");
   const dockOpen = document.querySelector("[data-purchase-dock-open]");
-  const fileInput = document.querySelector<HTMLInputElement>("[data-purchase-files]");
-  const filePick = document.querySelector("[data-purchase-files-pick]");
-  const filePreview = document.querySelector<HTMLElement>("[data-purchase-file-preview]");
-  const fileError = document.querySelector("[data-purchase-file-error]");
   const formError = document.querySelector("[data-purchase-form-error]");
   const noteField = document.querySelector<HTMLTextAreaElement>("#note");
   const captchaField = document.querySelector<HTMLInputElement>("#purchase-captcha");
@@ -93,8 +89,6 @@ export function WirePurchaseForm(): void {
   let timer = 0;
   let submitting = false;
   let request: AbortController | null = null;
-  const pendingFiles: File[] = [];
-  const fileUrls = new Map<File, string>();
 
   function qtyOf(id: string): number {
     return items.find((item) => item.id === id)?.quantity || 0;
@@ -177,7 +171,7 @@ export function WirePurchaseForm(): void {
 
   function canSubmit(): boolean {
     const note = (noteField?.value || "").trim();
-    return items.length > 0 || note.length > 0 || pendingFiles.length > 0;
+    return items.length > 0 || note.length > 0;
   }
 
   function updateSubmitState(): void {
@@ -444,10 +438,6 @@ export function WirePurchaseForm(): void {
     document.getElementById("purchase-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  const MAX_FILES = 1;
-  const MAX_BYTES = 5 * 1024 * 1024;
-  const ALLOWED = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"]);
-
   async function refreshCaptcha(): Promise<void> {
     if (!captchaImage) {
       return;
@@ -470,14 +460,6 @@ export function WirePurchaseForm(): void {
     void refreshCaptcha();
   });
 
-  function setFileError(message: string): void {
-    if (!fileError) {
-      return;
-    }
-    fileError.textContent = message;
-    fileError.classList.toggle("hidden", !message);
-  }
-
   function setFormError(message: string, kind: "error" | "ok" = "error"): void {
     if (!formError) {
       return;
@@ -489,134 +471,6 @@ export function WirePurchaseForm(): void {
     formError.classList.toggle("bg-emerald-50", kind === "ok");
     formError.classList.toggle("text-emerald-800", kind === "ok");
   }
-
-  function clearFiles(): void {
-    pendingFiles.splice(0, pendingFiles.length);
-    fileUrls.forEach((url) => URL.revokeObjectURL(url));
-    fileUrls.clear();
-  }
-
-  function renderFiles(): void {
-    if (!filePreview) {
-      updateSubmitState();
-      return;
-    }
-
-    filePreview.replaceChildren();
-    const file = pendingFiles[0];
-    filePreview.classList.toggle("hidden", !file);
-
-    if (!file) {
-      updateSubmitState();
-      return;
-    }
-
-    const mime = fileMime(file);
-    const card = document.createElement("div");
-    card.className = "p-3";
-
-    if (file.type.startsWith("image/") || mime.startsWith("image/")) {
-      const img = document.createElement("img");
-      let url = fileUrls.get(file);
-      if (!url) {
-        url = URL.createObjectURL(file);
-        fileUrls.set(file, url);
-      }
-      img.src = url;
-      img.alt = file.name;
-      img.className = "mx-auto max-h-56 w-full rounded-xl object-contain";
-      card.appendChild(img);
-    } else if (file.type === "application/pdf" || mime === "application/pdf") {
-      let url = fileUrls.get(file);
-      if (!url) {
-        url = URL.createObjectURL(file);
-        fileUrls.set(file, url);
-      }
-      const embed = document.createElement("iframe");
-      embed.src = url;
-      embed.title = file.name;
-      embed.className = "h-56 w-full rounded-xl border-0 bg-white";
-      card.appendChild(embed);
-    }
-
-    const meta = document.createElement("div");
-    meta.className = "mt-3 flex items-center justify-between gap-3";
-    const name = document.createElement("span");
-    name.className = "min-w-0 truncate text-xs font-medium";
-    name.textContent = file.name;
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "shrink-0 text-xs font-semibold text-red-600 hover:text-red-700";
-    remove.textContent = "حذف";
-    remove.addEventListener("click", () => {
-      clearFiles();
-      renderFiles();
-      if (fileInput) {
-        fileInput.value = "";
-      }
-    });
-    meta.append(name, remove);
-    card.append(meta);
-    filePreview.append(card);
-    updateSubmitState();
-  }
-
-  function fileMime(file: File): string {
-    const mime = file.type.toLowerCase();
-    if (mime) {
-      return mime;
-    }
-    const ext = file.name.split(".").pop()?.toLowerCase() || "";
-    if (ext === "jpg" || ext === "jpeg") {
-      return "image/jpeg";
-    }
-    if (ext === "png") {
-      return "image/png";
-    }
-    if (ext === "webp") {
-      return "image/webp";
-    }
-    if (ext === "pdf") {
-      return "application/pdf";
-    }
-    return "";
-  }
-
-  function addFiles(list: FileList | File[]): void {
-    setFileError("");
-    const incoming = Array.from(list);
-    if (!incoming.length) {
-      return;
-    }
-
-    const file = incoming[0];
-    const mime = fileMime(file);
-    if (!ALLOWED.has(mime)) {
-      setFileError("فقط یک تصویر (JPEG، JPG، PNG، WEBP) یا PDF مجاز است.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setFileError("حجم فایل حداکثر ۵ مگابایت است.");
-      return;
-    }
-    if (incoming.length > MAX_FILES) {
-      setFileError("فقط یک فایل می‌توانید پیوست کنید.");
-    }
-
-    clearFiles();
-    pendingFiles.push(file);
-    renderFiles();
-    if (fileInput) {
-      fileInput.value = "";
-    }
-  }
-
-  filePick?.addEventListener("click", () => fileInput?.click());
-  fileInput?.addEventListener("change", () => {
-    if (fileInput.files?.length) {
-      addFiles(fileInput.files);
-    }
-  });
 
   noteField?.addEventListener("input", () => {
     updateSubmitState();
@@ -644,7 +498,6 @@ export function WirePurchaseForm(): void {
     body.set("items", itemsField.value);
     body.set("note", noteField?.value || "");
     body.set("captcha", captchaField?.value || "");
-    pendingFiles.forEach((file) => body.append("files", file, file.name));
 
     void (async () => {
       try {
@@ -678,8 +531,6 @@ export function WirePurchaseForm(): void {
         if (captchaField) {
           captchaField.value = "";
         }
-        clearFiles();
-        renderFiles();
         render();
         await refreshCaptcha();
         setFormError("سفارش شما ثبت شد و بزودی همکاران ما با شما تماس میگیرند.", "ok");

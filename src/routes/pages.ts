@@ -11,6 +11,7 @@ import { CreateSettingsRoutes } from "./modules/settings.routes";
 import { CreateBaleRoutes } from "./modules/bale.routes";
 import { CreateWebhookLogRoutes } from "./modules/webhook-logs.routes";
 import { CreateSmsRoutes } from "./modules/sms.routes";
+import { CreatePaymentRoutes } from "./modules/payments.routes";
 import { CreateDocsRoutes } from "./modules/docs.routes";
 
 const router = Router();
@@ -18,6 +19,7 @@ const router = Router();
 router.use(CreateBaleRoutes());
 router.use(CreateWebhookLogRoutes());
 router.use(CreateSmsRoutes());
+router.use(CreatePaymentRoutes());
 router.use(CreateDocsRoutes());
 router.use(CreateAuthRoutes());
 router.use(CreatePanelRoutes());

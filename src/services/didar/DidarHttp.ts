@@ -12,6 +12,15 @@ function SanitizeText(value: unknown): string {
   return String(value || "").replace(/apikey=[^&\s'"]+/gi, "apikey=***");
 }
 
+/** Network-level failure (DNS, TLS, timeout) with the underlying code kept, e.g. SELF_SIGNED_CERT_IN_CHAIN. */
+export function DidarNetworkError(err: unknown): HttpError {
+  const cause = (err as { cause?: { code?: unknown; message?: unknown } } | null)?.cause;
+  const name = (err as { name?: unknown } | null)?.name;
+  const code = String(cause?.code || (name === "TimeoutError" ? "TIMEOUT" : "") || cause?.message || "").trim();
+  console.error("[didar] network error:", code || err);
+  return new HttpError(code ? `اتصال به دیدار برقرار نشد (${SanitizeText(code)}).` : "اتصال به دیدار برقرار نشد.", 502);
+}
+
 /** Builds a human-readable error from a Didar JSON payload or HTTP status. */
 function ErrorFromPayload(payload: unknown, status: number): string {
   if (IsRecord(payload)) {
@@ -75,8 +84,8 @@ export async function PostDidarJson(
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
     });
-  } catch {
-    throw new HttpError("اتصال به دیدار برقرار نشد.", 502);
+  } catch (err) {
+    throw DidarNetworkError(err);
   }
 
   const payload = await ParseJson(res);
@@ -102,8 +111,8 @@ export async function PostDidarMultipart(
       body: form,
       signal: AbortSignal.timeout(timeout),
     });
-  } catch {
-    throw new HttpError("اتصال به دیدار برقرار نشد.", 502);
+  } catch (err) {
+    throw DidarNetworkError(err);
   }
 
   const payload = await ParseJson(res);

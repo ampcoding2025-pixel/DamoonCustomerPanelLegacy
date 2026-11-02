@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>پیش فاکتور دامون</title>
+    <%- include("partials/head-icons") %>
+    <link rel="stylesheet" href="/css/proforma.css?v=2" />
+  </head>
+  <body data-proforma-id="<%= quoteId %>">
+    <div class="tools">
+      <a href="/requests?tab=proformas">بازگشت به پیش‌فاکتورها</a>
+      <button type="button" data-pf-print>چاپ / ذخیره PDF</button>
+    </div>
+    <p class="pf-status" data-pf-status role="status">در حال دریافت پیش‌فاکتور…</p>
+    <main class="sheet" aria-label="پیش فاکتور دامون" hidden data-pf-sheet>
+      <header class="brand">
+        <img src="/img/proforma/logo.png" alt="دامون؛ هایپرصنعت، پشتیبان جریان تولید" />
+      </header>
+      <div class="content">
+        <section class="parties rounded">
+          <h1>پیش فاکتور</h1>
+          <div class="party-grid">
+            <div class="label">فروشنده</div>
+            <div class="fields">
+              <p>نام شرکت: <span class="editable" data-pf="seller.name"></span></p>
+              <p>شماره ثبت: <span class="editable" data-pf="seller.registration"></span></p>
+              <p>شناسه ملی: <span class="editable" data-pf="seller.nationalId"></span></p>
+            </div>
+            <div class="label">پیش فاکتور</div>
+            <div class="fields metadata">
+              <p>شماره پیش فاکتور: <span class="editable" data-pf="number"></span></p>
+              <p>تاریخ صدور: <span class="editable" data-pf="issueDate"></span></p>
+              <p>مدت اعتبار: <span class="editable" data-pf="validity"></span></p>
+            </div>
+            <div class="label">خریدار</div>
+            <div class="fields">
+              <p>نام شرکت: <span class="editable" data-pf="buyer.name"></span></p>
+              <p>شماره ثبت: <span class="editable" data-pf="buyer.registration"></span></p>
+              <p>شناسه ملی: <span class="editable" data-pf="buyer.nationalId"></span></p>
+            </div>
+            <div class="label">کارشناس فروش</div>
+            <div class="fields metadata">
+              <p>نام کارشناس: <span class="editable" data-pf="expert.name"></span></p>
+              <p>شماره تماس: <span class="editable" data-pf="expert.phone"></span></p>
+            </div>
+          </div>
+        </section>
+        <section class="items rounded" aria-label="اقلام پیش فاکتور" data-pf-items-box>
+          <table>
+            <colgroup>
+              <col style="width: 8.3%" />
+              <col style="width: 11.2%" />
+              <col style="width: 24.6%" />
+              <col style="width: 9.4%" />
+              <col style="width: 6.4%" />
+              <col style="width: 17.7%" />
+              <col style="width: 22.4%" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">ردیف</th>
+                <th scope="col">کد کالا</th>
+                <th scope="col">شرح کالا</th>
+                <th scope="col">تعداد</th>
+                <th scope="col">واحد</th>
+                <th scope="col">قیمت واحد(<span data-pf="currencyLabel"></span>)</th>
+                <th scope="col">مبلغ کل(<span data-pf="currencyLabel"></span>)</th>
+              </tr>
+            </thead>
+            <tbody data-pf-items></tbody>
+          </table>
+        </section>
+        <div class="bottom-grid">
+          <section class="terms" aria-label="شرایط فروش">
+            <div class="term">روش پرداخت: <span class="editable">نقد / اعتباری (طبق توافق)</span></div>
+            <div class="term">زمان تحویل: <span class="editable">حداکثر ۱۵ روز کاری</span></div>
+          </section>
+          <section class="totals rounded" aria-label="خلاصه مبالغ">
+            <div>جمع کل(<span data-pf="currencyLabel"></span>)</div>
+            <div class="money" data-pf="totals.subtotal"></div>
+            <div>مالیات بر ارزش افزوده</div>
+            <div class="money" data-pf="totals.tax"></div>
+            <div>مبلغ نهایی (<span data-pf="currencyLabel"></span>)</div>
+            <div class="money" data-pf="totals.final"></div>
+          </section>
+        </div>
+        <section class="notes rounded">
+          توضیحات:
+          <div aria-label="توضیحات" style="min-height: 13mm" data-pf="notes"></div>
+        </section>
+        <section class="approvals rounded">
+          <div class="approval">
+            <h2>تأیید فروشنده</h2>
+            <p>نام و سمت: <span class="editable" data-pf="expert.name"></span></p>
+            <p>امضاء/ مهر:</p>
+          </div>
+          <div class="approval">
+            <h2>تأیید خریدار</h2>
+            <p>نام و سمت: <span class="editable" data-pf="buyer.name"></span></p>
+            <p>امضاء/ مهر:</p>
+            <p class="pf-answer" data-pf-answer hidden></p>
+            <form class="pf-decision" data-pf-decision hidden>
+              <textarea name="note" maxlength="500" placeholder="توضیح (اختیاری)" aria-label="توضیح پاسخ به پیش‌فاکتور"></textarea>
+              <div>
+                <button type="submit" data-pf-decide="approved">تأیید پیش‌فاکتور</button>
+                <button type="submit" data-pf-decide="rejected">رد پیش‌فاکتور</button>
+              </div>
+            </form>
+          </div>
+        </section>
+        <img
+          class="industries"
+          src="/img/proforma/industries.png"
+          alt="سرمایش صنعتی، پنوماتیک، پمپ و الکتروپمپ، الکتروموتور، گیربکس و الکتروگیربکس، تجهیزات تابلو برق"
+        />
+      </div>
+      <footer class="footer">
+        <address>انبار مرکزی و مرکز پخش:<br />تهران، شهرک صنعتی قرچک،<br />خیابان پیشرفت ۶، پلاک ۲۴</address>
+        <address>دفتر مرکزی:<br />تهران، خردمند شمالی، نبش<br />کوچه شیبده، پلاک ۱۰۵/۱</address>
+        <div class="contact">
+          <div>۰۲۱-۹۱۰۰۵۷۸۲ داخلی ۱ ☎</div>
+          <div>www.damoon-co.com</div>
+          <div>Info@damoon-co.com</div>
+        </div>
+        <img class="qr" src="/img/proforma/qr.png" alt="کد QR وب‌سایت دامون" />
+      </footer>
+    </main>
+    <script src="/js/proforma.js?v=2"></script>
+  </body>
+</html>

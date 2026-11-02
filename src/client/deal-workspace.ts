@@ -1,3 +1,5 @@
+import { DEAL_ADD_PRODUCT } from "./product-search";
+
 type CatalogProduct = {
   id: string;
   title: string;
@@ -129,6 +131,15 @@ export function WireDealWorkspace(): void {
     }
     render();
   }
+
+  // Products picked from the header search land in this deal's item list.
+  document.addEventListener(DEAL_ADD_PRODUCT, (event) => {
+    const product = (event as CustomEvent<Omit<CartItem, "quantity">>).detail;
+    if (product?.id) {
+      openEditor();
+      setQty(product, qtyOf(product.id) + 1);
+    }
+  });
 
   function render(): void {
     if (!cartBox || !emptyBox) {

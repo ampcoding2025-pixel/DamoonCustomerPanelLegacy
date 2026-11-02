@@ -2,13 +2,13 @@ import type { NextFunction, Request, Response } from "express";
 import { WantsJson } from "@/helpers/http";
 import { GetErrorMessage } from "../../helpers/error";
 import {
-  PURCHASE_FILE_LIMIT,
   PurchaseFileUpload,
 } from "../../utils/purchase-files";
 
 /** Multer middleware that handles purchase file uploads with JSON or redirect error responses. */
+// Customers can no longer attach files: parse the multipart text fields and reject any file part.
 export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunction): void {
-  PurchaseFileUpload.array("files", PURCHASE_FILE_LIMIT)(req, res, (err: unknown) => {
+  PurchaseFileUpload.none()(req, res, (err: unknown) => {
     if (!err) {
       next();
       return;
@@ -19,7 +19,7 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
       code === "LIMIT_FILE_SIZE"
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
-          ? "فقط یک فایل می‌توانید پیوست کنید."
+          ? "ارسال فایل در ثبت سفارش امکان‌پذیر نیست."
           : GetErrorMessage(err, "آپلود فایل انجام نشد.");
 
     if (WantsJson(req)) {

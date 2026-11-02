@@ -10,6 +10,7 @@ import { GetDidarApiKey, RecordDidarSync, RecordDidarCompanySync, RecordDidarCus
 
 export type { DidarPersonProfile, DidarPipeline, DidarSyncKind, DidarSyncProgress } from "@/types/didar";
 import { HttpError } from "./http-error";
+import { DidarNetworkError } from "../services/didar/DidarHttp";
 import { CUSTOMER_LOCAL_KEYS, EnsureCustomerCredentialsForIds } from "./customer-access";
 import { EXPERT_LOCAL_KEYS, EnsureExpertCredentialsForIds } from "./expert-access";
 import { CacheRemember } from "./cache";
@@ -195,8 +196,8 @@ async function requestDidar(apiKey: string, path: string, method: string, body?:
   let res: Response;
   try {
     res = await fetch(url, options);
-  } catch {
-    throw new HttpError("اتصال به دیدار برقرار نشد.", 502);
+  } catch (err) {
+    throw DidarNetworkError(err);
   }
 
   const text = await res.text();
@@ -1025,8 +1026,9 @@ export async function GetDidarAccountingQuote(quoteId: number): Promise<Record<s
   }
 
   try {
-    const paths = ["AccountingQuote/GetQuote", "accountingQuote/GetQuote"];
-    const bodies = [{ id }, { Id: id }];
+    // AccountingInvoice/Get is the documented endpoint (developers.didar.me/Get-Invoice-Quote); the rest are legacy fallbacks.
+    const paths = ["AccountingInvoice/Get", "AccountingQuote/GetQuote", "accountingQuote/GetQuote"];
+    const bodies = [{ Id: id }, { id }];
 
     for (const path of paths) {
       for (const body of bodies) {

@@ -445,3 +445,123 @@ html.panel-nav-pinned .panel-pin-caret {
     display: block;
   }
 }
+
+/* ---------- Global polish: applies to every panel page ---------- */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgb(26 66 143 / 0.18);
+    color: var(--color-ink);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(18 50 116 / 0.25) transparent;
+  }
+
+  /* Smooth state changes instead of instant jumps; utilities can still override. */
+  :where(a, button, summary, [role="button"], [role="tab"], input, select, textarea, label) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  :where(button:not(:disabled), a[class*="rounded-full"][class*="bg-"]):active {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  :where(button:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}
+
+/* Unlayered on purpose so it wins over `outline-none`: keyboard users always see where they are. */
+:where(a, button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"]), input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--color-brand-mid);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+/* Dark surfaces need a light ring. */
+:where(.panel-drawer, .page-hero, .bg-brand, .bg-brand-dark) :focus-visible,
+:where(.bg-brand):focus-visible {
+  outline-color: #fff;
+}
+
+.panel-shell {
+  background:
+    radial-gradient(60rem 28rem at 100% -10%, rgb(26 66 143 / 0.08), transparent 60%),
+    radial-gradient(40rem 24rem at 0% 110%, rgb(18 50 116 / 0.06), transparent 60%);
+}
+
+.page-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(22rem 14rem at 8% 0%, rgb(255 255 255 / 0.16), transparent 70%),
+    radial-gradient(18rem 12rem at 92% 120%, rgb(120 170 255 / 0.18), transparent 70%);
+}
+
+.club-card {
+  box-shadow:
+    0 1px 2px rgb(18 50 116 / 0.04),
+    0 10px 28px rgb(18 50 116 / 0.07);
+}
+
+/* Readable row hover in every data table (rows paint their own background). */
+main tbody tr > td {
+  transition: background-color 160ms ease;
+}
+
+main tbody tr:hover > td {
+  background-image: linear-gradient(rgb(18 50 116 / 0.045), rgb(18 50 116 / 0.045));
+}
+
+/* Gentle staggered entrance for page sections. */
+@keyframes panel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+main > :is(section, div, article) > :is(.page-hero, .club-card, article, nav, div) {
+  animation: panel-rise 280ms cubic-bezier(0.2, 0, 0, 1) backwards; /* backwards: no lingering transform to trap fixed popups */
+}
+
+main > :is(section, div, article) > :nth-child(2) { animation-delay: 40ms; }
+main > :is(section, div, article) > :nth-child(3) { animation-delay: 80ms; }
+main > :is(section, div, article) > :nth-child(n + 4) { animation-delay: 120ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :where(button, a):active {
+    transform: none !important;
+  }
+}
+
+/* Customer payment form: show only the fields of the chosen method (no JS needed). */
+.payment-form:has(input[name="method"][value="deposit"]:checked) [data-for="cheque"],
+.payment-form:has(input[name="method"][value="cheque"]:checked) [data-for="deposit"] {
+  display: none;
+}

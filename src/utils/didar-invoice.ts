@@ -1,4 +1,4 @@
-import type { DidarDocumentKind, DidarInvoiceView } from "@/types/didar";
+import type { DidarDocumentKind, DidarInvoiceView, ProformaSheetView } from "@/types/didar";
 import { DidarInvoice } from "../models/didar-invoice";
 import {
   AccountingQuoteId,
@@ -256,6 +256,87 @@ async function persist(rows: Record<string, unknown>[]): Promise<void> {
     return;
   }
   await UpsertDidarDocuments(DidarInvoice, rows, new Date()).catch(() => undefined);
+}
+
+// Damoon's own seller details, as printed on the damoon-invoice template; Didar's SellerInfo overrides when filled.
+const DAMOON_SELLER = { name: "شرکت طرح و ساخت دامون", registration: "۴۴۳۳۶۷", nationalId: "۱۰۳۲۰۸۹۹۸۴۹" };
+
+function faDigits(value: string): string {
+  return value.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+}
+
+function faDate(value: unknown): string {
+  const text = String(value || "").trim();
+  if (!text || /^(1930|1000)-01-01/.test(text)) {
+    return "";
+  }
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? text : date.toLocaleDateString("fa-IR");
+}
+
+/** True when a Didar accounting row is a proforma (quote) rather than an official invoice. */
+export function IsDidarProforma(row: Record<string, unknown>): boolean {
+  return classifyKind(row) === "proforma";
+}
+
+/** Maps a Didar AccountingInvoice/Get quote to the printable proforma sheet. */
+export function PresentProformaSheet(
+  row: Record<string, unknown>,
+  extras: { expertName?: string; expertPhone?: string; dealTitle?: string; dealHref?: string } = {}
+): Omit<ProformaSheetView, "decision"> {
+  const seller = isRecord(row.SellerInfo) ? row.SellerInfo : {};
+  const buyer = isRecord(row.BuyerInfo) ? row.BuyerInfo : {};
+  const currency = currencyOf(row);
+  const money = (value: number) => (value ? faAmount(value) : "");
+  const days = numberOf(row, "QuoteExpirationDays") || numberOf(seller, "QuoteExpirationDays");
+
+  const items = itemRows(row)
+    .filter(isRecord)
+    .map((item, index) => {
+      const quantity = numberOf(item, "Quantity", "Count") || 1;
+      const unitPrice = numberOf(item, "UnitPrice", "Fee");
+      const variant = textOf(item, "VariantTitle");
+      const title = textOf(item, "Title", "ProductName", "ProductTitle", "Name") || "قلم";
+      return {
+        row: Number(item.Index) > 0 ? Number(item.Index) : index + 1,
+        code: textOf(item, "ProductCode", "VariantCode", "Code"),
+        title: variant && !title.includes(variant) ? `${title} - ${variant}` : title,
+        quantity: quantity.toLocaleString("fa-IR"),
+        unit: textOf(item, "Unit", "UnitTitle"),
+        unitPrice: money(unitPrice),
+        total: money(numberOf(item, "FinalPrice", "PriceAfterDiscount", "Price") || unitPrice * quantity),
+      };
+    })
+    .sort((a, b) => a.row - b.row);
+
+  return {
+    id: textOf(row, "Id", "id", "ID"),
+    number: faDigits(textOf(row, "QuoteFormattedNumber", "QuoteNumber", "InvoiceFormattedNumber", "Code", "Number")),
+    issueDate: faDate(row.IssueDate ?? row.QuoteDate ?? row.CreatedOn ?? row.RegisterTime),
+    validity: days > 0 ? `${days.toLocaleString("fa-IR")} روز` : expireFrom(row),
+    currencyLabel: IsLocalCurrency(currency) ? "تومان" : currency,
+    canceled: row.IsCanceled === true || row.IsDeleted === true,
+    seller: {
+      name: textOf(seller, "SellerName") || DAMOON_SELLER.name,
+      registration: DAMOON_SELLER.registration,
+      nationalId: faDigits(textOf(seller, "SellerNationalCode")) || DAMOON_SELLER.nationalId,
+    },
+    buyer: {
+      name: textOf(buyer, "BuyerName", "BuyerTitle") || textOf(row, "BuyerName"),
+      registration: faDigits(textOf(buyer, "BuyerRegistrationNumber")),
+      nationalId: faDigits(textOf(buyer, "BuyerNationalID", "BuyerNationalCode")),
+    },
+    expert: { name: extras.expertName || "", phone: faDigits(extras.expertPhone || "") },
+    items,
+    totals: {
+      subtotal: money(numberOf(row, "TotalPriceAfterDiscount", "TotalPrice", "Price")),
+      tax: money(numberOf(row, "TotalTaxPrice", "Tax")),
+      final: money(numberOf(row, "TotalFinalPrice", "FinalAdjustmentPrice", "FinalPrice")),
+    },
+    notes: [textOf(seller, "QuoteConditions"), textOf(row, "Description")].filter(Boolean).join("\n"),
+    dealTitle: extras.dealTitle || textOf(isRecord(row.Deal) ? row.Deal : {}, "Title"),
+    dealHref: extras.dealHref || "",
+  };
 }
 
 export function InvoiceKindClass(kind: string): string {

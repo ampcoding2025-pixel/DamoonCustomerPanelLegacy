@@ -1,0 +1,106 @@
+<%- include("partials/panel-start") %>
+<% const tabs = [
+  { id: "pending", title: "در انتظار بررسی", count: result.counts.pending },
+  { id: "verified", title: "تأیید شده", count: result.counts.verified },
+  { id: "rejected", title: "رد شده", count: result.counts.rejected },
+  { id: "all", title: "همه", count: result.counts.all },
+]; %>
+<% const listUrl = (over) => { const params = new URLSearchParams(); const next = { status, q, page: result.page, ...over }; params.set("status", next.status); if (next.q) params.set("q", next.q); if (next.page > 1) params.set("page", String(next.page)); return "/developer/payments?" + params.toString(); }; %>
+<% const here = listUrl({}); %>
+
+<section class="space-y-4">
+  <div class="page-hero">
+    <p class="m-0 text-sm font-medium text-white/70">مدیریت مالی</p>
+    <h1 class="mt-2 mb-1 text-2xl font-bold">پرداخت‌های مشتریان</h1>
+    <p class="mt-0 mb-0 text-sm text-white/75">چک‌ها و فیش‌های واریزی که مشتریان از پنل اعلام کرده‌اند. پس از بررسی، تأیید یا رد کنید؛ نتیجه و توضیح شما برای مشتری نمایش داده می‌شود.</p>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <nav class="flex flex-wrap gap-2" aria-label="فیلتر وضعیت پرداخت">
+      <% tabs.forEach((tab) => { %>
+      <a
+        class="<%= tab.id === status ? 'bg-brand text-white shadow-sm' : 'bg-white text-brand hover:bg-brand-soft' %> inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold no-underline"
+        href="<%= listUrl({ status: tab.id, page: 1 }) %>"
+        <%= tab.id === status ? 'aria-current=page' : '' %>
+      >
+        <%= tab.title %>
+        <span class="<%= tab.id === status ? 'bg-white/20 text-white' : 'bg-brand-soft text-brand' %> inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs"><%= Number(tab.count).toLocaleString("fa-IR") %></span>
+      </a>
+      <% }) %>
+    </nav>
+    <form class="flex w-full gap-2 sm:w-auto" method="get" action="/developer/payments" role="search">
+      <input type="hidden" name="status" value="<%= status %>" />
+      <label class="sr-only" for="payments-q">جستجو</label>
+      <input class="h-10 min-w-0 flex-1 rounded-full border border-brand/15 bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 sm:w-64" id="payments-q" type="search" name="q" value="<%= q %>" placeholder="مشتری، شماره پیگیری، صیادی…" />
+      <button class="inline-flex h-10 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">جستجو</button>
+    </form>
+  </div>
+
+  <% if (!result.items.length) { %>
+  <article class="club-card px-5 py-10 text-center">
+    <p class="m-0 font-semibold text-brand"><%= status === "pending" ? "پرداختی در انتظار بررسی نیست" : "موردی پیدا نشد" %></p>
+    <p class="mt-2 mb-0 text-sm text-muted">پرداخت‌هایی که مشتریان از بخش «مالی ← اعلام پرداخت» ثبت می‌کنند اینجا می‌آیند.</p>
+  </article>
+  <% } else { %>
+  <div class="space-y-3">
+    <% result.items.forEach((item) => { %>
+    <article class="club-card p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="m-0 text-xs font-bold text-muted"><%= item.methodLabel %> · ثبت <%= item.submittedAtLabel %></p>
+          <p class="mt-1 mb-0 text-lg font-bold text-brand"><%= item.amountLabel %></p>
+          <p class="mt-1 mb-0 text-sm">
+            <% if (item.customerDidarId) { %>
+            <a class="font-semibold text-ink no-underline hover:underline" href="/developer/customers?open=<%= encodeURIComponent(item.customerDidarId) %>"><%= item.customerName || "مشتری" %></a>
+            <% } else { %><span class="font-semibold"><%= item.customerName || "مشتری" %></span><% } %>
+            <% if (item.dealTitle) { %><span class="text-muted"> · بابت <%= item.dealTitle %></span><% } %>
+          </p>
+        </div>
+        <span class="<%= item.statusClass %> inline-flex h-8 items-center rounded-full px-3 text-xs font-bold"><%= item.statusLabel %></span>
+      </div>
+
+      <dl class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div class="rounded-2xl bg-paper px-3 py-2"><dt class="text-[11px] font-bold text-muted"><%= item.dateTitle %></dt><dd class="m-0 font-semibold"><%= item.dateLabel %></dd></div>
+        <div class="rounded-2xl bg-paper px-3 py-2"><dt class="text-[11px] font-bold text-muted">بانک</dt><dd class="m-0 font-semibold"><%= item.bank %></dd></div>
+        <% item.details.forEach(([label, value]) => { %>
+        <div class="rounded-2xl bg-paper px-3 py-2"><dt class="text-[11px] font-bold text-muted"><%= label %></dt><dd class="m-0 font-semibold" dir="auto"><%= value %></dd></div>
+        <% }) %>
+      </dl>
+      <% if (item.note) { %><p class="mt-3 mb-0 rounded-2xl bg-paper px-3 py-2 text-sm"><span class="text-xs font-bold text-muted">توضیح مشتری: </span><%= item.note %></p><% } %>
+      <% if (item.reviewedAtLabel) { %>
+      <p class="mt-3 mb-0 text-xs text-muted">بررسی توسط <%= item.reviewedBy %> در <%= item.reviewedAtLabel %><% if (item.reviewNote) { %> — <%= item.reviewNote %><% } %></p>
+      <% } %>
+
+      <form class="mt-4 flex flex-wrap items-end gap-2 border-t border-brand/10 pt-4" method="post" action="/developer/payments/<%= item.id %>/review">
+        <input type="hidden" name="back" value="<%= here %>" />
+        <div class="min-w-0 flex-1">
+          <label class="mb-1 block text-[11px] font-bold text-muted" for="note-<%= item.id %>">توضیح برای مشتری <span class="font-normal">(برای رد الزامی)</span></label>
+          <input class="h-10 w-full rounded-full border border-brand/15 bg-paper px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" id="note-<%= item.id %>" name="reviewNote" maxlength="500" value="<%= item.reviewNote %>" />
+        </div>
+        <% if (item.status !== "verified") { %>
+        <button class="inline-flex h-10 items-center rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700" type="submit" name="status" value="verified">تأیید پرداخت</button>
+        <% } %>
+        <% if (item.status !== "rejected") { %>
+        <button class="inline-flex h-10 items-center rounded-full bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700" type="submit" name="status" value="rejected">رد</button>
+        <% } %>
+        <% if (item.status !== "pending") { %>
+        <button class="inline-flex h-10 items-center rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand hover:bg-line" type="submit" name="status" value="pending">بازگشت به بررسی</button>
+        <% } %>
+      </form>
+    </article>
+    <% }) %>
+  </div>
+
+  <% if (result.pageCount > 1) { %>
+  <nav class="flex items-center justify-between gap-3" aria-label="صفحه‌بندی">
+    <p class="m-0 text-xs text-muted">صفحه <%= result.page.toLocaleString("fa-IR") %> از <%= result.pageCount.toLocaleString("fa-IR") %> — <%= result.total.toLocaleString("fa-IR") %> پرداخت</p>
+    <div class="flex gap-2">
+      <% if (result.page > 1) { %><a class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="<%= listUrl({ page: result.page - 1 }) %>">قبلی</a><% } %>
+      <% if (result.page < result.pageCount) { %><a class="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="<%= listUrl({ page: result.page + 1 }) %>">بعدی</a><% } %>
+    </div>
+  </nav>
+  <% } %>
+  <% } %>
+</section>
+
+<%- include("partials/panel-end") %>

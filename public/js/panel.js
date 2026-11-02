@@ -245,10 +245,6 @@
     const dock = document.querySelector("[data-purchase-dock]");
     const dockLabel = document.querySelector("[data-purchase-dock-label]");
     const dockOpen = document.querySelector("[data-purchase-dock-open]");
-    const fileInput = document.querySelector("[data-purchase-files]");
-    const filePick = document.querySelector("[data-purchase-files-pick]");
-    const filePreview = document.querySelector("[data-purchase-file-preview]");
-    const fileError = document.querySelector("[data-purchase-file-error]");
     const formError = document.querySelector("[data-purchase-form-error]");
     const noteField = document.querySelector("#note");
     const captchaField = document.querySelector("#purchase-captcha");
@@ -276,8 +272,6 @@
     let timer = 0;
     let submitting = false;
     let request = null;
-    const pendingFiles = [];
-    const fileUrls = /* @__PURE__ */ new Map();
     function qtyOf(id) {
       return items.find((item) => item.id === id)?.quantity || 0;
     }
@@ -353,7 +347,7 @@
     }
     function canSubmit() {
       const note = (noteField?.value || "").trim();
-      return items.length > 0 || note.length > 0 || pendingFiles.length > 0;
+      return items.length > 0 || note.length > 0;
     }
     function updateSubmitState() {
       const allowed = canSubmit();
@@ -597,9 +591,6 @@
     dockOpen?.addEventListener("click", () => {
       document.getElementById("purchase-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    const MAX_FILES = 1;
-    const MAX_BYTES = 5 * 1024 * 1024;
-    const ALLOWED = /* @__PURE__ */ new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"]);
     async function refreshCaptcha() {
       if (!captchaImage) {
         return;
@@ -619,13 +610,6 @@
     captchaRefresh?.addEventListener("click", () => {
       void refreshCaptcha();
     });
-    function setFileError(message) {
-      if (!fileError) {
-        return;
-      }
-      fileError.textContent = message;
-      fileError.classList.toggle("hidden", !message);
-    }
     function setFormError(message, kind = "error") {
       if (!formError) {
         return;
@@ -637,122 +621,6 @@
       formError.classList.toggle("bg-emerald-50", kind === "ok");
       formError.classList.toggle("text-emerald-800", kind === "ok");
     }
-    function clearFiles() {
-      pendingFiles.splice(0, pendingFiles.length);
-      fileUrls.forEach((url) => URL.revokeObjectURL(url));
-      fileUrls.clear();
-    }
-    function renderFiles() {
-      if (!filePreview) {
-        updateSubmitState();
-        return;
-      }
-      filePreview.replaceChildren();
-      const file = pendingFiles[0];
-      filePreview.classList.toggle("hidden", !file);
-      if (!file) {
-        updateSubmitState();
-        return;
-      }
-      const mime = fileMime(file);
-      const card = document.createElement("div");
-      card.className = "p-3";
-      if (file.type.startsWith("image/") || mime.startsWith("image/")) {
-        const img = document.createElement("img");
-        let url = fileUrls.get(file);
-        if (!url) {
-          url = URL.createObjectURL(file);
-          fileUrls.set(file, url);
-        }
-        img.src = url;
-        img.alt = file.name;
-        img.className = "mx-auto max-h-56 w-full rounded-xl object-contain";
-        card.appendChild(img);
-      } else if (file.type === "application/pdf" || mime === "application/pdf") {
-        let url = fileUrls.get(file);
-        if (!url) {
-          url = URL.createObjectURL(file);
-          fileUrls.set(file, url);
-        }
-        const embed = document.createElement("iframe");
-        embed.src = url;
-        embed.title = file.name;
-        embed.className = "h-56 w-full rounded-xl border-0 bg-white";
-        card.appendChild(embed);
-      }
-      const meta = document.createElement("div");
-      meta.className = "mt-3 flex items-center justify-between gap-3";
-      const name = document.createElement("span");
-      name.className = "min-w-0 truncate text-xs font-medium";
-      name.textContent = file.name;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "shrink-0 text-xs font-semibold text-red-600 hover:text-red-700";
-      remove.textContent = "\u062D\u0630\u0641";
-      remove.addEventListener("click", () => {
-        clearFiles();
-        renderFiles();
-        if (fileInput) {
-          fileInput.value = "";
-        }
-      });
-      meta.append(name, remove);
-      card.append(meta);
-      filePreview.append(card);
-      updateSubmitState();
-    }
-    function fileMime(file) {
-      const mime = file.type.toLowerCase();
-      if (mime) {
-        return mime;
-      }
-      const ext = file.name.split(".").pop()?.toLowerCase() || "";
-      if (ext === "jpg" || ext === "jpeg") {
-        return "image/jpeg";
-      }
-      if (ext === "png") {
-        return "image/png";
-      }
-      if (ext === "webp") {
-        return "image/webp";
-      }
-      if (ext === "pdf") {
-        return "application/pdf";
-      }
-      return "";
-    }
-    function addFiles(list2) {
-      setFileError("");
-      const incoming = Array.from(list2);
-      if (!incoming.length) {
-        return;
-      }
-      const file = incoming[0];
-      const mime = fileMime(file);
-      if (!ALLOWED.has(mime)) {
-        setFileError("\u0641\u0642\u0637 \u06CC\u06A9 \u062A\u0635\u0648\u06CC\u0631 (JPEG\u060C JPG\u060C PNG\u060C WEBP) \u06CC\u0627 PDF \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.");
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        setFileError("\u062D\u062C\u0645 \u0641\u0627\u06CC\u0644 \u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0627\u0633\u062A.");
-        return;
-      }
-      if (incoming.length > MAX_FILES) {
-        setFileError("\u0641\u0642\u0637 \u06CC\u06A9 \u0641\u0627\u06CC\u0644 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u06CC\u062F \u067E\u06CC\u0648\u0633\u062A \u06A9\u0646\u06CC\u062F.");
-      }
-      clearFiles();
-      pendingFiles.push(file);
-      renderFiles();
-      if (fileInput) {
-        fileInput.value = "";
-      }
-    }
-    filePick?.addEventListener("click", () => fileInput?.click());
-    fileInput?.addEventListener("change", () => {
-      if (fileInput.files?.length) {
-        addFiles(fileInput.files);
-      }
-    });
     noteField?.addEventListener("input", () => {
       updateSubmitState();
     });
@@ -776,7 +644,6 @@
       body.set("items", itemsField.value);
       body.set("note", noteField?.value || "");
       body.set("captcha", captchaField?.value || "");
-      pendingFiles.forEach((file) => body.append("files", file, file.name));
       void (async () => {
         try {
           const res = await fetch("/checkout", {
@@ -804,8 +671,6 @@
           if (captchaField) {
             captchaField.value = "";
           }
-          clearFiles();
-          renderFiles();
           render();
           await refreshCaptcha();
           setFormError("\u0633\u0641\u0627\u0631\u0634 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F \u0648 \u0628\u0632\u0648\u062F\u06CC \u0647\u0645\u06A9\u0627\u0631\u0627\u0646 \u0645\u0627 \u0628\u0627 \u0634\u0645\u0627 \u062A\u0645\u0627\u0633 \u0645\u06CC\u06AF\u06CC\u0631\u0646\u062F.", "ok");
@@ -1113,6 +978,250 @@
     }
   }
 
+  // src/client/product-search.ts
+  var DEAL_ADD_PRODUCT = "damoon-deal-add-product";
+  var MIN_CHARS = 2;
+  var LIMIT = 8;
+  function WireProductSearch() {
+    const form = document.querySelector("[data-panel-search-form]");
+    const input = document.querySelector("[data-panel-search]");
+    const panel = document.querySelector("[data-product-search-panel]");
+    const endpoint = form?.getAttribute("data-search-endpoint") || "";
+    if (!form || !input || !panel || !endpoint) {
+      return;
+    }
+    const customerId = form.getAttribute("data-customer-id") || "";
+    const dealPage = () => Boolean(document.querySelector("[data-deal-page]"));
+    let products = [];
+    let active = -1;
+    let timer = 0;
+    let request = null;
+    let lastQuery = "";
+    function setOpen(open) {
+      panel.classList.toggle("hidden", !open);
+      input.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open) {
+        setActive(-1);
+      }
+    }
+    function setActive(index) {
+      active = index;
+      const options = Array.from(panel.querySelectorAll("[role=option]"));
+      options.forEach((option, i) => {
+        const on = i === index;
+        option.setAttribute("aria-selected", on ? "true" : "false");
+        option.classList.toggle("bg-brand-soft", on);
+        if (on) {
+          option.scrollIntoView({ block: "nearest" });
+        }
+      });
+      if (index >= 0 && options[index]) {
+        input.setAttribute("aria-activedescendant", options[index].id);
+      } else {
+        input.removeAttribute("aria-activedescendant");
+      }
+    }
+    function message(text, tone = "muted") {
+      products = [];
+      const p = document.createElement("p");
+      p.className = `m-0 px-4 py-5 text-center text-sm ${tone === "error" ? "text-red-700" : "text-muted"}`;
+      p.setAttribute("role", "status");
+      p.textContent = text;
+      panel.replaceChildren(p);
+      setOpen(true);
+    }
+    function highlighted(title, query) {
+      const el = document.createElement("span");
+      el.className = "line-clamp-2 text-sm font-semibold text-ink";
+      const at = query ? title.toLowerCase().indexOf(query.toLowerCase()) : -1;
+      if (at < 0) {
+        el.textContent = title;
+        return el;
+      }
+      const mark = document.createElement("mark");
+      mark.className = "rounded bg-amber-100 px-0.5 text-ink";
+      mark.textContent = title.slice(at, at + query.length);
+      el.append(title.slice(0, at), mark, title.slice(at + query.length));
+      return el;
+    }
+    function pill(label, onClick, primary = true) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.tabIndex = -1;
+      button.className = primary ? "inline-flex h-9 shrink-0 items-center rounded-full bg-brand px-3.5 text-xs font-semibold text-white hover:bg-brand-dark" : "inline-flex h-9 shrink-0 items-center rounded-full bg-brand-soft px-3.5 text-xs font-semibold text-brand hover:bg-line";
+      button.textContent = label;
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        onClick();
+      });
+      return button;
+    }
+    function stepper2(product, quantity) {
+      const wrap = document.createElement("div");
+      wrap.className = "flex shrink-0 items-center gap-1";
+      const step = (delta, label, text, cls) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.tabIndex = -1;
+        b.className = `grid size-9 place-items-center rounded-full text-base font-bold ${cls}`;
+        b.setAttribute("aria-label", label);
+        b.textContent = text;
+        b.addEventListener("click", (event) => {
+          event.stopPropagation();
+          SetCartQty(customerId, product, quantity + delta);
+        });
+        return b;
+      };
+      const count = document.createElement("span");
+      count.className = "min-w-7 text-center text-sm font-bold text-brand";
+      count.textContent = FaNumber(quantity);
+      wrap.append(step(-1, "\u06A9\u0645 \u06A9\u0631\u062F\u0646", "\u2212", "bg-brand-soft text-brand hover:bg-line"), count, step(1, "\u0627\u0641\u0632\u0648\u062F\u0646", "+", "bg-brand text-white hover:bg-brand-dark"));
+      return wrap;
+    }
+    function select(product) {
+      if (customerId) {
+        const inCart = ReadCart(customerId).find((item) => item.id === product.id)?.quantity || 0;
+        SetCartQty(customerId, product, inCart + 1);
+        return;
+      }
+      if (dealPage()) {
+        document.dispatchEvent(new CustomEvent(DEAL_ADD_PRODUCT, { detail: product }));
+        flash(product.id, "\u0628\u0647 \u0645\u0639\u0627\u0645\u0644\u0647 \u0627\u0636\u0627\u0641\u0647 \u0634\u062F");
+        return;
+      }
+      const code = product.code || product.title;
+      void navigator.clipboard?.writeText(code).then(
+        () => flash(product.id, "\u06A9\u062F \u06A9\u0627\u0644\u0627 \u06A9\u067E\u06CC \u0634\u062F"),
+        () => flash(product.id, code)
+      );
+    }
+    function flash(id, text) {
+      const slot = panel.querySelector(`[data-search-action="${CSS.escape(id)}"]`);
+      if (!slot) return;
+      const note = document.createElement("span");
+      note.className = "text-xs font-semibold text-emerald-700";
+      note.setAttribute("role", "status");
+      note.textContent = text;
+      slot.replaceChildren(note);
+      window.setTimeout(() => render(lastQuery), 1400);
+    }
+    function actionFor(product) {
+      if (customerId) {
+        const quantity = ReadCart(customerId).find((item) => item.id === product.id)?.quantity || 0;
+        return quantity > 0 ? stepper2(product, quantity) : pill("\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F", () => select(product));
+      }
+      return dealPage() ? pill("\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0645\u0639\u0627\u0645\u0644\u0647", () => select(product)) : pill("\u06A9\u067E\u06CC \u06A9\u062F", () => select(product), false);
+    }
+    function render(query, total = products.length) {
+      if (!products.length) {
+        message(`\u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0631\u0627\u06CC \xAB${query}\xBB \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F. \u0646\u0627\u0645 \u062F\u06CC\u06AF\u0631 \u06CC\u0627 \u06A9\u062F \u06A9\u0627\u0644\u0627 \u0631\u0627 \u0627\u0645\u062A\u062D\u0627\u0646 \u06A9\u0646\u06CC\u062F.`);
+        return;
+      }
+      const keep = active;
+      const head = document.createElement("p");
+      head.className = "m-0 border-b border-brand/10 px-4 py-2 text-[11px] font-bold text-muted";
+      head.textContent = total > products.length ? `${FaNumber(products.length)} \u0646\u062A\u06CC\u062C\u0647 \u0627\u0632 ${FaNumber(total)} \u2014 \u062C\u0633\u062A\u062C\u0648 \u0631\u0627 \u062F\u0642\u06CC\u0642\u200C\u062A\u0631 \u06A9\u0646\u06CC\u062F` : `${FaNumber(products.length)} \u0645\u062D\u0635\u0648\u0644`;
+      const list = document.createElement("ul");
+      list.className = "m-0 max-h-[min(60vh,26rem)] list-none overflow-y-auto p-1.5";
+      products.forEach((product, index) => {
+        const li = document.createElement("li");
+        li.id = `product-search-option-${index}`;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", "false");
+        li.className = "flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-brand-soft";
+        li.addEventListener("mousemove", () => active !== index && setActive(index));
+        li.addEventListener("click", (event) => {
+          event.stopPropagation();
+          select(product);
+        });
+        const copy = document.createElement("span");
+        copy.className = "min-w-0 flex-1";
+        const meta = document.createElement("span");
+        meta.className = "mt-0.5 block truncate text-xs text-muted";
+        meta.textContent = [
+          product.code ? `\u06A9\u062F ${product.code}` : "",
+          product.unitPrice ? `${FaNumber(product.unitPrice)} \u062A\u0648\u0645\u0627\u0646` : "\u0642\u06CC\u0645\u062A \u062A\u0648\u0627\u0641\u0642\u06CC",
+          product.unit,
+          product.stock ? `\u0645\u0648\u062C\u0648\u062F\u06CC ${product.stock}` : ""
+        ].filter(Boolean).join(" \xB7 ");
+        copy.append(highlighted(product.title, query), meta);
+        const action = document.createElement("span");
+        action.setAttribute("data-search-action", product.id);
+        action.append(actionFor(product));
+        li.append(copy, action);
+        list.append(li);
+      });
+      panel.replaceChildren(head, list);
+      setOpen(true);
+      setActive(Math.min(keep, products.length - 1));
+    }
+    async function search(query) {
+      request?.abort();
+      request = new AbortController();
+      lastQuery = query;
+      message("\u062F\u0631 \u062D\u0627\u0644 \u062C\u0633\u062A\u062C\u0648\u2026");
+      try {
+        const params = new URLSearchParams({ q: query, page: "1" });
+        const res = await fetch(`${endpoint}?${params.toString()}`, { headers: { Accept: "application/json" }, signal: request.signal });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          message(payload.message || "\u062C\u0633\u062A\u062C\u0648\u06CC \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.", "error");
+          return;
+        }
+        products = (payload.products || []).slice(0, LIMIT);
+        active = -1;
+        render(query, payload.total || products.length);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          message("\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", "error");
+        }
+      }
+    }
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      const query = input.value.trim();
+      if (query.length < MIN_CHARS) {
+        request?.abort();
+        setOpen(false);
+        return;
+      }
+      timer = window.setTimeout(() => void search(query), 250);
+    });
+    input.addEventListener("focus", () => {
+      if (input.value.trim().length >= MIN_CHARS && panel.childElementCount) {
+        setOpen(true);
+      }
+    });
+    input.addEventListener("keydown", (event) => {
+      const open = !panel.classList.contains("hidden");
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (!open || !products.length) {
+        return;
+      }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        setActive((active + step + products.length) % products.length);
+      } else if (event.key === "Enter" && active >= 0) {
+        event.preventDefault();
+        select(products[active]);
+      }
+    });
+    document.addEventListener("click", (event) => {
+      if (!form.contains(event.target)) {
+        setOpen(false);
+      }
+    });
+    window.addEventListener(CART_CHANGED, () => {
+      if (!panel.classList.contains("hidden") && products.length) {
+        render(lastQuery);
+      }
+    });
+  }
+
   // src/client/deal-workspace.ts
   function fa(value) {
     return Math.max(0, Math.round(value)).toLocaleString("fa-IR");
@@ -1215,6 +1324,13 @@
       }
       render();
     }
+    document.addEventListener(DEAL_ADD_PRODUCT, (event) => {
+      const product = event.detail;
+      if (product?.id) {
+        openEditor();
+        setQty(product, qtyOf(product.id) + 1);
+      }
+    });
     function render() {
       if (!cartBox || !emptyBox) {
         return;
@@ -2551,6 +2667,7 @@
     WirePurchaseHistory();
     WirePurchaseReview();
     WireDealWorkspace();
+    WireProductSearch();
     WireNewsFeed();
   })();
 })();

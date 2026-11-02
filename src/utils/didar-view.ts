@@ -90,7 +90,7 @@ export const DidarLabels: Record<string, string> = {
   Position: "سمت",
   Type: "نوع",
   _Type: "نوع سیستمی",
-  ContactType: "وضعیت تماس",
+  ContactType: "نوع مخاطب",
   ContactStatus: "وضعیت پرونده",
   IsDisabled: "وضعیت",
   IsOwner: "مالک",
@@ -105,7 +105,7 @@ export const DidarLabels: Record<string, string> = {
   PictureUrl: "تصویر",
   LastAccessTime: "آخرین دسترسی",
   LastUpdateTime: "آخرین به‌روزرسانی",
-  RegisterTime: "زمان ثبت معامله",
+  RegisterTime: "زمان ثبت",
   RegistrationNumber: "شماره ثبت",
   PermissionId: "شناسه دسترسی",
   Permissions: "دسترسی‌ها",
@@ -118,7 +118,7 @@ export const DidarLabels: Record<string, string> = {
   Fields: "فیلدهای سفارشی",
   Segments: "بخش‌ها",
   Feedback: "بازخورد",
-  EconomicIssue: "اقتصادی",
+  EconomicIssue: "کد اقتصادی",
   LeadType: "نوع سرنخ",
   LeadGenerationType: "نحوه جذب",
   KeepInTouch: "پیگیری دوره‌ای",
@@ -336,7 +336,6 @@ function isDidarUserRecord(record?: DidarView | null): boolean {
 export const UserGridKeys = ["DisplayName", "UserName", "Email", "Code", "IsDisabled", "LastAccessTime"] as const;
 
 export const CompanyGridKeys = [
-  "CompanyName",
   "DisplayName",
   "Code",
   "CustomerCode",
@@ -405,9 +404,27 @@ export function ToDidarView(doc: unknown): DidarView {
 export function PickDidarRow(record: DidarView, keys: readonly string[]): DidarView {
   const row: DidarView = { Id: String(record?.Id || "") };
   for (const key of keys) {
-    row[key] = record?.[key] ?? null;
+    const value = record?.[key] ?? null;
+    row[key] = TranslateDidarValue(key, value) ?? value;
   }
   return row;
+}
+
+/** Persian labels for Didar's English enum values (Type, ContactType, …). */
+const DIDAR_VALUE_LABELS: Record<string, Record<string, string>> = {
+  Type: { company: "شرکت", person: "شخص" },
+  _Type: { company: "شرکت", person: "شخص" },
+  ContactType: { customer: "مشتری", lead: "سرنخ", prospect: "مشتری بالقوه", general: "عمومی", partner: "همکار", competitor: "رقیب" },
+  LeadType: { general: "عمومی", hot: "داغ", warm: "گرم", cold: "سرد" },
+  LeadGenerationType: { manual: "دستی", import: "ورود از فایل", form: "فرم", api: "اتصال API", web: "وب‌سایت" },
+  VisibilityType: { all: "همه کاربران", owner: "فقط مالک", ownergroup: "گروه مالک", ownersubgroup: "زیرگروه مالک" },
+};
+
+export function TranslateDidarValue(key: string, value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) {
+    return undefined;
+  }
+  return DIDAR_VALUE_LABELS[key]?.[value.trim().toLowerCase()];
 }
 
 export function GridProjection(keys: readonly string[]): Record<string, 0 | 1> {
@@ -549,6 +566,24 @@ export function FormatDidarValue(key: string, value: unknown): string {
     return "—";
   }
 
+  const translated = TranslateDidarValue(key, value);
+  if (translated) {
+    return translated;
+  }
+
+  // Custom fields are keyed by internal ids (Field_9961_4_2); only the values mean anything to a person.
+  if (key === "Fields" && value && typeof value === "object" && !Array.isArray(value)) {
+    const values = Object.values(value as Record<string, unknown>)
+      .filter((item) => item != null && typeof item !== "object" && String(item).trim())
+      .map((item) => String(item).trim());
+    return values.length ? values.join("، ") : "—";
+  }
+
+  // Didar sends some fields (e.g. ContactStatus) as `{}` when unset.
+  if (value && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date) && !Object.keys(value).length) {
+    return "—";
+  }
+
   if (key === "IsDisabled") {
     return value === true || value === "true" ? "غیرفعال" : "فعال";
   }
@@ -614,6 +649,9 @@ export function FormatDidarValue(key: string, value: unknown): string {
 }
 
 function fieldKind(key: string, value: unknown): DidarFieldKind {
+  if (key === "Fields") {
+    return "text";
+  }
   if (key === "IsDisabled") {
     return "status";
   }
@@ -715,7 +753,8 @@ export function DidarProfile(record: DidarView): DidarProfileData {
     mobile: String(record.MobilePhone || "").trim(),
     phone: String(record.WorkPhone || "").trim(),
     city: String(record.CityTitle || "").trim(),
-    companyName: String(record.CompanyName || "").trim(),
+    // Didar often leaves CompanyName empty; the hydrated CompanyId carries the linked company.
+    companyName: String(record.CompanyName || (isLinkedRecord(record.CompanyId) ? linkedRecordTitle(record.CompanyId) : "") || "").trim(),
     position: String(record.Position || (record.DisplayName || record.CompanyName || record.UserName ? record.Title : "") || "").trim(),
     contactType: contactType === "—" ? "" : contactType,
   };

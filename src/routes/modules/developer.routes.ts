@@ -1,3 +1,4 @@
+import { ListCompanyEmployees } from "../../utils/company-employees";
 import { Router } from "express";
 import asyncHandler from "../../middleware/asyncHandler";
 import { RequireDeveloper } from "../../middleware/auth";
@@ -55,6 +56,26 @@ import { DidarSyncPost } from "../helpers/didar-sync";
 import { FinishDealAction } from "../helpers/respond";
 
 /** Registers developer dashboard, Didar grids, and deal workspace routes. */
+const COMPANY_HIDDEN_FIELDS = new Set([
+  "Owner",
+  "OwnerId",
+  "OwnerId_Old",
+  "FirstName",
+  "LastName",
+  "Position",
+  "CompanyId",
+  "HasCompany",
+  "CompanyIsCustomer",
+  "CompanyIsProspect",
+  "NationalCode",
+  // Permissions of the API key's user, not facts about the company.
+  "CanDelete",
+  "CanEdit",
+  "IsMine",
+  "HasAccess",
+  "Feedback",
+]);
+
 export function CreateDeveloperRoutes(): Router {
   const router = Router();
 
@@ -353,11 +374,19 @@ export function CreateDeveloperRoutes(): Router {
       }
 
       const view = await HydrateDidarRecord(ToDidarView(record));
+      const ownerId = OwnerIdFromRecord(view);
+      const [ownerDoc, employees] = await Promise.all([
+        ownerId ? DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean() : null,
+        ListCompanyEmployees(String(record.Id || "")),
+      ]);
       res.json({
         ok: true,
         title: String(view.CompanyName || view.DisplayName || "شرکت دیدار"),
-        fields: DetailFields(view),
+        // Owner is shown as a card with live status; person-only fields mean nothing on a company.
+        fields: DetailFields(view).filter((field) => !COMPANY_HIDDEN_FIELDS.has(field.key)),
         profile: DidarProfile(view),
+        owner: ownerDoc ? DidarOwnerCard(ToDidarView(ownerDoc)) : ownerId ? MissingOwnerCard(ownerId) : null,
+        employees,
       });
     })
   );

@@ -27,6 +27,8 @@ declare module "express-session" {
   interface SessionData {
     user?: SessionUser;
     flash?: FlashMessage;
+    /** Customer payment form values + field errors, kept for one redirect after a failed submit. */
+    paymentDraft?: { values: Record<string, string>; errors: Record<string, string> };
     captcha?: {
       hash: string;
       expiresAt: number;

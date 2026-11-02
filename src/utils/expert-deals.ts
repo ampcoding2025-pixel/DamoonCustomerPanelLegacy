@@ -64,9 +64,11 @@ function ownsDeal(deal: Record<string, unknown>, ownerIds: string[]): boolean {
   return owners.some((id) => allowed.has(id));
 }
 
+export type ExpertDealFilter = "" | "open" | "won";
+
 export async function ListExpertDeals(
   expertDoc: unknown,
-  options: { page?: number; perPage?: number } = {}
+  options: { page?: number; perPage?: number; status?: ExpertDealFilter; q?: string } = {}
 ): Promise<ExpertDealsPage> {
   const perPage = Math.max(1, Math.min(50, Number(options.perPage) || EXPERT_DEALS_PER_PAGE));
   const requestedPage = Math.max(1, Number(options.page) || 1);
@@ -150,22 +152,33 @@ export async function ListExpertDeals(
 
   rows.sort((a, b) => String(b.lastUpdate).localeCompare(String(a.lastUpdate)));
 
-  const won = rows.filter((item) => /won|success|closedwon/i.test(item.status)).length;
-  const lost = rows.filter((item) => /lost|reject|closedlost/i.test(item.status)).length;
-  const total = rows.length;
+  const isWon = (item: ExpertDealRow) => /won|success|closedwon/i.test(item.status);
+  const isLost = (item: ExpertDealRow) => /lost|reject|closedlost/i.test(item.status);
+  const won = rows.filter(isWon).length;
+  const lost = rows.filter(isLost).length;
+
+  // Stats always describe all deals; status + text filters only narrow the list.
+  const term = String(options.q || "").trim().toLowerCase();
+  const filtered = rows.filter((item) => {
+    if (options.status === "won" && !isWon(item)) return false;
+    if (options.status === "open" && (isWon(item) || isLost(item))) return false;
+    if (!term) return true;
+    return [item.title, item.code, item.customerName, item.companyName].some((value) => value.toLowerCase().includes(term));
+  });
+  const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage) || 1);
   const page = Math.min(requestedPage, totalPages);
   const start = (page - 1) * perPage;
 
   return {
-    rows: rows.slice(start, start + perPage),
+    rows: filtered.slice(start, start + perPage),
     page,
     perPage,
     total,
     totalPages,
     stats: {
-      total,
-      open: Math.max(0, total - won - lost),
+      total: rows.length,
+      open: Math.max(0, rows.length - won - lost),
       won,
     },
   };

@@ -216,6 +216,46 @@ export type DidarInvoiceView = {
   items: Array<{ title: string; quantity: number; total: number }>;
 };
 
+/** A Didar person linked to a company (via the person's CompanyId) who exists in our customers. */
+export type CompanyEmployee = {
+  id: string;
+  name: string;
+  position: string;
+  phone: string;
+  panelAccess: boolean;
+  hasLogin: boolean;
+  deleted: boolean;
+};
+
+export type ProformaDecisionKind = "approved" | "rejected";
+
+/** Customer's recorded answer to a proforma. */
+export type ProformaDecisionView = {
+  decision: ProformaDecisionKind;
+  label: string;
+  note: string;
+  decidedAt: string;
+};
+
+/** Printable proforma sheet served by our API (mirrors the damoon-invoice layout). */
+export type ProformaSheetView = {
+  id: string;
+  number: string;
+  issueDate: string;
+  validity: string;
+  currencyLabel: string;
+  canceled: boolean;
+  seller: { name: string; registration: string; nationalId: string };
+  buyer: { name: string; registration: string; nationalId: string };
+  expert: { name: string; phone: string };
+  items: Array<{ row: number; code: string; title: string; quantity: string; unit: string; unitPrice: string; total: string }>;
+  totals: { subtotal: string; tax: string; final: string };
+  notes: string;
+  dealTitle: string;
+  dealHref: string;
+  decision: ProformaDecisionView | null;
+};
+
 /** Progress snapshot for a Sepidar product sync job. */
 export type SepidarSyncProgress = {
   running: boolean;

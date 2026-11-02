@@ -39,7 +39,9 @@ export function CreateExpertRoutes(): Router {
 
       req.session.user = SerializeExpert(expert);
       const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
-      const result = await ListExpertDeals(expert, { page });
+      const status = (["open", "won"] as const).find((value) => value === req.query.status) || "";
+      const q = ToEnglishDigits(String(req.query.q || "")).trim().slice(0, 80);
+      const result = await ListExpertDeals(expert, { page, status, q });
 
       res.render("expert", {
         title: "معاملات من",
@@ -55,6 +57,7 @@ export function CreateExpertRoutes(): Router {
         DealStatusClass,
         FaNumber,
         stats: result.stats,
+        filter: { status, q },
       });
     })
   );

@@ -18,11 +18,14 @@ import {
   NormalizeDidarDealStatus,
   DidarStageTitle,
   DidarPipelineTitle,
+  AccountingQuoteId,
+  GetDidarAccountingQuote,
 } from "./didar";
 import { HttpError } from "./http-error";
 import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ToDidarView, DidarUserPicPath } from "./didar-view";
 import { HydrateDidarRecord } from "./didar-resolve";
-import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
+import { IsDidarProforma, ListDidarDealDocuments, ListDidarDealDocumentsSynced, PresentProformaSheet, type DidarInvoiceView } from "./didar-invoice";
+import type { ProformaDecisionKind, ProformaDecisionView, ProformaSheetView } from "@/types/didar";
 import { ResolvedCustomerAccount, type CustomerAccountForm } from "./customer-access";
 import { NotifyExpertPurchaseRequest } from "./bale";
 import { AddDidarDealNoteWithFiles, SaveDidarDealNote } from "./didar-activity";
@@ -1147,4 +1150,147 @@ export async function SubmitCustomerPurchaseReview(
   }
 
   return { rating: ratingValue, review, reviewedAt: reviewedAt.toISOString() };
+}
+
+const PROFORMA_DECISION_LABEL: Record<ProformaDecisionKind, string> = { approved: "تأیید شده", rejected: "رد شده" };
+
+type StoredProformaDecision = { quoteId?: unknown; decision?: unknown; note?: unknown; decidedAt?: unknown };
+
+function presentProformaDecision(entry: StoredProformaDecision | undefined): ProformaDecisionView | null {
+  const decision = String(entry?.decision || "") as ProformaDecisionKind;
+  if (!entry || !PROFORMA_DECISION_LABEL[decision]) {
+    return null;
+  }
+  const at = new Date(String(entry.decidedAt || ""));
+  return {
+    decision,
+    label: PROFORMA_DECISION_LABEL[decision],
+    note: String(entry.note || ""),
+    decidedAt: Number.isNaN(at.getTime()) ? "" : at.toLocaleString("fa-IR"),
+  };
+}
+
+/** Loads a Didar quote through our backend and proves it belongs to one of the customer's deals. */
+async function loadOwnedProforma(customerMongoId: string, customerDidarId: string, rawQuoteId: unknown) {
+  const quoteId = AccountingQuoteId(ToEnglishDigits(String(rawQuoteId ?? "")));
+  const notFound = new HttpError("پیش‌فاکتور پیدا نشد.", 404);
+  if (!quoteId) {
+    throw notFound;
+  }
+
+  const row = await GetDidarAccountingQuote(quoteId);
+  if (!row || !IsDidarProforma(row)) {
+    throw notFound;
+  }
+  const deal = (row.Deal && typeof row.Deal === "object" ? row.Deal : {}) as Record<string, unknown>;
+  const dealId = IsUsableDidarId(row.DealId) || IsUsableDidarId(deal.Id);
+  if (!dealId) {
+    throw notFound;
+  }
+
+  const contactId = IsUsableDidarId(customerDidarId);
+  const local = await PurchaseRequest.findOne({ customerMongoId, didarDealId: new RegExp(`^${dealId}$`, "i") }).lean();
+  let fields: Record<string, unknown> | null = null;
+  if (!local) {
+    const loaded = contactId ? await loadDidarDealForCustomer(dealId) : null;
+    fields = loaded ? DealFields(loaded.deal) : null;
+    // 404 rather than 403 so quote ids of other customers are not confirmed to exist.
+    if (!fields || !dealBelongsToContact(fields, contactId)) {
+      throw notFound;
+    }
+  }
+
+  return { quoteId: String(quoteId), row, deal, dealId, contactId, local, fields };
+}
+
+/** Proforma sheet for the customer page: Didar data fetched server-side plus the customer's stored decision. */
+export async function LoadCustomerProforma(
+  customerMongoId: string,
+  customerDidarId: string,
+  rawQuoteId: unknown
+): Promise<ProformaSheetView> {
+  const { quoteId, row, deal, dealId, local } = await loadOwnedProforma(customerMongoId, customerDidarId, rawQuoteId);
+
+  const ownerId = IsUsableDidarId(deal.OwnerId ?? row.CreatorId);
+  const ownerDoc = ownerId ? await DidarUser.findOne({ $or: [{ Id: ownerId }, { UserId: ownerId }] }).lean() : null;
+  const owner = ownerDoc ? ToDidarView(ownerDoc) : {};
+
+  const decisions = ((local as { proformaDecisions?: StoredProformaDecision[] } | null)?.proformaDecisions || []);
+  return {
+    ...PresentProformaSheet(row, {
+      expertName: String(owner.DisplayName || ""),
+      expertPhone: String(owner.MobilePhone || owner.WorkPhone || ""),
+      dealTitle: local ? String(local.title || "") : CustomerDealTitle(""),
+      dealHref: local?._id ? `/purchase-requests/${String(local._id)}` : `/purchase-requests/deals/${dealId}`,
+    }),
+    decision: presentProformaDecision(decisions.find((entry) => String(entry.quoteId) === quoteId)),
+  };
+}
+
+/** Records the customer's approve/reject answer locally and as a note on the Didar deal. */
+export async function DecideCustomerProforma(
+  customerMongoId: string,
+  customerDidarId: string,
+  customerName: string,
+  rawQuoteId: unknown,
+  rawDecision: unknown,
+  noteText: unknown
+): Promise<ProformaDecisionView> {
+  const decision = String(rawDecision || "") as ProformaDecisionKind;
+  if (!PROFORMA_DECISION_LABEL[decision]) {
+    throw new HttpError("تأیید یا رد پیش‌فاکتور را انتخاب کنید.", 400);
+  }
+  const note = String(noteText ?? "").trim().slice(0, 500);
+
+  const { quoteId, row, deal, dealId, contactId, local, fields } = await loadOwnedProforma(customerMongoId, customerDidarId, rawQuoteId);
+  if (row.IsCanceled === true || row.IsDeleted === true) {
+    throw new HttpError("این پیش‌فاکتور لغو شده است.", 400);
+  }
+  const already = await PurchaseRequest.exists({ customerMongoId, didarDealId: new RegExp(`^${dealId}$`, "i"), "proformaDecisions.quoteId": quoteId });
+  if (already) {
+    throw new HttpError("قبلاً برای این پیش‌فاکتور پاسخ ثبت شده است.", 400);
+  }
+
+  const dealFields = fields || { ...deal, Id: dealId };
+  const ownerId = await ResolveDidarOwnerId(IsUsableDidarId(deal.OwnerId) || OwnerIdFromRecord(await HydrateDidarRecord(dealFields)));
+  const number = String(row.QuoteFormattedNumber || row.QuoteNumber || quoteId);
+  const label = PROFORMA_DECISION_LABEL[decision];
+  const activity = await SaveDidarDealNote({
+    dealId,
+    ownerId,
+    contactId: contactIdFromDealFields(dealFields, contactId),
+    title: `پاسخ مشتری به پیش‌فاکتور ${number}: ${label}`,
+    resultNote: [
+      `پیش‌فاکتور ${number} توسط مشتری ${label}.`,
+      `مشتری: ${String(customerName || "").trim() || "مشتری باشگاه دامون"}`,
+      note ? `\nتوضیح مشتری:\n${note}` : "",
+      "\nثبت‌شده از پنل باشگاه مشتریان دامون",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  });
+
+  const entry = { quoteId, decision, note, decidedAt: new Date(), didarActivityId: activity.id };
+  if (local?._id) {
+    await PurchaseRequest.updateOne({ _id: local._id, customerMongoId }, { $push: { proformaDecisions: entry } });
+  } else {
+    await PurchaseRequest.findOneAndUpdate(
+      { customerMongoId, didarDealId: dealId },
+      {
+        $push: { proformaDecisions: entry },
+        $setOnInsert: {
+          customerDidarId: contactId,
+          title: CustomerDealTitle(String(dealFields.Code ?? "")),
+          note: "",
+          status: NormalizeDidarDealStatus(dealFields.Status ?? dealFields.DealStatus) || "Pending",
+          pipelineStageTitle: String(dealFields.PipelineStageTitle ?? dealFields.StageTitle ?? "").trim(),
+          items: [],
+          attachments: [],
+        },
+      },
+      { upsert: true }
+    );
+  }
+
+  return presentProformaDecision(entry) as ProformaDecisionView;
 }

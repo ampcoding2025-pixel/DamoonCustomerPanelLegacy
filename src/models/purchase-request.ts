@@ -28,6 +28,21 @@ const PurchaseRequestSchema = new mongoose.Schema(
     customerReviewAt: { type: Date, default: null },
     didarReviewActivityId: { type: String, default: "" },
     items: { type: [PurchaseItemSchema], default: [] },
+    proformaDecisions: {
+      type: [
+        new mongoose.Schema(
+          {
+            quoteId: { type: String, required: true },
+            decision: { type: String, enum: ["approved", "rejected"], required: true },
+            note: { type: String, default: "" },
+            decidedAt: { type: Date, required: true },
+            didarActivityId: { type: String, default: "" },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     attachments: {
       type: [
         {

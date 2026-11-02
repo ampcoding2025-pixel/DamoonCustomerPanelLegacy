@@ -1,5 +1,13 @@
 import https from "https";
+import tls from "tls";
 import type { Server } from "http";
+
+// Trust the OS certificate store too: TLS-inspecting antivirus/proxies (e.g. Kaspersky) re-sign app.didar.me
+// with a root that only Windows trusts, and Node's bundled CA list rejects it (SELF_SIGNED_CERT_IN_CHAIN).
+// shortcut: needs Node >= 22.19 / 24.5 for setDefaultCACertificates; older Node must run with --use-system-ca.
+if (typeof tls.setDefaultCACertificates === "function") {
+  tls.setDefaultCACertificates([...new Set([...tls.getCACertificates("default"), ...tls.getCACertificates("system")])]);
+}
 import createApp from "./app";
 import config from "./config";
 import { ConnectMongo, DisconnectMongo } from "./db/mongo";
@@ -17,6 +25,7 @@ import { DidarInvoice } from "./models/didar-invoice";
 import { DidarDeal } from "./models/didar-deal";
 import { AppCache } from "./models/app-cache";
 import { PurchaseRequest } from "./models/purchase-request";
+import { CustomerPayment } from "./models/customer-payment";
 import { BaleMessage } from "./models/bale-message";
 import { BaleUser } from "./models/bale-user";
 import { WebhookLog } from "./models/webhook-log";
@@ -64,6 +73,7 @@ async function startServer(): Promise<void> {
     DidarDeal.syncIndexes(),
     AppCache.syncIndexes(),
     PurchaseRequest.syncIndexes(),
+    CustomerPayment.syncIndexes(),
     BaleMessage.syncIndexes(),
     BaleUser.syncIndexes(),
     WebhookLog.syncIndexes(),

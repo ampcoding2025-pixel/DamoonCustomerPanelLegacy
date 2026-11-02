@@ -181,7 +181,14 @@
             <%- include("icon", { name: "menu", className: "size-5" }) %>
           </button>
 
-          <form class="relative mx-auto w-full max-w-xl" role="search" data-panel-search-form>
+          <% const searchEndpoint = currentUser.role === "customer" ? "/purchase-requests/catalog" : "/staff/catalog"; %>
+          <form
+            class="relative mx-auto w-full max-w-xl"
+            role="search"
+            data-panel-search-form
+            data-search-endpoint="<%= searchEndpoint %>"
+            data-customer-id="<%= currentUser.role === 'customer' ? currentUser.id : '' %>"
+          >
             <span class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-brand/55">
               <%- include("icon", { name: "search", className: "size-4" }) %>
             </span>
@@ -189,10 +196,22 @@
               class="h-12 w-full rounded-full border border-brand/10 bg-white pr-11 pl-4 text-sm shadow-sm outline-none placeholder:text-muted/80 focus:border-brand focus:ring-2 focus:ring-brand/20"
               type="search"
               name="q"
-              placeholder="جستجو در پنل باشگاه..."
+              placeholder="جستجوی محصول با نام یا کد کالا…"
+              aria-label="جستجوی محصول"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="panel-product-results"
               data-panel-search
               autocomplete="off"
             />
+            <div
+              class="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 hidden overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-brand/10"
+              id="panel-product-results"
+              role="listbox"
+              aria-label="نتایج جستجوی محصول"
+              data-product-search-panel
+            ></div>
           </form>
 
           <div class="flex shrink-0 items-center gap-2">

@@ -2,6 +2,7 @@ import { WirePurchaseForm, WirePurchaseHistory, WirePurchaseReview } from "./pur
 import { WirePanelCart } from "./cart";
 import { WireCatalogPage } from "./catalog";
 import { WireDealWorkspace } from "./deal-workspace";
+import { WireProductSearch } from "./product-search";
 
 (function () {
   const drawer = document.querySelector("[data-panel-drawer]");
@@ -1264,5 +1265,6 @@ import { WireDealWorkspace } from "./deal-workspace";
   WirePurchaseHistory();
   WirePurchaseReview();
   WireDealWorkspace();
+  WireProductSearch();
   WireNewsFeed();
 })();

@@ -31,6 +31,7 @@
     tabs: [
       { id: "payments", title: "واریزی‌ها", count: insights.payments.length },
       { id: "status", title: "وضعیت پرداخت", count: insights.balances.length },
+      { id: "submit", title: "اعلام پرداخت", count: submittedPayments.length },
     ],
   }) %>
 
@@ -77,6 +78,96 @@
       </table>
     </div>
     <% } %>
+    <% } else if (tab === "submit") { %>
+    <% const values = draft ? draft.values : {}; %>
+    <% const errors = draft ? draft.errors : {}; %>
+    <% const method = values.method === "cheque" ? "cheque" : "deposit"; %>
+    <% const inputCls = (name) => "h-11 w-full rounded-2xl border bg-paper px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 " + (errors[name] ? "border-red-400" : "border-brand/15"); %>
+    <div class="grid gap-6 xl:grid-cols-12">
+      <form class="payment-form xl:col-span-7" id="payment-form" method="post" action="/finance/payments" data-payment-form novalidate>
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">اعلام پرداخت</h2>
+        <p class="mt-0 mb-5 text-sm text-muted">پرداخت با چک یا واریز بانکی را اینجا ثبت کنید. واحد مالی آن را بررسی می‌کند و وضعیت در فهرست کنار همین فرم نمایش داده می‌شود.</p>
+
+        <fieldset class="m-0 mb-5 border-0 p-0">
+          <legend class="mb-2 text-[13px] font-semibold text-ink">روش پرداخت</legend>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl border border-brand/15 bg-paper px-4 py-3 text-sm font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand">
+              <input type="radio" name="method" value="deposit" class="accent-[#123274]" <%= method === "deposit" ? "checked" : "" %> />
+              فیش واریز بانکی
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl border border-brand/15 bg-paper px-4 py-3 text-sm font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand">
+              <input type="radio" name="method" value="cheque" class="accent-[#123274]" <%= method === "cheque" ? "checked" : "" %> />
+              چک
+            </label>
+          </div>
+          <% if (errors.method) { %><p class="mt-1 mb-0 text-xs text-red-700"><%= errors.method %></p><% } %>
+        </fieldset>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <% const fields = [
+            { name: "amount", label: "مبلغ (تومان)", required: true, numeric: true, placeholder: "مثلاً 12,500,000" },
+            { name: "paidAt", label: "تاریخ", required: true, numeric: true, placeholder: "1405/08/10" },
+            { name: "bank", label: "بانک", required: true, select: banks.map((bank) => ({ value: bank, text: bank })), empty: "انتخاب بانک" },
+            { name: "dealId", label: "بابت سفارش", select: dealOptions.map((deal) => ({ value: deal.id, text: deal.title })), empty: "بدون انتخاب سفارش" },
+            { name: "trackingCode", label: "شماره پیگیری / مرجع فیش", required: true, numeric: true, only: "deposit" },
+            { name: "depositorName", label: "نام واریزکننده", only: "deposit" },
+            { name: "sayadId", label: "شناسه صیادی (۱۶ رقم)", required: true, numeric: true, only: "cheque" },
+            { name: "chequeNumber", label: "سریال چک", required: true, numeric: true, only: "cheque" },
+            { name: "issuerName", label: "نام صاحب حساب", required: true, only: "cheque" },
+            { name: "branch", label: "شعبه", only: "cheque" },
+          ]; %>
+          <% fields.forEach((f) => { %>
+          <div<% if (f.only) { %> data-for="<%= f.only %>"<% } %>>
+            <label class="mb-1.5 block text-[13px] font-semibold" for="pay-<%= f.name %>">
+              <% if (f.name === "paidAt") { %><span data-for="deposit">تاریخ واریز</span><span data-for="cheque">تاریخ سررسید چک</span><% } else { %><%= f.label %><% } %>
+              <% if (f.required) { %><span class="text-red-600" aria-hidden="true">*</span><% } else { %><span class="font-normal text-muted">(اختیاری)</span><% } %>
+            </label>
+            <% if (f.select) { %>
+            <select class="<%= inputCls(f.name) %>" id="pay-<%= f.name %>" name="<%= f.name %>"<% if (errors[f.name]) { %> aria-invalid="true" aria-describedby="err-<%= f.name %>"<% } %>>
+              <option value=""><%= f.empty %></option>
+              <% f.select.forEach((opt) => { %><option value="<%= opt.value %>" <%= values[f.name] === opt.value ? "selected" : "" %>><%= opt.text %></option><% }) %>
+            </select>
+            <% } else { %>
+            <input class="<%= inputCls(f.name) %>" id="pay-<%= f.name %>" name="<%= f.name %>" value="<%= values[f.name] || '' %>"<% if (f.numeric) { %> inputmode="numeric" dir="ltr"<% } %><% if (f.placeholder) { %> placeholder="<%= f.placeholder %>"<% } %><% if (errors[f.name]) { %> aria-invalid="true" aria-describedby="err-<%= f.name %>"<% } %> />
+            <% } %>
+            <% if (errors[f.name]) { %><p class="mt-1 mb-0 text-xs text-red-700" id="err-<%= f.name %>"><%= errors[f.name] %></p><% } %>
+          </div>
+          <% }) %>
+          <div class="sm:col-span-2">
+            <label class="mb-1.5 block text-[13px] font-semibold" for="pay-note">توضیحات <span class="font-normal text-muted">(اختیاری)</span></label>
+            <textarea class="min-h-20 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" id="pay-note" name="note" maxlength="500"><%= values.note || "" %></textarea>
+          </div>
+        </div>
+        <button class="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark sm:w-auto" type="submit">ثبت پرداخت برای بررسی</button>
+      </form>
+
+      <section class="xl:col-span-5" aria-labelledby="my-payments-title">
+        <h2 class="mt-0 mb-3 text-lg font-bold text-brand" id="my-payments-title">پرداخت‌های اعلام‌شده</h2>
+        <% if (!submittedPayments.length) { %>
+        <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
+          <p class="m-0 font-semibold text-brand">هنوز پرداختی اعلام نکرده‌اید</p>
+          <p class="mt-2 mb-0 text-sm text-muted">پس از ثبت فرم، وضعیت بررسی هر پرداخت اینجا نمایش داده می‌شود.</p>
+        </div>
+        <% } else { %>
+        <ul class="m-0 list-none space-y-2 p-0">
+          <% submittedPayments.forEach((item) => { %>
+          <li class="rounded-2xl bg-paper p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="m-0 text-sm font-bold"><%= item.methodLabel %> · <%= item.amountLabel %></p>
+                <p class="mt-1 mb-0 text-xs text-muted"><%= item.dateTitle %> <%= item.dateLabel %> · <%= item.bank %><% if (item.dealTitle) { %> · <%= item.dealTitle %><% } %></p>
+              </div>
+              <span class="<%= item.statusClass %> inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs font-bold"><%= item.statusLabel %></span>
+            </div>
+            <% if (item.reviewNote) { %>
+            <p class="mt-2 mb-0 rounded-xl bg-white px-3 py-2 text-xs leading-6 <%= item.status === 'rejected' ? 'text-red-700' : 'text-ink' %>">پاسخ واحد مالی: <%= item.reviewNote %></p>
+            <% } %>
+          </li>
+          <% }) %>
+        </ul>
+        <% } %>
+      </section>
+    </div>
     <% } else { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">وضعیت پرداخت</h2>
     <p class="mt-0 mb-5 text-sm text-muted">برای هر معامله دارای فاکتور ریالی: مبلغ فاکتور، پرداخت‌شده و مانده.</p>

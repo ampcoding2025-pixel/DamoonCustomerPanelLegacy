@@ -85310,6 +85310,7 @@ ${inheritanceCss}}
       fields: [],
       profile: null,
       owner: null,
+      employees: [],
       access: null,
       expertAccess: null,
       baleChatId: "",
@@ -85633,7 +85634,7 @@ ${inheritanceCss}}
                 owner.isAccountOwner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "absolute -bottom-1 -left-1 grid size-6 place-items-center rounded-full bg-amber-300 text-xs text-amber-950 shadow", title: "\u0645\u0627\u0644\u06A9 \u062D\u0633\u0627\u0628", children: "\u2605" }) : null
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "min-w-0 flex-1", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[11px] font-bold text-muted", children: "\u0645\u0633\u0626\u0648\u0644 \u0627\u06CC\u0646 \u0645\u0634\u062A\u0631\u06CC" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 text-[11px] font-bold text-muted", children: "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0645\u0633\u0626\u0648\u0644" }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-0.5 mb-0 flex min-w-0 items-center gap-1.5 text-base font-black text-ink", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "truncate", children: owner.name }),
                   owner.isAccountOwner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OwnerStar, {}) : null
@@ -85661,6 +85662,38 @@ ${inheritanceCss}}
           ]
         }
       )
+    ] });
+  }
+  function EmployeesCard({ employees }) {
+    const withAccess = employees.filter((item) => item.panelAccess).length;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-1 text-xs font-black tracking-wide text-brand", children: "\u06A9\u0627\u0631\u06A9\u0646\u0627\u0646 \u0627\u06CC\u0646 \u0634\u0631\u06A9\u062A \u062F\u0631 \u0628\u0627\u0634\u06AF\u0627\u0647 \u0645\u0634\u062A\u0631\u06CC\u0627\u0646" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-0 mb-3 text-[11px] text-muted", children: [
+        faCount(employees.length),
+        " \u0646\u0641\u0631 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631 \u0628\u0647 \u0627\u06CC\u0646 \u0634\u0631\u06A9\u062A \u0645\u062A\u0635\u0644\u200C\u0627\u0646\u062F \u0648 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u0634\u062A\u0631\u06CC\u0627\u0646 \u0645\u0627 \u0647\u0633\u062A\u0646\u062F\u061B ",
+        faCount(withAccess),
+        " \u0646\u0641\u0631 \u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644 \u062F\u0627\u0631\u0646\u062F."
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "m-0 grid list-none gap-2 p-0 sm:grid-cols-2", children: employees.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "a",
+        {
+          className: "flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3 text-ink no-underline shadow-sm hover:border-brand/30 hover:bg-brand-soft",
+          href: `/developer/customers?open=${encodeURIComponent(item.id)}`,
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "min-w-0", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "block truncate text-sm font-bold", children: item.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "block truncate text-[11px] text-muted", children: [item.position, item.phone].filter(Boolean).join(" \xB7 ") || "\u0628\u062F\u0648\u0646 \u0633\u0645\u062A \u0648 \u0634\u0645\u0627\u0631\u0647" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "span",
+              {
+                className: `inline-flex h-6 shrink-0 items-center rounded-full px-2 text-[11px] font-bold ${item.deleted ? "bg-slate-100 text-slate-500" : item.panelAccess ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`,
+                children: item.deleted ? "\u062D\u0630\u0641\u200C\u0634\u062F\u0647 \u062F\u0631 \u062F\u06CC\u062F\u0627\u0631" : item.panelAccess ? "\u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644 \u0641\u0639\u0627\u0644" : "\u0628\u062F\u0648\u0646 \u062F\u0633\u062A\u0631\u0633\u06CC \u067E\u0646\u0644"
+              }
+            )
+          ]
+        }
+      ) }, item.id)) })
     ] });
   }
   function HeroChip({ children, tone = "glass" }) {
@@ -85702,7 +85735,7 @@ ${inheritanceCss}}
     const [baleError, setBaleError] = (0, import_react29.useState)("");
     const [baleSuccess, setBaleSuccess] = (0, import_react29.useState)("");
     const groups = (0, import_react29.useMemo)(() => {
-      const source = isCustomer ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : isUser ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : detail.fields;
+      const source = isCustomer ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : isUser ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "\u2014") : detail.fields.filter((field) => field.value && field.value !== "\u2014");
       return groupFields(source);
     }, [detail.fields, isCustomer, isUser]);
     (0, import_react29.useEffect)(() => {
@@ -85776,7 +85809,7 @@ ${inheritanceCss}}
         {
           className: `relative z-10 flex max-h-[min(92vh,900px)] w-full flex-col overflow-hidden rounded-[32px] bg-paper shadow-[0_30px_80px_rgba(16,35,63,0.28)] ${isCustomer ? "max-w-[44rem]" : "max-w-3xl"}`,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative overflow-hidden bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-6 py-6 text-white", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative shrink-0 overflow-hidden bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-6 py-6 text-white", children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/10" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute -bottom-24 right-6 h-48 w-48 rounded-full bg-white/5" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "relative flex items-start justify-between gap-4", children: [
@@ -85888,8 +85921,9 @@ ${inheritanceCss}}
                 ),
                 accessError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mb-4 text-sm text-red-600", children: accessError }) : null
               ] }) : null,
-              !detail.loading && !detail.error && isCustomer && detail.owner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OwnerCard, { owner: detail.owner }) : null,
-              !detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) && !(isUser && detail.expertAccess) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted", children: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0628\u06CC\u0634\u062A\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A." }) : null,
+              !detail.loading && !detail.error && detail.owner ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OwnerCard, { owner: detail.owner }) : null,
+              !detail.loading && !detail.error && detail.employees.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmployeesCard, { employees: detail.employees }) : null,
+              !detail.loading && !detail.error && groups.length === 0 && !detail.owner && !(isCustomer && detail.access) && !(isUser && detail.expertAccess) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted", children: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0628\u06CC\u0634\u062A\u0631\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0646\u06CC\u0633\u062A." }) : null,
               !detail.loading && !detail.error ? groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "mb-5 last:mb-0", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "mt-0 mb-3 text-xs font-black tracking-wide text-brand", children: group.label }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "grid gap-3 sm:grid-cols-2", children: group.fields.map((field) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
@@ -86032,6 +86066,7 @@ ${inheritanceCss}}
               fields: payload.fields || [],
               profile: payload.profile || null,
               owner: payload.owner || null,
+              employees: payload.employees || [],
               access: payload.access || null,
               expertAccess: payload.expertAccess || null,
               baleChatId: payload.baleChatId || ""
@@ -86055,6 +86090,12 @@ ${inheritanceCss}}
       },
       [detailUrl]
     );
+    (0, import_react29.useEffect)(() => {
+      const id = new URLSearchParams(window.location.search).get("open");
+      if (id) {
+        void openDetails(id);
+      }
+    }, []);
     const columnDefs = (0, import_react29.useMemo)(
       () => [
         ...columns.map(

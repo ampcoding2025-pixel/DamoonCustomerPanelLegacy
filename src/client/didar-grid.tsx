@@ -3,7 +3,7 @@ import { AllCommunityModule } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import type { CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "@/types/didar";
+import type { CompanyEmployee, CustomerPanelAccess, DidarDetailField, DidarOwnerCard, DidarProfile } from "@/types/didar";
 import { DidarNoPictureUrl, IsDidarStatusChecked, IsDidarTrue } from "../utils/didar-view";
 import type { ExpertPanelAccess } from "../utils/expert-access";
 import { gridLocaleText, gridTheme } from "./grid-theme";
@@ -42,6 +42,7 @@ interface DetailState {
   fields: DidarDetailField[];
   profile: DidarProfile | null;
   owner: DidarOwnerCard | null;
+  employees: CompanyEmployee[];
   access: CustomerPanelAccess | null;
   expertAccess: ExpertPanelAccess | null;
   baleChatId: string;
@@ -158,6 +159,7 @@ function emptyDetail(id: string, title: string, extra: Partial<DetailState> = {}
     fields: [],
     profile: null,
     owner: null,
+    employees: [],
     access: null,
     expertAccess: null,
     baleChatId: "",
@@ -598,7 +600,7 @@ function OwnerCard({ owner }: { owner: DidarOwnerCard }) {
             ) : null}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-[11px] font-bold text-muted">مسئول این مشتری</p>
+            <p className="m-0 text-[11px] font-bold text-muted">کارشناس مسئول</p>
             <p className="mt-0.5 mb-0 flex min-w-0 items-center gap-1.5 text-base font-black text-ink">
               <span className="truncate">{owner.name}</span>
               {owner.isAccountOwner ? <OwnerStar /> : null}
@@ -630,6 +632,46 @@ function OwnerCard({ owner }: { owner: DidarOwnerCard }) {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+function EmployeesCard({ employees }: { employees: CompanyEmployee[] }) {
+  const withAccess = employees.filter((item) => item.panelAccess).length;
+  return (
+    <section className="mb-5">
+      <h3 className="mt-0 mb-1 text-xs font-black tracking-wide text-brand">کارکنان این شرکت در باشگاه مشتریان</h3>
+      <p className="mt-0 mb-3 text-[11px] text-muted">
+        {faCount(employees.length)} نفر در دیدار به این شرکت متصل‌اند و در فهرست مشتریان ما هستند؛ {faCount(withAccess)} نفر دسترسی پنل دارند.
+      </p>
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+        {employees.map((item) => (
+          <li key={item.id}>
+            <a
+              className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3 text-ink no-underline shadow-sm hover:border-brand/30 hover:bg-brand-soft"
+              href={`/developer/customers?open=${encodeURIComponent(item.id)}`}
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">{item.name}</span>
+                <span className="block truncate text-[11px] text-muted">
+                  {[item.position, item.phone].filter(Boolean).join(" · ") || "بدون سمت و شماره"}
+                </span>
+              </span>
+              <span
+                className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-[11px] font-bold ${
+                  item.deleted
+                    ? "bg-slate-100 text-slate-500"
+                    : item.panelAccess
+                      ? "bg-emerald-50 text-emerald-800"
+                      : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {item.deleted ? "حذف‌شده در دیدار" : item.panelAccess ? "دسترسی پنل فعال" : "بدون دسترسی پنل"}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -702,7 +744,7 @@ function DetailsModal({
       ? detail.fields.filter((field) => !CUSTOMER_HEADER_KEYS.has(field.key) && field.value && field.value !== "—")
       : isUser
         ? detail.fields.filter((field) => !USER_HEADER_KEYS.has(field.key) && field.value && field.value !== "—")
-        : detail.fields;
+        : detail.fields.filter((field) => field.value && field.value !== "—");
     return groupFields(source);
   }, [detail.fields, isCustomer, isUser]);
 
@@ -790,7 +832,7 @@ function DetailsModal({
           isCustomer ? "max-w-[44rem]" : "max-w-3xl"
         }`}
       >
-        <div className="relative overflow-hidden bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-6 py-6 text-white">
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-l from-[#0c2254] via-[#123274] to-[#1a428f] px-6 py-6 text-white">
           <div className="pointer-events-none absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/10" />
           <div className="pointer-events-none absolute -bottom-24 right-6 h-48 w-48 rounded-full bg-white/5" />
           <div className="relative flex items-start justify-between gap-4">
@@ -917,8 +959,9 @@ function DetailsModal({
               {accessError ? <p className="mb-4 text-sm text-red-600">{accessError}</p> : null}
             </>
           ) : null}
-          {!detail.loading && !detail.error && isCustomer && detail.owner ? <OwnerCard owner={detail.owner} /> : null}
-          {!detail.loading && !detail.error && groups.length === 0 && !(isCustomer && (detail.owner || detail.access)) && !(isUser && detail.expertAccess) ? (
+          {!detail.loading && !detail.error && detail.owner ? <OwnerCard owner={detail.owner} /> : null}
+          {!detail.loading && !detail.error && detail.employees.length ? <EmployeesCard employees={detail.employees} /> : null}
+          {!detail.loading && !detail.error && groups.length === 0 && !detail.owner && !(isCustomer && detail.access) && !(isUser && detail.expertAccess) ? (
             <p className="m-0 rounded-2xl bg-white px-4 py-6 text-center text-sm text-muted">اطلاعات بیشتری برای نمایش نیست.</p>
           ) : null}
           {!detail.loading && !detail.error
@@ -1076,6 +1119,7 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
           fields?: DidarDetailField[];
           profile?: DidarProfile;
           owner?: DidarOwnerCard | null;
+          employees?: CompanyEmployee[];
           access?: CustomerPanelAccess | null;
           expertAccess?: ExpertPanelAccess | null;
           baleChatId?: string;
@@ -1088,6 +1132,7 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
             fields: payload.fields || [],
             profile: payload.profile || null,
             owner: payload.owner || null,
+            employees: payload.employees || [],
             access: payload.access || null,
             expertAccess: payload.expertAccess || null,
             baleChatId: payload.baleChatId || "",
@@ -1111,6 +1156,15 @@ function DidarGridApp({ rowsUrl, detailUrl, manageUrl, columns, emptyText, actio
     },
     [detailUrl]
   );
+
+  // Deep link: /…?open=<id> opens that record (used by company → employee links).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("open");
+    if (id) {
+      void openDetails(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const columnDefs = useMemo<ColDef<GridRow>[]>(
     () => [
