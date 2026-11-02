@@ -2,7 +2,8 @@
 import assert from "node:assert";
 import { AssertPurchaseFile, ResolvePurchaseMime } from "../src/utils/purchase-files";
 import { PersianLooseSource } from "../src/utils/didar-grid-query";
-import { CatalogToProductDocs, type CatalogCategory } from "../src/utils/product-catalog";
+import ExcelJS from "exceljs";
+import { CatalogToProductDocs, ParseCatalogSheet, type CatalogCategory } from "../src/utils/product-catalog";
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d]);
@@ -49,4 +50,18 @@ assert.deepEqual(
   { Id: docs[0].Id, Title: docs[0].Title, CategoryTitle: docs[0].CategoryTitle, SubcategoryTitle: docs[0].SubcategoryTitle, Description: docs[0].Description, source: docs[0].source },
   { Id: "catalog:100", Title: "شیر ۱", CategoryTitle: "شیرآلات", SubcategoryTitle: "شیر برقی", Description: "توضیح", source: "file" }
 );
+// Product name comes from column 2; Excel errors never reach the UI.
+const sheet = new ExcelJS.Workbook().addWorksheet("سیم و کابل");
+sheet.addRow(["کد", "نام محصول", "توضیحات"]);
+sheet.addRow(["8946601", "#REF!", ""]); // error pasted as text (the real file)
+sheet.addRow(["8946602", { error: "#N/A" } as unknown as ExcelJS.CellValue, "x"]); // error value
+sheet.addRow(["8946603", { formula: "A1", result: { error: "#REF!" } } as unknown as ExcelJS.CellValue, ""]); // broken formula
+sheet.addRow(["8946604", "کابل افشان ۲×۱.۵", "#VALUE!"]);
+sheet.addRow(["8946605", "", ""]);
+const group = ParseCatalogSheet(sheet)!;
+assert.equal(group.titleField, "c1");
+const titles = group.rows.map((row) => row[group.titleField]);
+assert.deepEqual(titles, ["سیم و کابل 8946601", "سیم و کابل 8946602", "سیم و کابل 8946603", "کابل افشان ۲×۱.۵", "سیم و کابل 8946605"]);
+assert.ok(!JSON.stringify(group.rows).includes("#"), "no Excel error text in any cell");
+
 console.log("requests & products: OK");
