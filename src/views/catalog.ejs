@@ -3,13 +3,14 @@
   const cats = typeof categories !== "undefined" && categories ? categories : [];
   const sel = typeof selection !== "undefined" && selection ? selection : { category: null, subcategory: null, group: null };
   const tableConfig = typeof table !== "undefined" ? table : null;
+  const searchInfo = typeof search !== "undefined" && search ? search : null;
   const fa = (value) => Number(value || 0).toLocaleString("fa-IR");
   const catUrl = (cat) => `/products?cat=${encodeURIComponent(cat.id)}`;
   const subUrl = (cat, sub) => `${catUrl(cat)}&sub=${sub.id}`;
   const groupUrl = (cat, sub, group) => `${subUrl(cat, sub)}&group=${group.id}`;
-  const mode = sel.group ? "table" : sel.subcategory ? "groups" : sel.category ? "subs" : "cats";
+  const mode = searchInfo ? "search" : sel.group ? "table" : sel.subcategory ? "groups" : sel.category ? "subs" : "cats";
   const multiGroup = Boolean(sel.subcategory && sel.subcategory.groups.length > 1);
-  const heading = sel.group && multiGroup ? sel.group.title : sel.subcategory ? sel.subcategory.title : sel.category ? sel.category.title : "دسته‌بندی محصولات";
+  const heading = searchInfo ? `نتایج جستجو برای «${searchInfo.q}»` : sel.group && multiGroup ? sel.group.title : sel.subcategory ? sel.subcategory.title : sel.category ? sel.category.title : "دسته‌بندی محصولات";
   const cards =
     mode === "cats"
       ? cats.map((cat) => ({ href: catUrl(cat), title: cat.title, meta: `${fa(cat.children.length)} زیردسته · ${fa(cat.count)} محصول` }))
@@ -18,7 +19,7 @@
         : mode === "groups"
           ? sel.subcategory.groups.map((group) => ({ href: groupUrl(sel.category, sel.subcategory, group), title: group.title, meta: `${fa(group.rows.length)} محصول` }))
           : [];
-  const emptyText = mode === "cats" ? "هنوز دسته‌بندی‌ای ثبت نشده است." : mode === "subs" ? "این دسته زیردسته‌ای ندارد." : "در این زیردسته هنوز محصولی ثبت نشده است.";
+  const emptyText = mode === "search" ? `محصولی با عبارت «${searchInfo.q}» یافت نشد. لطفاً نام دیگری یا کد کالا را جستجو کنید، یا از دسته‌بندی‌های کنار صفحه استفاده کنید.` : mode === "cats" ? "هنوز دسته‌بندی‌ای ثبت نشده است." : mode === "subs" ? "این دسته زیردسته‌ای ندارد." : "در این زیردسته هنوز محصولی ثبت نشده است.";
 %>
 
 <section class="catalog-page" data-catalog-page>
@@ -88,7 +89,9 @@
       <p class="m-0 text-sm font-medium text-white/70">کاتالوگ محصولات</p>
       <h1 class="mt-2 mb-1 text-2xl font-bold"><%= heading %></h1>
       <p class="mt-0 mb-0 text-sm text-white/75">
-        <% if (mode === "table") { %>
+        <% if (mode === "search") { %>
+        <%= searchInfo.total ? fa(searchInfo.total) + " محصول با این عبارت یافت شد. برای محدود کردن نتایج، از جستجو و فیلتر ستون‌های جدول استفاده کنید." : "نتیجه‌ای برای این عبارت یافت نشد." %>
+        <% } else if (mode === "table") { %>
         با جستجو یا فیلتر روی هر ستون، سریع‌تر به محصول مورد نظرتان برسید.
         <% } else { %>
         دسته مورد نظر را از منوی کناری یا کارت‌های زیر انتخاب کنید تا فهرست محصولات آن نمایش داده شود.
@@ -98,7 +101,11 @@
 
     <nav class="catalog-breadcrumb" aria-label="مسیر صفحه">
       <% const sep = '<span class="catalog-breadcrumb-sep" aria-hidden="true"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>'; %>
-      <% if (sel.category) { %>
+      <% if (mode === "search") { %>
+      <a href="/products">محصولات</a>
+      <%- sep %>
+      <span aria-current="page">نتایج جستجو</span>
+      <% } else if (sel.category) { %>
       <a href="/products">محصولات</a>
       <%- sep %>
       <% if (sel.subcategory) { %>
@@ -119,7 +126,12 @@
       <% } %>
     </nav>
 
-    <% if (mode === "table") { %>
+    <% if (mode === "search" && searchInfo.total > searchInfo.shown) { %>
+    <p class="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      <%= fa(searchInfo.shown) %> نتیجه نخست از <%= fa(searchInfo.total) %> نتیجه نمایش داده می‌شود. برای دیدن موارد دیگر، عبارت جستجو را دقیق‌تر کنید.
+    </p>
+    <% } %>
+    <% if (mode === "table" || (mode === "search" && tableConfig)) { %>
     <% if (multiGroup) { %>
     <nav class="catalog-tabs mb-4" aria-label="دسته‌های <%= sel.subcategory.title %>">
       <% sel.subcategory.groups.forEach((group) => { %>

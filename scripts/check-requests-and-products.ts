@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { AssertPurchaseFile, ResolvePurchaseMime } from "../src/utils/purchase-files";
 import { PersianLooseSource } from "../src/utils/didar-grid-query";
 import ExcelJS from "exceljs";
-import { CatalogToProductDocs, ParseCatalogSheet, type CatalogCategory } from "../src/utils/product-catalog";
+import { CatalogToProductDocs, ParseCatalogSheet, SearchProductCatalog, type CatalogCategory } from "../src/utils/product-catalog";
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d]);
@@ -50,6 +50,17 @@ assert.deepEqual(
   { Id: docs[0].Id, Title: docs[0].Title, CategoryTitle: docs[0].CategoryTitle, SubcategoryTitle: docs[0].SubcategoryTitle, Description: docs[0].Description, source: docs[0].source },
   { Id: "catalog:100", Title: "شیر ۱", CategoryTitle: "شیرآلات", SubcategoryTitle: "شیر برقی", Description: "توضیح", source: "file" }
 );
+// Search results page: one row per code, matches name/category with Arabic or Persian letters, honours the limit.
+const hit = SearchProductCatalog(tree, "شير");
+assert.equal(hit.total, 1);
+assert.deepEqual(hit.rows[0], { code: "100", title: "شیر ۱", category: "شیرآلات", subcategory: "شیر برقی", group: "Sheet1" });
+assert.equal(SearchProductCatalog(tree, "شیرآلات").total, 1); // category name matches too
+assert.equal(SearchProductCatalog(tree, "ناموجود").total, 0);
+assert.equal(SearchProductCatalog(tree, "").rows.length, 0);
+const capped = SearchProductCatalog(tree, "شیر", 0);
+assert.equal(capped.total, 1);
+assert.equal(capped.rows.length, 0);
+
 // Product name comes from column 2; Excel errors never reach the UI.
 const sheet = new ExcelJS.Workbook().addWorksheet("سیم و کابل");
 sheet.addRow(["کد", "نام محصول", "توضیحات"]);

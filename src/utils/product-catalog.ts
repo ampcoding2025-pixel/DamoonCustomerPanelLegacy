@@ -4,6 +4,7 @@ import path from "path";
 import ExcelJS from "exceljs";
 import { DidarProduct } from "../models/didar-product";
 import { CatalogFromProduct, DIDAR_CATALOG_FILTER, type CatalogProduct } from "./purchase-request";
+import { PersianLooseSource } from "./didar-grid-query";
 
 export type CatalogCell = string | number;
 
@@ -343,6 +344,63 @@ export async function CatalogPlacementIndex(): Promise<Map<string, CatalogPlacem
     }
   }
   return index;
+}
+
+export const SEARCH_RESULTS_LIMIT = 500;
+
+export type CatalogSearchResult = {
+  columns: CatalogColumn[];
+  rows: CatalogRow[];
+  codeField: string;
+  titleField: string;
+  total: number;
+};
+
+/** Full-text search over every sheet row (code, name, other cells, category path); one row per product code. */
+export function SearchProductCatalog(categories: CatalogCategory[], query: string, limit = SEARCH_RESULTS_LIMIT): CatalogSearchResult {
+  const columns: CatalogColumn[] = [
+    { field: "code", headerName: "کد کالا", numeric: false },
+    { field: "title", headerName: "نام محصول", numeric: false },
+    { field: "category", headerName: "دسته", numeric: false },
+    { field: "subcategory", headerName: "زیردسته", numeric: false },
+    { field: "group", headerName: "گروه", numeric: false },
+  ];
+  const term = String(query || "").trim();
+  if (!term) {
+    return { columns, rows: [], codeField: "code", titleField: "title", total: 0 };
+  }
+  const rx = new RegExp(PersianLooseSource(term), "i");
+  const seen = new Set<string>();
+  const rows: CatalogRow[] = [];
+  let total = 0;
+  for (const category of categories) {
+    for (const subcategory of category.children) {
+      for (const group of subcategory.groups) {
+        for (const row of group.rows) {
+          const code = String(row[group.codeField] ?? "").trim();
+          if (!code || seen.has(code)) {
+            continue;
+          }
+          const haystack = [...Object.values(row), category.title, subcategory.title, group.title].join(" ");
+          if (!rx.test(haystack)) {
+            continue;
+          }
+          seen.add(code);
+          total += 1;
+          if (rows.length < limit) {
+            rows.push({
+              code,
+              title: String(row[group.titleField] ?? "").trim() || code,
+              category: category.title,
+              subcategory: subcategory.title,
+              group: group.title,
+            });
+          }
+        }
+      }
+    }
+  }
+  return { columns, rows, codeField: "code", titleField: "title", total };
 }
 
 /** Products table rows from both sources: Didar sync and the `products/` Excel files. */

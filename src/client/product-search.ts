@@ -19,6 +19,9 @@ export function WireProductSearch(): void {
   }
 
   const customerId = form.getAttribute("data-customer-id") || "";
+  // Full results page (customers and developers); empty for roles without the catalog.
+  const resultsUrl = form.getAttribute("data-results-url") || "";
+  const resultsHref = (query: string) => `${resultsUrl}?${new URLSearchParams({ q: query }).toString()}`;
   const dealPage = () => Boolean(document.querySelector("[data-deal-page]"));
   let products: Product[] = [];
   let active = -1;
@@ -162,7 +165,12 @@ export function WireProductSearch(): void {
     const keep = active;
     const head = document.createElement("p");
     head.className = "m-0 border-b border-brand/10 px-4 py-2 text-[11px] font-bold text-muted";
-    head.textContent = total > products.length ? `${FaNumber(products.length)} نتیجه از ${FaNumber(total)} — برای نتایج دقیق‌تر، عبارت جستجو را کامل‌تر کنید` : `${FaNumber(products.length)} محصول`;
+    const more = total > products.length;
+    head.textContent = more
+      ? resultsUrl
+        ? `${FaNumber(products.length)} نتیجه نخست از ${FaNumber(total)} نتیجه`
+        : `${FaNumber(products.length)} نتیجه از ${FaNumber(total)} — برای نتایج دقیق‌تر، عبارت جستجو را کامل‌تر کنید`
+      : `${FaNumber(products.length)} محصول`;
 
     const list = document.createElement("ul");
     list.className = "m-0 max-h-[min(60vh,26rem)] list-none overflow-y-auto p-1.5";
@@ -201,6 +209,13 @@ export function WireProductSearch(): void {
     });
 
     panel!.replaceChildren(head, list);
+    if (more && resultsUrl) {
+      const all = document.createElement("a");
+      all.className = "flex items-center justify-center gap-2 border-t border-brand/10 bg-brand-soft/60 px-4 py-3 text-sm font-bold text-brand no-underline hover:bg-brand-soft";
+      all.href = resultsHref(query);
+      all.textContent = `مشاهده همه ${FaNumber(total)} نتیجه`;
+      panel!.append(all);
+    }
     setOpen(true);
     setActive(Math.min(keep, products.length - 1));
   }
@@ -261,6 +276,14 @@ export function WireProductSearch(): void {
     } else if (event.key === "Enter" && active >= 0) {
       event.preventDefault();
       select(products[active]);
+    }
+  });
+
+  // Enter with no highlighted option opens the full results page; without one (staff) it stays in place.
+  form.addEventListener("submit", (event) => {
+    const query = input.value.trim();
+    if (!resultsUrl || query.length < MIN_CHARS) {
+      event.preventDefault();
     }
   });
 
