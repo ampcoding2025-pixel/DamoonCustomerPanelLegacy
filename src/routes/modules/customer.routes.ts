@@ -5,7 +5,7 @@ import type { DidarRecord } from "../../models/didar-user";
 import { SerializeCustomer } from "../../utils/customer-access";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
 import { BuildCustomerReports, LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
-import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, LoadCustomerProforma, LoadPanelCustomer } from "../../utils/purchase-request";
+import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, LoadCustomerProforma, LoadPanelCustomer, ManualItemsNote, ParsePurchaseItems } from "../../utils/purchase-request";
 import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
 import { PURCHASE_FILE_ACCEPT, PURCHASE_FILE_LIMIT, PURCHASE_FILE_TYPES_LABEL } from "../../utils/purchase-files";
@@ -104,10 +104,14 @@ export function CreateCustomerRoutes(): Router {
         if (!ConsumeCaptcha(req, String(req.body?.captcha ?? ""))) {
           throw new HttpError("کد امنیتی صحیح نیست؛ لطفاً دوباره وارد کنید.", 400);
         }
-        if (description.length < 5) {
-          throw new HttpError("لطفاً درخواست خود را در چند کلمه شرح دهید.", 400);
+        const rawItems = String(req.body?.items ?? "").trim();
+        const items = rawItems && rawItems !== "[]" ? ParsePurchaseItems(rawItems) : [];
+        const manual = ManualItemsNote(req.body?.manualItems ?? "");
+        if (!items.length && !manual.count && description.length < 5) {
+          throw new HttpError("لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید.", 400);
         }
-        await CreatePurchaseRequest(customer, [], description, files, PanelBaseUrl(req));
+        const note = [description, manual.note].filter(Boolean).join("\n\n");
+        await CreatePurchaseRequest(customer, items, note, files, PanelBaseUrl(req));
         req.session.flash = { type: "ok", message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت." };
         res.redirect("/requests");
       } catch (err) {

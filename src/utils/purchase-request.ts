@@ -191,6 +191,45 @@ export async function ListCatalog(q = "", page = 1, limit = CATALOG_PAGE_SIZE, i
   };
 }
 
+export const MANUAL_ITEMS_LIMIT = 30;
+
+/**
+ * Products the customer typed by hand (not in the catalog), as a numbered note for the sales expert.
+ * Untrusted input: invalid rows are dropped, text is trimmed and capped.
+ */
+export function ManualItemsNote(raw: unknown): { note: string; count: number } {
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = raw.trim() ? JSON.parse(raw) : [];
+    } catch {
+      throw new HttpError("فهرست اقلام واردشده نامعتبر است.", 400);
+    }
+  }
+  if (!Array.isArray(parsed)) {
+    return { note: "", count: 0 };
+  }
+  const clean = (value: unknown, max: number) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const lines = parsed
+    .slice(0, MANUAL_ITEMS_LIMIT)
+    .map((row) => {
+      const record = asRecord(row);
+      const title = clean(record.title, 120);
+      const quantity = Math.min(9999, Math.floor(Number(ToEnglishDigits(record.quantity)) || 0));
+      if (!title || quantity < 1) {
+        return "";
+      }
+      const code = clean(record.code, 40);
+      const unit = clean(record.unit, 20);
+      return `${title}${code ? ` (کد ${code})` : ""} — ${FaNumber(quantity)}${unit ? ` ${unit}` : " عدد"}`;
+    })
+    .filter(Boolean);
+  if (!lines.length) {
+    return { note: "", count: 0 };
+  }
+  return { note: ["اقلام واردشده به‌صورت دستی:", ...lines.map((line, i) => `${FaNumber(i + 1)}. ${line}`)].join("\n"), count: lines.length };
+}
+
 export function ParsePurchaseItems(raw: unknown): PurchaseItemInput[] {
   let parsed: unknown = raw;
   if (typeof raw === "string" && raw.trim()) {
@@ -326,7 +365,8 @@ export async function CreatePurchaseRequest(
     throw new HttpError("شناسه مشتری در دیدار یافت نشد.", 400);
   }
 
-  const trimmedNote = String(note || "").trim().slice(0, 2000);
+  // Room for a 2000-char description plus up to MANUAL_ITEMS_LIMIT hand-typed product lines.
+  const trimmedNote = String(note || "").trim().slice(0, 8000);
   const wanted = ParsePurchaseItems(rawItems);
   if (!wanted.length && !trimmedNote && !uploaded.length) {
     throw new HttpError("لطفاً دست‌کم یک کالا انتخاب کنید یا توضیحی بنویسید.", 400);
