@@ -130,9 +130,11 @@
           </button>
 
           <% const searchEndpoint = currentUser.role === "customer" ? "/purchase-requests/catalog" : "/staff/catalog"; %>
+          <% const searchResultsUrl = currentUser.role === "customer" || currentUser.role === "developer" ? "/products/search" : ""; %>
           <form
             class="relative mx-auto w-full max-w-xl"
             role="search"
+            <% if (searchResultsUrl) { %>action="<%= searchResultsUrl %>" method="get" data-results-url="<%= searchResultsUrl %>"<% } %>
             data-panel-search-form
             data-search-endpoint="<%= searchEndpoint %>"
             data-customer-id="<%= currentUser.role === 'customer' ? currentUser.id : '' %>"
@@ -144,6 +146,7 @@
               class="h-12 w-full rounded-full border border-brand/10 bg-white pr-11 pl-4 text-sm shadow-sm outline-none placeholder:text-muted/80 focus:border-brand focus:ring-2 focus:ring-brand/20"
               type="search"
               name="q"
+              value="<%= typeof searchQuery !== 'undefined' && searchQuery ? searchQuery : '' %>"
               placeholder="جستجوی محصول با نام یا کد کالا…"
               aria-label="جستجوی محصول"
               role="combobox"
