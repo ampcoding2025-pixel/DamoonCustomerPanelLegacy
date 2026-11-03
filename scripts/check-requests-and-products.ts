@@ -2,6 +2,7 @@
 import assert from "node:assert";
 import { AssertPurchaseFile, ResolvePurchaseMime } from "../src/utils/purchase-files";
 import { PersianLooseSource } from "../src/utils/didar-grid-query";
+import { ManualItemsNote, MANUAL_ITEMS_LIMIT } from "../src/utils/purchase-request";
 import ExcelJS from "exceljs";
 import { CatalogToProductDocs, ParseCatalogSheet, SearchProductCatalog, type CatalogCategory } from "../src/utils/product-catalog";
 
@@ -74,5 +75,19 @@ assert.equal(group.titleField, "c1");
 const titles = group.rows.map((row) => row[group.titleField]);
 assert.deepEqual(titles, ["سیم و کابل 8946601", "سیم و کابل 8946602", "سیم و کابل 8946603", "کابل افشان ۲×۱.۵", "سیم و کابل 8946605"]);
 assert.ok(!JSON.stringify(group.rows).includes("#"), "no Excel error text in any cell");
+
+// Hand-typed request items: invalid rows dropped, values clamped, list capped, bad JSON rejected.
+const manual = ManualItemsNote(JSON.stringify([
+  { title: "  شیر برقی  ۱/۴ ", code: "EVR3", quantity: "۲", unit: "عدد" },
+  { title: "", quantity: 5 },
+  { title: "لوله مسی", quantity: 0 },
+  { title: "کمپرسور", quantity: 50000 },
+]));
+assert.equal(manual.count, 2);
+assert.equal(manual.note, "اقلام واردشده به‌صورت دستی:\n۱. شیر برقی ۱/۴ (کد EVR3) — ۲ عدد\n۲. کمپرسور — ۹٬۹۹۹ عدد");
+assert.equal(ManualItemsNote("").count, 0);
+assert.equal(ManualItemsNote("[]").count, 0);
+assert.equal(ManualItemsNote(JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ title: `کالا ${i}`, quantity: 1 })))).count, MANUAL_ITEMS_LIMIT);
+assert.throws(() => ManualItemsNote("{not json"));
 
 console.log("requests & products: OK");
