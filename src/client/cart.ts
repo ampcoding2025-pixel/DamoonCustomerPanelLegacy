@@ -127,32 +127,92 @@ export function SetCartQty(customerId: string, product: Omit<CartItem, "quantity
   WriteCart(customerId, items);
 }
 
-function stepper(customerId: string, item: CartItem): HTMLElement {
+/** Same cap as the server (ParsePurchaseItems). */
+export const MAX_CART_QTY = 9999;
+
+/** Typed quantity → integer: Persian/Arabic digits and thousands separators allowed; null when there is no number. */
+export function ParseQty(text: string): number | null {
+  const digits = String(text)
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[\s,٬،]/g, "");
+  if (!/^\d+$/.test(digits)) {
+    return null;
+  }
+  return Math.min(MAX_CART_QTY, Number(digits));
+}
+
+/**
+ * − [typed quantity] + control used everywhere a cart quantity is shown.
+ * The number is an editable field: it commits on Enter or blur (not per keystroke, so re-renders never steal focus);
+ * 0 removes the item, an empty or invalid entry restores the previous value.
+ */
+export function QtyStepper(quantity: number, onChange: (next: number) => void, size: "sm" | "md" = "sm"): HTMLElement {
+  const box = size === "md" ? "size-9" : "size-8";
   const wrap = document.createElement("div");
-  wrap.className = "flex items-center gap-1";
-  const minus = document.createElement("button");
-  minus.type = "button";
-  minus.className = "grid size-8 place-items-center rounded-full bg-brand-soft text-base font-bold text-brand hover:bg-line";
-  minus.setAttribute("aria-label", "کاهش تعداد");
-  minus.textContent = "−";
-  minus.addEventListener("click", (event) => {
+  wrap.className = "flex shrink-0 items-center gap-1";
+  // Steppers sit inside clickable rows (search results, cart lines): keep their clicks to themselves.
+  wrap.addEventListener("click", (event) => event.stopPropagation());
+
+  const button = (label: string, text: string, cls: string, delta: number) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `grid ${box} shrink-0 place-items-center rounded-full text-base font-bold ${cls}`;
+    b.setAttribute("aria-label", label);
+    b.textContent = text;
+    b.addEventListener("click", () => onChange(Math.min(MAX_CART_QTY, Math.max(0, quantity + delta))));
+    return b;
+  };
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "numeric";
+  input.autocomplete = "off";
+  input.maxLength = 6;
+  input.className = `h-8 w-16 rounded-full border border-brand/15 bg-white px-1 text-center text-sm font-bold text-brand outline-none focus:border-brand focus:ring-2 focus:ring-brand/20`;
+  input.value = FaNumber(quantity);
+  input.setAttribute("aria-label", `تعداد (حداکثر ${FaNumber(MAX_CART_QTY)})`);
+  input.title = "تعداد را تایپ کنید و Enter بزنید";
+  // Last applied value: Enter commits, then the blur's change event must not commit the same number again.
+  let applied = quantity;
+  const reset = () => {
+    input.value = FaNumber(applied);
+  };
+  const commit = () => {
+    const next = ParseQty(input.value);
+    if (next === null || next === applied) {
+      reset();
+      return;
+    }
+    applied = next;
+    input.value = FaNumber(next);
+    onChange(next);
+  };
+  input.addEventListener("focus", () => input.select());
+  input.addEventListener("change", commit);
+  input.addEventListener("keydown", (event) => {
+    // Keep keys away from the search box, product grid and surrounding forms.
     event.stopPropagation();
-    SetCartQty(customerId, item, item.quantity - 1);
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+      input.blur();
+    } else if (event.key === "Escape") {
+      reset();
+      input.blur();
+    }
   });
-  const label = document.createElement("span");
-  label.className = "min-w-7 text-center text-sm font-bold text-brand";
-  label.textContent = FaNumber(item.quantity);
-  const plus = document.createElement("button");
-  plus.type = "button";
-  plus.className = "grid size-8 place-items-center rounded-full bg-brand text-base font-bold text-white hover:bg-brand-dark";
-  plus.setAttribute("aria-label", "افزودن");
-  plus.textContent = "+";
-  plus.addEventListener("click", (event) => {
-    event.stopPropagation();
-    SetCartQty(customerId, item, item.quantity + 1);
-  });
-  wrap.append(minus, label, plus);
+
+  wrap.append(
+    button("کاهش تعداد", "−", "bg-brand-soft text-brand hover:bg-line", -1),
+    input,
+    button("افزایش تعداد", "+", "bg-brand text-white hover:bg-brand-dark", 1)
+  );
   return wrap;
+}
+
+function stepper(customerId: string, item: CartItem): HTMLElement {
+  return QtyStepper(item.quantity, (next) => SetCartQty(customerId, item, next));
 }
 
 /** Add-to-cart button that turns into a quantity stepper after the item is in the cart. */

@@ -1,4 +1,4 @@
-import { CART_CHANGED, FaNumber, ReadCart, SetCartQty, type CartItem } from "./cart";
+import { CART_CHANGED, FaNumber, QtyStepper, ReadCart, SetCartQty, type CartItem } from "./cart";
 
 type Product = Omit<CartItem, "quantity"> & { stock?: string };
 type SearchReply = { ok?: boolean; message?: string; products?: Product[]; total?: number };
@@ -97,26 +97,7 @@ export function WireProductSearch(): void {
   }
 
   function stepper(product: Product, quantity: number): HTMLElement {
-    const wrap = document.createElement("div");
-    wrap.className = "flex shrink-0 items-center gap-1";
-    const step = (delta: number, label: string, text: string, cls: string) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.tabIndex = -1;
-      b.className = `grid size-9 place-items-center rounded-full text-base font-bold ${cls}`;
-      b.setAttribute("aria-label", label);
-      b.textContent = text;
-      b.addEventListener("click", (event) => {
-        event.stopPropagation();
-        SetCartQty(customerId, product, quantity + delta);
-      });
-      return b;
-    };
-    const count = document.createElement("span");
-    count.className = "min-w-7 text-center text-sm font-bold text-brand";
-    count.textContent = FaNumber(quantity);
-    wrap.append(step(-1, "کاهش تعداد", "−", "bg-brand-soft text-brand hover:bg-line"), count, step(1, "افزودن", "+", "bg-brand text-white hover:bg-brand-dark"));
-    return wrap;
+    return QtyStepper(quantity, (next) => SetCartQty(customerId, product, next), "md");
   }
 
   /** The primary action for the current role and page. */
