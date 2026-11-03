@@ -1,4 +1,5 @@
 // Run: npx tsx scripts/check-requests-and-products.ts — self-check for upload validation, Persian search and file product sync.
+import { MAX_CART_QTY, ParseQty } from "../src/client/cart";
 import assert from "node:assert";
 import { AssertPurchaseFile, ResolvePurchaseMime } from "../src/utils/purchase-files";
 import { PersianLooseSource } from "../src/utils/didar-grid-query";
@@ -89,5 +90,16 @@ assert.equal(ManualItemsNote("").count, 0);
 assert.equal(ManualItemsNote("[]").count, 0);
 assert.equal(ManualItemsNote(JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ title: `کالا ${i}`, quantity: 1 })))).count, MANUAL_ITEMS_LIMIT);
 assert.throws(() => ManualItemsNote("{not json"));
+
+// Typed cart quantities: Persian/Arabic digits and thousands separators, capped; decimals and text rejected.
+assert.equal(ParseQty("1000"), 1000);
+assert.equal(ParseQty("۱٬۰۰۰"), 1000);
+assert.equal(ParseQty("١٢٠"), 120);
+assert.equal(ParseQty(" 2,500 "), 2500);
+assert.equal(ParseQty("0"), 0); // 0 removes the item
+assert.equal(ParseQty("50000"), MAX_CART_QTY);
+assert.equal(ParseQty("1.5"), null);
+assert.equal(ParseQty(""), null);
+assert.equal(ParseQty("abc"), null);
 
 console.log("requests & products: OK");

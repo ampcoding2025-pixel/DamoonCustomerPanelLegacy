@@ -1,4 +1,4 @@
-import { CART_CHANGED, CartMetaLine, ClearCart, FaNumber, ReadCart, WriteCart, type CartItem } from "./cart";
+import { CART_CHANGED, CartMetaLine, ClearCart, FaNumber, QtyStepper, ReadCart, WriteCart, type CartItem } from "./cart";
 
 type CatalogProduct = {
   id: string;
@@ -122,25 +122,7 @@ export function WirePurchaseForm(): void {
   }
 
   function stepper(product: Omit<CartItem, "quantity">, quantity: number): HTMLElement {
-    const wrap = document.createElement("div");
-    wrap.className = "flex items-center gap-1";
-    const minus = document.createElement("button");
-    minus.type = "button";
-    minus.className = "grid size-9 place-items-center rounded-full bg-white text-lg font-bold text-brand shadow-sm hover:bg-brand-soft";
-    minus.setAttribute("aria-label", "کاهش تعداد");
-    minus.textContent = "−";
-    minus.addEventListener("click", () => setQty(product, quantity - 1));
-    const label = document.createElement("span");
-    label.className = "min-w-8 text-center text-sm font-bold";
-    label.textContent = FaNumber(quantity);
-    const plus = document.createElement("button");
-    plus.type = "button";
-    plus.className = "grid size-9 place-items-center rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark";
-    plus.setAttribute("aria-label", "افزودن");
-    plus.textContent = "+";
-    plus.addEventListener("click", () => setQty(product, quantity + 1));
-    wrap.append(minus, label, plus);
-    return wrap;
+    return QtyStepper(quantity, (next) => setQty(product, next), "md");
   }
 
   function addButton(product: CatalogProduct): HTMLButtonElement {

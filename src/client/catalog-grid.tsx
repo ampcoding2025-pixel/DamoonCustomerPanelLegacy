@@ -3,7 +3,7 @@ import { AllCommunityModule } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CART_CHANGED, CATALOG_ITEM_PREFIX, FaNumber, ReadCart, SetCartQty, type CartItem } from "./cart";
+import { CART_CHANGED, CATALOG_ITEM_PREFIX, FaNumber, QtyStepper, ReadCart, SetCartQty, type CartItem } from "./cart";
 import { gridLocaleText, gridTheme } from "./grid-theme";
 
 type CatalogCell = string | number;
@@ -179,27 +179,18 @@ function CartCell(params: ICellRendererParams<CatalogRow, unknown, GridContext>)
     );
   }
 
-  return (
-    <span className="flex h-full items-center gap-1">
-      <button
-        className="grid size-8 place-items-center rounded-full bg-brand-soft text-base font-bold text-brand hover:bg-line"
-        type="button"
-        aria-label="کاهش تعداد"
-        onClick={() => SetCartQty(customerId, item, quantity - 1)}
-      >
-        −
-      </button>
-      <span className="min-w-7 text-center text-sm font-bold text-brand">{FaNumber(quantity)}</span>
-      <button
-        className="grid size-8 place-items-center rounded-full bg-brand text-base font-bold text-white hover:bg-brand-dark"
-        type="button"
-        aria-label="افزودن"
-        onClick={() => SetCartQty(customerId, item, quantity + 1)}
-      >
-        +
-      </button>
-    </span>
-  );
+  return <GridQtyStepper quantity={quantity} onChange={(next) => SetCartQty(customerId, item, next)} />;
+}
+
+/** Mounts the shared typed-quantity stepper so the grid behaves exactly like the cart, search and checkout. */
+function GridQtyStepper({ quantity, onChange }: { quantity: number; onChange: (next: number) => void }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const change = useRef(onChange);
+  change.current = onChange;
+  useEffect(() => {
+    ref.current?.replaceChildren(QtyStepper(quantity, (next) => change.current(next)));
+  }, [quantity]);
+  return <span className="flex h-full items-center" ref={ref} />;
 }
 
 function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; customerId: string }) {
