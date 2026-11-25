@@ -5,7 +5,7 @@
 <% const cards = [
   { label: "درخواست‌های باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
   { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "در کارت درخواست‌ها", icon: "bag", href: "/requests", tone: "white" },
-  { label: "فاکتورهای تسویه‌نشده", value: FaNumber(totals.unpaidInvoices), hint: "از " + FaNumber(totals.invoiceCount) + " فاکتور", icon: "chart", href: "/finance?tab=status", tone: "white" },
+  { label: "فاکتورهای سپیدار", value: FaNumber(totals.invoiceCount), hint: "حساب شما", icon: "chart", href: "/requests?tab=invoices", tone: "white" },
   { label: "مانده قابل پرداخت", value: RialLabel(totals.remaining), hint: "تسویه‌نشده", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
 ]; %>
 
@@ -19,6 +19,10 @@
       <a class="inline-flex h-11 items-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white no-underline hover:bg-white/25" href="/reports">گزارش‌ها</a>
     </div>
   </article>
+
+  <% if (totals.unknownBalances) { %>
+  <p role="status" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا دریافت اطلاعات حسابداری سپیدار نامشخص است.</p>
+  <% } %>
 
   <% if (profileMissing) { %>
   <a class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-amber-50 px-5 py-4 text-amber-900 no-underline hover:bg-amber-100" href="/account#delivery">
@@ -94,6 +98,7 @@
           <span class="min-w-0">
             <span class="<%= doc.kind === 'proforma' ? 'bg-amber-50 text-amber-800' : 'bg-brand-soft text-brand' %> inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"><%= doc.kindLabel %></span>
             <span class="mt-1 block truncate text-sm font-semibold"><%= doc.dealTitle || doc.title %></span>
+            <span class="block text-sm font-bold" dir="ltr"><%= doc.code %></span>
             <span class="block text-xs text-muted"><%= doc.date || "—" %></span>
           </span>
           <span class="shrink-0 text-left">

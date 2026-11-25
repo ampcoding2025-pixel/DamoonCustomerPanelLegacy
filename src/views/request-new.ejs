@@ -43,7 +43,6 @@
       action="/requests/new"
       enctype="multipart/form-data"
       data-request-form
-      data-file-limit="<%= fileLimit %>"
       data-customer-id="<%= currentUser.id %>"
       data-restore-items="<%= restoreItems ? '1' : '0' %>"
     >
@@ -94,18 +93,6 @@
           maxlength="2000"
           placeholder="مثلاً: کاربرد، زمان تحویل یا شرایط ویژه سفارش"
         ><%= draft %></textarea>
-      </div>
-
-      <div>
-        <label class="mb-2 block text-sm font-semibold text-brand" for="request-files">پیوست <span class="font-normal text-muted">(اختیاری)</span></label>
-        <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-brand/20 bg-brand-soft/50 px-4 py-6 text-center hover:border-brand/40" for="request-files">
-          <%- include("partials/icon", { name: "receipt", className: "size-6 text-brand" }) %>
-          <span class="text-sm font-semibold text-brand">انتخاب تصویر یا فایل</span>
-          <span class="text-xs text-muted">فقط <%= fileTypesLabel %> — حداکثر <%= Number(fileLimit).toLocaleString("fa-IR") %> فایل، هر فایل تا ۵ مگابایت</span>
-        </label>
-        <input class="sr-only" id="request-files" name="files" type="file" multiple accept="<%= fileAccept %>" data-request-files />
-        <ul class="mt-3 mb-0 list-none space-y-1.5 p-0 text-sm" data-request-file-list></ul>
-        <p class="mt-2 mb-0 hidden rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-700" role="alert" data-request-file-error></p>
       </div>
 
       <div class="max-w-sm">
@@ -302,36 +289,8 @@
     search.addEventListener("keydown", function (event) { if (event.key === "Enter") event.preventDefault(); });
     more.addEventListener("click", function () { page += 1; load(false); });
 
-    // ---------- Files, captcha and submit ----------
-    var input = form.querySelector("[data-request-files]");
-    var fileList = form.querySelector("[data-request-file-list]");
-    var fileError = form.querySelector("[data-request-file-error]");
+    // ---------- Captcha and submit ----------
     var formError = form.querySelector("[data-request-form-error]");
-    var submit = form.querySelector("[data-request-submit]");
-    var limit = Number(form.getAttribute("data-file-limit")) || 5;
-    var allowed = /\.(jpe?g|png|pdf)$/i;
-    var maxBytes = 5 * 1024 * 1024;
-
-    // Mirrors the server rules so a wrong file is caught before upload; the server still re-checks type and signature.
-    function checkFiles() {
-      var files = Array.prototype.slice.call(input.files || []);
-      var problem = "";
-      fileList.replaceChildren();
-      files.forEach(function (file) {
-        var li = el("li", "flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2");
-        li.append(el("span", "min-w-0 truncate", file.name), el("span", "shrink-0 text-xs text-muted", (file.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 1 }) + " مگابایت"));
-        fileList.append(li);
-        if (!allowed.test(file.name)) problem = "«" + file.name + "» پشتیبانی نمی‌شود؛ فقط فایل‌های JPG، JPEG، PNG یا PDF مجاز است.";
-        else if (file.size > maxBytes) problem = "«" + file.name + "» بیش از ۵ مگابایت حجم دارد.";
-      });
-      if (!problem && files.length > limit) problem = "حداکثر " + fa(limit) + " فایل می‌توانید پیوست کنید.";
-      fileError.textContent = problem;
-      fileError.classList.toggle("hidden", !problem);
-      submit.disabled = Boolean(problem);
-      return !problem;
-    }
-    input.addEventListener("change", checkFiles);
-
     var refresh = form.querySelector("[data-captcha-refresh]");
     var image = form.querySelector("[data-captcha-image]");
     if (refresh && image) {
@@ -348,7 +307,7 @@
       var problem = !items.length && description.length < 5 ? "لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید." : "";
       formError.textContent = problem;
       formError.classList.toggle("hidden", !problem);
-      if (problem || !checkFiles()) { event.preventDefault(); return; }
+      if (problem) { event.preventDefault(); return; }
       form.querySelector("[data-request-items-field]").value = JSON.stringify(items.filter(function (i) { return !i.manual; }).map(function (i) { return { id: i.id, quantity: i.quantity }; }));
       form.querySelector("[data-request-manual-field]").value = JSON.stringify(items.filter(function (i) { return i.manual; }).map(function (i) { return { title: i.title, code: i.code, quantity: i.quantity, unit: i.unit }; }));
       save();

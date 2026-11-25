@@ -1,6 +1,6 @@
 <%- include("partials/panel-start") %>
 <% const totals = insights.totals; %>
-<% const stateClass = { paid: "bg-emerald-50 text-emerald-700", partial: "bg-amber-50 text-amber-800", unpaid: "bg-red-50 text-red-700" }; %>
+<% const stateClass = { paid: "bg-emerald-50 text-emerald-700", partial: "bg-amber-50 text-amber-800", unpaid: "bg-red-50 text-red-700", unknown: "bg-line text-muted" }; %>
 
 <section class="space-y-4">
   <div class="page-hero">
@@ -9,13 +9,21 @@
     <p class="mt-0 mb-0 text-sm text-white/75">پرداخت‌های ثبت‌شده برای سفارش‌های شما و مانده هر فاکتور.</p>
   </div>
 
+  <p class="m-0 rounded-2xl bg-brand-soft px-4 py-3 text-sm leading-7">مبلغ و فهرست فاکتورها از حساب سپیدار مرتبط با شما دریافت می‌شود. اطلاعات دریافت‌ها و مانده حسابداری در منبع فعلی موجود نیست؛ پرداخت و مانده را نمی‌توان از مبلغ فاکتور یا جدول ارسال کالا تعیین کرد.</p>
+  <% if (totals.unknownBalances) { %>
+  <p role="status" class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا اتصال اطلاعات دریافت و پرداخت سپیدار نامشخص است.</p>
+  <% } %>
+  <% if (totals.credit) { %>
+  <p class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">مازاد پرداخت ثبت‌شده نسبت به فاکتورهای همان سفارش: <%= RialLabel(totals.credit) %>. این مبلغ به‌صورت خودکار با بدهی سفارش دیگر تهاتر نمی‌شود.</p>
+  <% } %>
+
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
       <p class="m-0 text-xs font-medium text-muted">جمع فاکتورها</p>
       <p class="mt-2 mb-0 text-xl font-bold tracking-tight text-ink"><%= RialLabel(totals.invoiced) %></p>
     </article>
     <article class="rounded-[28px] bg-white p-5 shadow-sm">
-      <p class="m-0 text-xs font-medium text-muted">پرداخت‌شده</p>
+      <p class="m-0 text-xs font-medium text-muted">پرداخت منظورشده برای فاکتورها</p>
       <p class="mt-2 mb-0 text-xl font-bold tracking-tight text-emerald-700"><%= RialLabel(totals.paid) %></p>
     </article>
     <article class="rounded-[28px] bg-brand p-5 text-white shadow-md">
@@ -38,11 +46,11 @@
   <article class="club-card p-6">
     <% if (tab === "payments") { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">واریزی‌ها</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">واریزهای ثبت‌شده و اقساط سررسیدنشده به ترتیب تاریخ.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">نمایش پرداخت‌ها نیازمند اطلاعات دریافت و پرداخت حساب مشتری در سپیدار است.</p>
 
     <% if (!insights.payments.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-      <p class="m-0 font-semibold text-brand">هنوز واریزی ثبت نشده است</p>
+      <p class="m-0 font-semibold text-brand">اطلاعات واریزهای سپیدار در دسترس نیست</p>
       <p class="mt-2 mb-0 text-sm text-muted">پس از ثبت پرداخت توسط واحد مالی، واریزی‌ها همین‌جا نمایش داده می‌شوند.</p>
     </div>
     <% } else { %>
@@ -170,7 +178,7 @@
     </div>
     <% } else { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">وضعیت پرداخت</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">مبلغ فاکتور، مبلغ پرداخت‌شده و مانده هر سفارش دارای فاکتور ریالی.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">فاکتورهای حساب شما در سپیدار؛ پرداخت و مانده فقط با اطلاعات حسابداری قابل تأیید است.</p>
 
     <% if (!insights.balances.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
@@ -180,15 +188,17 @@
     <% } else { %>
     <div class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       <% insights.balances.forEach((item) => { %>
-      <% const progress = item.invoiced ? Math.min(100, Math.round((item.paid / item.invoiced) * 100)) : 0; %>
+      <% const progress = item.paid != null && item.invoiced ? Math.min(100, Math.round((item.paid / item.invoiced) * 100)) : 0; %>
       <div class="rounded-[24px] bg-paper p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <a class="font-bold text-brand no-underline hover:underline" href="<%= item.dealHref %>"><%= item.dealTitle %></a>
           <span class="<%= stateClass[item.state] %> inline-flex h-7 items-center rounded-full px-3 text-xs font-bold"><%= item.stateLabel %></span>
         </div>
+        <% if (item.state !== "unknown") { %>
         <div class="mt-3 h-2 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= progress %>" aria-label="درصد پرداخت">
           <div class="h-full rounded-full <%= item.state === 'paid' ? 'bg-emerald-500' : 'bg-brand' %>" style="width: <%= progress %>%"></div>
         </div>
+        <% } %>
         <dl class="mt-3 grid grid-cols-3 gap-3 text-sm">
           <div>
             <dt class="text-xs text-muted">فاکتور (<%= FaNumber(item.invoiceCount) %>)</dt>
@@ -203,12 +213,14 @@
             <dd class="m-0 font-semibold <%= item.remaining ? 'text-red-700' : '' %>"><%= RialLabel(item.remaining) %></dd>
           </div>
         </dl>
+        <% if (item.credit) { %><p class="mb-0 text-xs text-amber-800">مازاد ثبت‌شده این سفارش: <%= RialLabel(item.credit) %></p><% } %>
       </div>
       <% }) %>
     </div>
     <% } %>
     <% } %>
   </article>
+  <%- include("partials/customer-invoices", { invoices: insights.invoices }) %>
 </section>
 
 <%- include("partials/panel-end") %>

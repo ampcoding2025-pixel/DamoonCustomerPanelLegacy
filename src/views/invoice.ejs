@@ -1,0 +1,20 @@
+<%- include("partials/panel-start") %>
+<section class="space-y-4">
+  <div class="page-hero">
+    <h1 class="m-0 text-2xl font-bold">فاکتور سپیدار <span dir="ltr"><%= invoice.code %></span></h1>
+    <p class="mb-0 text-sm">تاریخ: <%= invoice.date %> · سال مالی: <%= invoice.fiscalYear %> · پیش‌فاکتور: <%= invoice.quotationNumber || '—' %></p>
+  </div>
+  <article class="club-card p-6">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[540px] text-right text-sm">
+        <thead><tr><th class="p-3">کد کالا</th><th class="p-3">شرح کالا</th><th class="p-3">تعداد</th><th class="p-3">مبلغ نهایی ردیف</th></tr></thead>
+        <tbody><% items.forEach(item => { %><tr class="border-b border-line"><td class="p-3" dir="ltr"><%= item.code %></td><td class="p-3"><%= item.title %></td><td class="p-3"><%= FaNumber(item.quantity) %></td><td class="p-3"><%= RialLabel(item.total) %></td></tr><% }) %></tbody>
+      </table>
+    </div>
+    <% if (!items.length) { %><p class="text-muted">اقلام این فاکتور در منبع موجود نیست.</p><% } %>
+    <p class="text-lg font-bold text-brand">مبلغ نهایی فاکتور: <%= RialLabel(invoice.amount) %></p>
+    <p class="text-sm text-muted">وضعیت تسویه این فاکتور تا دریافت اطلاعات حسابداری سپیدار مشخص نیست.</p>
+    <a href="/requests?tab=invoices" class="text-brand">بازگشت به فاکتورها</a>
+  </article>
+</section>
+<%- include("partials/panel-end") %>

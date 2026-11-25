@@ -5,13 +5,13 @@ import type { DidarRecord } from "../../models/didar-user";
 import { SerializeCustomer } from "../../utils/customer-access";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
 import { BuildCustomerReports, LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
-import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, LoadCustomerProforma, LoadPanelCustomer, ManualItemsNote, ParsePurchaseItems } from "../../utils/purchase-request";
+import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, FormatPurchaseHistoryForApi, ListPurchaseRequests, LoadCustomerProforma, LoadPanelCustomer, ManualItemsNote, ParsePurchaseItems } from "../../utils/purchase-request";
 import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
-import { PURCHASE_FILE_ACCEPT, PURCHASE_FILE_LIMIT, PURCHASE_FILE_TYPES_LABEL } from "../../utils/purchase-files";
 import { PanelBaseUrl } from "../helpers/request";
 import { AcceptRequestFiles } from "../helpers/respond";
 import { IRAN_BANKS, ListCustomerPayments, SubmitCustomerPayment } from "../../utils/customer-payments";
+import { LoadSqlInvoices, LoadCustomerSqlInvoices, LoadSqlInvoiceItems } from "../../utils/sql-invoices";
 
 /** Deals the customer can attach a payment to (only requests already linked to a Didar deal). */
 function paymentDealOptions(requests: Array<{ didarDealId: string; title: string; displayCode?: string }>) {
@@ -63,17 +63,51 @@ export function CreateCustomerRoutes(): Router {
       }
 
       const tab = pickTab(REQUEST_TABS, req.query.tab);
-      const insights = tab === "demands" ? null : await LoadCustomerInsights(String(customer._id), String(customer.Id || ""));
+      const insights = tab === "demands" ? null : {
+        requests: FormatPurchaseHistoryForApi(await ListPurchaseRequests(String(customer._id), String(customer.Id || ""))),
+      };
+      const orderCode = typeof req.query.order === "string" ? req.query.order.trim().slice(0, 50) : "";
+      let invoiceError = false;
+      let sqlInvoices: Awaited<ReturnType<typeof LoadSqlInvoices>> = [];
+      if (insights) {
+        const orders = insights.requests.filter(order => !orderCode || order.displayCode === orderCode);
+        try {
+          sqlInvoices = orderCode
+            ? await LoadSqlInvoices(orders.map(order => order.didarDealId))
+            : await LoadCustomerSqlInvoices(orders.map(order => order.didarDealId), String(customer.CompanyId || ""));
+        } catch {
+          invoiceError = true;
+          console.error("Customer SQL invoice lookup failed");
+        }
+      }
       res.render("requests", {
         title: "درخواست‌ها",
         page: "requests",
         tab,
         insights,
+        sqlInvoices,
+        invoiceError,
+        orderCode,
         InvoiceKindClass,
         FaNumber,
       });
     })
   );
+
+  router.get("/invoices/:id", RequireCustomer, asyncHandler(async (req, res) => {
+    const customer = await CurrentCustomer(req, res);
+    if (!customer) return;
+    const id = String(req.params.id || "");
+    if (!/^\d{1,30}$/.test(id)) throw new HttpError("فاکتور پیدا نشد.", 404);
+    const orders = await ListPurchaseRequests(String(customer._id), String(customer.Id || ""));
+    const invoices = await LoadCustomerSqlInvoices(orders.map(order => String(order.didarDealId || "")), String(customer.CompanyId || ""));
+    const invoice = invoices.find(invoice => invoice.id === id);
+    if (!invoice) throw new HttpError("فاکتور پیدا نشد.", 404);
+    res.render("invoice", {
+      title: `فاکتور ${invoice.code}`, page: "requests", invoice,
+      items: await LoadSqlInvoiceItems([invoice]), RialLabel, FaNumber,
+    });
+  }));
 
   router.get("/requests/new", RequireCustomer, (req, res) => {
     const draft = req.session.requestDraft || "";
@@ -83,9 +117,6 @@ export function CreateCustomerRoutes(): Router {
       page: "request-new",
       draft,
       captchaImage: AttachCaptcha(req),
-      fileAccept: PURCHASE_FILE_ACCEPT,
-      fileLimit: PURCHASE_FILE_LIMIT,
-      fileTypesLabel: PURCHASE_FILE_TYPES_LABEL,
     });
   });
 
@@ -99,7 +130,6 @@ export function CreateCustomerRoutes(): Router {
         return;
       }
       const description = String(req.body?.description ?? "").trim().slice(0, 2000);
-      const files = Array.isArray(req.files) ? req.files : [];
       try {
         if (!ConsumeCaptcha(req, String(req.body?.captcha ?? ""))) {
           throw new HttpError("کد امنیتی صحیح نیست؛ لطفاً دوباره وارد کنید.", 400);
@@ -111,7 +141,7 @@ export function CreateCustomerRoutes(): Router {
           throw new HttpError("لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید.", 400);
         }
         const note = [description, manual.note].filter(Boolean).join("\n\n");
-        await CreatePurchaseRequest(customer, items, note, files, PanelBaseUrl(req));
+        await CreatePurchaseRequest(customer, items, note, [], PanelBaseUrl(req));
         req.session.flash = { type: "ok", message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت." };
         res.redirect("/requests");
       } catch (err) {

@@ -1,11 +1,14 @@
-import { PurchaseRequest } from "../models/purchase-request";
 import { CacheRemember } from "./cache";
-import { IsUsableDidarId, ListDidarPayments } from "./didar";
+import { IsUsableDidarId } from "./didar";
 import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
 import { CatalogPlacementIndex } from "./product-catalog";
-import { FaNumber, FormatPurchaseHistoryForApi, ListPurchaseRequests, type PurchaseHistoryItem } from "./purchase-request";
+import { FaNumber, FormatPurchaseHistoryForApi, ListPurchaseRequests, LoadPanelCustomer, type PurchaseHistoryItem } from "./purchase-request";
+import { LoadCustomerSqlInvoices, LoadSqlInvoiceItems, type SqlInvoiceItem } from "./sql-invoices";
+import { BuildSqlBalances, type DealBalance } from "./customer-finance";
+import { ParseJalaliDate } from "./customer-payments";
+export type { DealBalance, PaymentState } from "./customer-finance";
 
-/** Only the most recent deals are expanded into documents and payments, to bound Didar calls per page view. */
+/** Only proformas use the recent-deal limit; SQL invoices and balances cover all authorized orders. */
 const MAX_DEALS = 30;
 const DIDAR_CONCURRENCY = 4;
 const TEHRAN = "Asia/Tehran";
@@ -27,34 +30,23 @@ export type CustomerPaymentView = {
   issuedAt: string;
 };
 
-export type PaymentState = "paid" | "partial" | "unpaid";
-
-export type DealBalance = {
-  dealId: string;
-  dealTitle: string;
-  dealHref: string;
-  invoiceCount: number;
-  invoiced: number;
-  paid: number;
-  remaining: number;
-  state: PaymentState;
-  stateLabel: string;
-};
-
 export type CustomerInsights = {
   requests: PurchaseHistoryItem[];
   proformas: DidarInvoiceView[];
   invoices: DidarInvoiceView[];
   payments: CustomerPaymentView[];
   balances: DealBalance[];
+  invoiceItems: SqlInvoiceItem[];
   totals: {
     openRequests: number;
     activeProformas: number;
     invoiceCount: number;
     unpaidInvoices: number;
     invoiced: number;
-    paid: number;
-    remaining: number;
+    paid: number | null;
+    remaining: number | null;
+    credit: number;
+    unknownBalances: number;
   };
 };
 
@@ -69,40 +61,6 @@ export type CustomerReports = {
   orderedLines: number;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function textOf(row: Record<string, unknown>, ...keys: string[]): string {
-  for (const key of keys) {
-    const value = row[key];
-    if (value != null && !isRecord(value) && String(value).trim()) {
-      return String(value).trim();
-    }
-  }
-  return "";
-}
-
-function amountOf(row: Record<string, unknown>, ...keys: string[]): number {
-  for (const key of keys) {
-    const value = Number(row[key]);
-    if (Number.isFinite(value) && value !== 0) {
-      return value;
-    }
-  }
-  return 0;
-}
-
-function flagOf(value: unknown): boolean | null {
-  if (value === true || value === "true" || value === 1 || value === "1") {
-    return true;
-  }
-  if (value === false || value === "false" || value === 0 || value === "0") {
-    return false;
-  }
-  return null;
-}
-
 function rial(value: number): string {
   return `${FaNumber(Math.round(value))} ریال`;
 }
@@ -110,18 +68,6 @@ function rial(value: number): string {
 function timeOf(iso: string): number {
   const time = Date.parse(iso);
   return Number.isNaN(time) ? 0 : time;
-}
-
-function dateParts(value: unknown): { iso: string; label: string } {
-  const text = String(value || "").trim();
-  if (!text || /^(1930|1000)-01-01/.test(text)) {
-    return { iso: "", label: "" };
-  }
-  const date = new Date(text);
-  if (Number.isNaN(date.getTime())) {
-    return { iso: "", label: text };
-  }
-  return { iso: date.toISOString(), label: date.toLocaleDateString("fa-IR", { timeZone: TEHRAN }) };
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
@@ -135,38 +81,6 @@ async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Prom
   });
   await Promise.all(workers);
   return results;
-}
-
-/** Didar payment rows have no fixed shape; a row with no status flag at all is a recorded (done) payment. */
-function presentPayment(row: Record<string, unknown>, request: PurchaseHistoryItem): CustomerPaymentView | null {
-  if (flagOf(row.IsDeleted) || flagOf(row.IsCanceled)) {
-    return null;
-  }
-  const amount = amountOf(row, "Amount", "PaidAmount", "PaymentAmount", "Price", "Value", "TotalAmount");
-  const statusText = textOf(row, "StatusTitle", "Status", "State");
-  const explicit = flagOf(row.IsDone ?? row.IsPaid ?? row.Done ?? row.IsConfirmed ?? row.IsSettled);
-  const done = explicit ?? (statusText ? /done|paid|success|confirm|settle|پرداخت|تسویه|انجام/i.test(statusText) : true);
-  const when = dateParts(
-    done
-      ? row.PaymentDate ?? row.PayDate ?? row.DoneDate ?? row.Date ?? row.RegisterTime ?? row.CreationTime ?? row.DueDate
-      : row.DueDate ?? row.PaymentDate ?? row.Date ?? row.RegisterTime
-  );
-
-  return {
-    id: textOf(row, "Id", "PaymentId"),
-    dealId: request.didarDealId,
-    dealTitle: request.title,
-    dealHref: request.detailPath,
-    title: textOf(row, "Title", "Description", "Note") || "واریزی",
-    method: textOf(row, "PaymentTypeTitle", "PaymentMethodTitle", "PaymentMethod", "PaymentType", "TypeTitle"),
-    reference: textOf(row, "TrackingCode", "ReferenceNumber", "RefNumber", "ChequeNumber", "Serial", "Code"),
-    amount,
-    amountLabel: amount ? rial(amount) : "—",
-    done,
-    statusLabel: done ? "واریز شده" : "سررسید نشده",
-    date: when.label,
-    issuedAt: when.iso,
-  };
 }
 
 async function dealDocuments(dealId: string): Promise<DidarInvoiceView[]> {
@@ -193,69 +107,48 @@ export async function AttachRequestProformas<T extends { didarDealId?: string }>
   );
 }
 
-async function dealPayments(dealId: string): Promise<Record<string, unknown>[]> {
-  return CacheRemember(`didar:payments:${dealId.toLowerCase()}`, () => ListDidarPayments(dealId));
-}
-
-function balanceFor(request: PurchaseHistoryItem, invoices: DidarInvoiceView[], payments: CustomerPaymentView[]): DealBalance | null {
-  const local = invoices.filter((doc) => !doc.foreign);
-  if (!local.length) {
-    return null;
-  }
-  const invoiced = local.reduce((sum, doc) => sum + doc.amount, 0);
-  const received = payments.filter((item) => item.done).reduce((sum, item) => sum + item.amount, 0);
-  const flaggedPaid = local.every((doc) => doc.paid);
-  const paid = flaggedPaid ? Math.max(received, invoiced) : Math.min(received, invoiced);
-  const remaining = Math.max(0, invoiced - paid);
-  const state: PaymentState = remaining <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid";
-
-  return {
-    dealId: request.didarDealId,
-    dealTitle: request.title,
-    dealHref: request.detailPath,
-    invoiceCount: local.length,
-    invoiced,
-    paid,
-    remaining,
-    state,
-    stateLabel: state === "paid" ? "تسویه شده" : state === "partial" ? "پرداخت ناقص" : "پرداخت نشده",
-  };
-}
-
 function isOpenRequest(status: string): boolean {
   return !/won|success|lost|reject|deleted/i.test(status);
 }
 
-/** Collects the customer's deals with their Didar proformas, invoices and payments (cached per deal for the day). */
+/** SQL invoices cover all authorized deals; Didar supplies proformas separately. SQL failures propagate instead of showing zero debt. */
 export async function LoadCustomerInsights(customerMongoId: string, customerDidarId: string): Promise<CustomerInsights> {
   const rows = await ListPurchaseRequests(customerMongoId, customerDidarId);
   const requests = FormatPurchaseHistoryForApi(rows);
   const withDeals = requests.filter((item) => IsUsableDidarId(item.didarDealId)).slice(0, MAX_DEALS);
 
+  const customer = await LoadPanelCustomer(customerMongoId);
+  const sqlInvoices = await LoadCustomerSqlInvoices(requests.map(request => request.didarDealId), String(customer?.CompanyId || ""));
+  const invoiceItems = await LoadSqlInvoiceItems(sqlInvoices);
   const perDeal = await mapLimit(withDeals, DIDAR_CONCURRENCY, async (request) => {
-    const [documents, paymentRows] = await Promise.all([
-      dealDocuments(request.didarDealId).catch(() => [] as DidarInvoiceView[]),
-      dealPayments(request.didarDealId).catch(() => [] as Record<string, unknown>[]),
-    ]);
-    const linked = documents.map((doc) => ({
+    const documents = await dealDocuments(request.didarDealId).catch(() => [] as DidarInvoiceView[]);
+    return documents.filter(doc => doc.kind === "proforma").map((doc) => ({
       ...doc,
       dealTitle: request.title,
       dealHref: request.detailPath,
     }));
-    const payments = paymentRows
-      .map((row) => presentPayment(row, request))
-      .filter((item): item is CustomerPaymentView => Boolean(item));
-    const invoices = linked.filter((doc) => doc.kind === "invoice" && !doc.canceled);
-    return { linked, payments, balance: balanceFor(request, invoices, payments) };
   });
-
-  const documents = perDeal.flatMap((entry) => entry.linked).sort((a, b) => timeOf(b.issuedAt) - timeOf(a.issuedAt));
-  const payments = perDeal.flatMap((entry) => entry.payments).sort((a, b) => timeOf(b.issuedAt) - timeOf(a.issuedAt));
-  const balances = perDeal
-    .map((entry) => entry.balance)
-    .filter((item): item is DealBalance => Boolean(item));
-  const proformas = documents.filter((doc) => doc.kind === "proforma");
-  const invoices = documents.filter((doc) => doc.kind === "invoice");
+  const proformas = perDeal.flat().sort((a, b) => timeOf(b.issuedAt) - timeOf(a.issuedAt));
+  const balances = BuildSqlBalances(requests, sqlInvoices);
+  const invoices: DidarInvoiceView[] = sqlInvoices.map(doc => {
+    const request = requests.find(request => request.didarDealId.toLowerCase() === doc.dealId.toLowerCase());
+    return {
+      id: doc.id, kind: "invoice", kindLabel: "فاکتور سپیدار", title: `فاکتور ${doc.code}`, code: doc.code,
+      amount: doc.amount, amountLabel: rial(doc.amount), currency: "IRR", foreign: false,
+      status: "صادر شده؛ وضعیت پرداخت نامشخص", paid: false, canceled: false,
+      date: doc.date, issuedAt: doc.issuedAt ? new Date(doc.issuedAt).toISOString() : ParseJalaliDate(doc.date)?.date.toISOString() || "",
+      expireDate: "", buyerName: "", note: "", link: `/invoices/${encodeURIComponent(doc.id)}`, dealId: doc.dealId,
+      dealTitle: request?.title || "", dealHref: request?.detailPath || "",
+      items: invoiceItems.filter(item => item.invoiceId === doc.id).map(item => ({ title: item.title, quantity: item.quantity, total: item.total })),
+    };
+  });
+  const payments: CustomerPaymentView[] = balances.filter(balance => balance.paid != null && balance.paid + balance.credit > 0).map(balance => ({
+    id: `sql-summary:${balance.dealId}`, dealId: balance.dealId, dealTitle: balance.dealTitle, dealHref: balance.dealHref,
+    title: "خلاصه پرداخت ثبت‌شده سفارش", method: "خلاصه سفارش", reference: "",
+    amount: balance.paid! + balance.credit, amountLabel: rial(balance.paid! + balance.credit),
+    done: true, statusLabel: balance.stateLabel, date: "", issuedAt: "",
+  }));
+  const unknownBalances = balances.filter(balance => balance.state === "unknown").length;
 
   return {
     requests,
@@ -263,14 +156,17 @@ export async function LoadCustomerInsights(customerMongoId: string, customerDida
     invoices,
     payments,
     balances,
+    invoiceItems,
     totals: {
       openRequests: requests.filter((item) => isOpenRequest(item.status)).length,
       activeProformas: proformas.filter((doc) => !doc.canceled).length,
       invoiceCount: invoices.filter((doc) => !doc.canceled).length,
-      unpaidInvoices: balances.filter((item) => item.state !== "paid").length,
+      unpaidInvoices: balances.filter((item) => item.state === "partial" || item.state === "unpaid").reduce((sum, item) => sum + item.invoiceCount, 0),
       invoiced: balances.reduce((sum, item) => sum + item.invoiced, 0),
-      paid: balances.reduce((sum, item) => sum + item.paid, 0),
-      remaining: balances.reduce((sum, item) => sum + item.remaining, 0),
+      paid: unknownBalances ? null : balances.reduce((sum, item) => sum + (item.paid ?? 0), 0),
+      remaining: unknownBalances ? null : balances.reduce((sum, item) => sum + (item.remaining ?? 0), 0),
+      credit: balances.reduce((sum, item) => sum + item.credit, 0),
+      unknownBalances,
     },
   };
 }
@@ -305,15 +201,11 @@ function recentMonths(count: number): Array<{ key: string; label: string }> {
   return months;
 }
 
-async function orderedCategories(customerMongoId: string): Promise<{ categories: CategoryShare[]; lines: number }> {
-  const [rows, placements] = await Promise.all([
-    PurchaseRequest.find({ customerMongoId }).select("items status").lean(),
-    CatalogPlacementIndex().catch(() => new Map()),
-  ]);
+async function orderedCategories(items: SqlInvoiceItem[]): Promise<{ categories: CategoryShare[]; lines: number }> {
+  const placements = await CatalogPlacementIndex();
   const byTitle = new Map<string, { lines: number; quantity: number }>();
   let lines = 0;
-  for (const row of rows) {
-    for (const item of row.items || []) {
+  for (const item of items) {
       const placement = placements.get(String(item.code || "").trim());
       const title = placement?.category || "سایر";
       const entry = byTitle.get(title) || { lines: 0, quantity: 0 };
@@ -321,7 +213,6 @@ async function orderedCategories(customerMongoId: string): Promise<{ categories:
       entry.quantity += Number(item.quantity) || 0;
       byTitle.set(title, entry);
       lines += 1;
-    }
   }
   const categories = [...byTitle.entries()]
     .map(([title, entry]) => ({ title, ...entry, share: lines ? Math.round((entry.lines / lines) * 100) : 0 }))
@@ -368,7 +259,7 @@ export async function BuildCustomerReports(customerMongoId: string, insights: Cu
 
   const series = [...trend.values()];
   const peak = Math.max(0, ...series.map((entry) => entry.invoiceAmount));
-  const { categories, lines } = await orderedCategories(customerMongoId);
+  const { categories, lines } = await orderedCategories(insights.invoiceItems);
 
   return {
     categories,
@@ -378,6 +269,6 @@ export async function BuildCustomerReports(customerMongoId: string, insights: Cu
   };
 }
 
-export function RialLabel(value: number): string {
-  return rial(value);
+export function RialLabel(value: number | null): string {
+  return value == null ? "نامشخص" : rial(value);
 }
