@@ -20,7 +20,7 @@ import {
   UpdateExpertPassword,
 } from "../../utils/expert-access";
 import { CUSTOMER_ROLE, EXPERT_ROLE } from "../../types/user";
-import { GetErrorMessage } from "../../utils/http-error";
+import { CustomerMessage } from "../../utils/http-error";
 import { BodyString, BodyValue } from "@/helpers/http";
 
 function ClipText(value: string, max: number): string {
@@ -225,14 +225,14 @@ export function CreateAccountRoutes(): Router {
 
         const didarId = String((customerDoc as { Id?: unknown }).Id || "").trim();
         if (!didarId) {
-          fail("شناسه مشتری در دیدار یافت نشد.", accountForm);
+          fail("ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید.", accountForm);
           return;
         }
 
         try {
           await UpdateDidarPersonProfile(didarId, { firstName, lastName, email, mobile, workPhone, city, address }, customerDoc as Record<string, unknown>);
         } catch (err) {
-          fail(GetErrorMessage(err, "ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید."), accountForm);
+          fail(CustomerMessage(err, "ذخیره مشخصات انجام نشد. لطفاً دوباره تلاش کنید."), accountForm);
           return;
         }
 

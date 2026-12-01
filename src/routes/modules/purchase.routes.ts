@@ -5,7 +5,7 @@ import { RequireCustomer } from "../../middleware/auth";
 import { WantsJson, BodyString, BodyValue } from "@/helpers/http";
 import { ToEnglishDigits } from "../../utils/password";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
-import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
+import { CustomerMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import {
   LoadPanelCustomer,
   ListCatalog,
@@ -39,34 +39,9 @@ export function CreatePurchaseRoutes(): Router {
     res.redirect("/requests");
   });
 
-  router.get(
-    "/checkout",
-    RequireCustomer,
-    asyncHandler(async (req, res) => {
-      const sessionUser = req.session.user;
-      if (!sessionUser) {
-        res.redirect("/login");
-        return;
-      }
-
-      const customer = await LoadPanelCustomer(sessionUser.id);
-      if (!customer) {
-        req.session.destroy(() => {
-          res.redirect("/login");
-        });
-        return;
-      }
-
-      req.session.user = SerializeCustomer(customer);
-
-      res.render("purchase-checkout", {
-        title: "ثبت سفارش خرید",
-        page: "checkout",
-        customerId: sessionUser.id,
-        captchaImage: AttachCaptcha(req),
-      });
-    })
-  );
+  router.all("/checkout", (_req, res) => {
+    res.redirect(303, "/requests/new");
+  });
 
   router.get(
     "/purchase-requests/history",
@@ -105,73 +80,6 @@ export function CreatePurchaseRoutes(): Router {
   );
 
   router.post(
-    "/checkout",
-    RequireCustomer,
-    AcceptPurchaseFiles,
-    asyncHandler(async (req, res) => {
-      const sessionUser = req.session.user;
-      if (!sessionUser) {
-        if (WantsJson(req)) {
-          res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
-          return;
-        }
-        res.redirect("/login");
-        return;
-      }
-
-      const customer = await LoadPanelCustomer(sessionUser.id);
-      if (!customer) {
-        req.session.destroy(() => {
-          if (WantsJson(req)) {
-            res.status(401).json({ ok: false, message: "لطفاً وارد حساب کاربری خود شوید." });
-            return;
-          }
-          res.redirect("/login");
-        });
-        return;
-      }
-
-      try {
-        const captcha = BodyString(req, "captcha");
-        if (!ConsumeCaptcha(req, captcha)) {
-          const captchaImage = AttachCaptcha(req);
-          if (WantsJson(req)) {
-            req.session.save(() => {
-            res.status(400).json({ ok: false, message: "ثبت سفارش انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.", captchaImage });
-            });
-            return;
-          }
-          req.session.flash = { type: "error", message: "کد امنیتی صحیح نیست." };
-          res.redirect("/checkout");
-          return;
-        }
-
-        const uploaded = Array.isArray(req.files) ? req.files : [];
-        const request = await CreatePurchaseRequest(
-          customer,
-          BodyValue(req, "items"),
-          BodyString(req, "note"),
-          uploaded,
-          PanelBaseUrl(req)
-        );
-        const history = await ListPurchaseHistoryPageForCustomer(sessionUser.id, String(customer.Id || ""), 1);
-        FinishPurchase(req, res, true, "سفارش شما با موفقیت ثبت شد. همکاران ما به‌زودی با شما تماس خواهند گرفت.", history);
-      } catch (err) {
-        const captchaImage = AttachCaptcha(req);
-        const message = "ثبت سفارش انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.";
-        if (WantsJson(req)) {
-          req.session.save(() => {
-            res.status(400).json({ ok: false, message, captchaImage });
-          });
-          return;
-        }
-        req.session.flash = { type: "error", message };
-        res.redirect("/checkout");
-      }
-    })
-  );
-
-  router.post(
     "/purchase-requests/deals/:dealId/review",
     RequireCustomer,
     asyncHandler(async (req, res) => {
@@ -200,7 +108,7 @@ export function CreatePurchaseRoutes(): Router {
         );
         res.json({ ok: true, message: "از شما سپاسگزاریم؛ امتیازتان ثبت شد و در اختیار تیم فروش قرار گرفت.", ...result });
       } catch (err) {
-        res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err) });
+        res.status(GetErrorStatus(err)).json({ ok: false, message: CustomerMessage(err, "ثبت امتیاز انجام نشد. لطفاً دوباره تلاش کنید.") });
       }
     })
   );
@@ -240,7 +148,7 @@ export function CreatePurchaseRoutes(): Router {
         );
         res.json({ ok: true, message: "از شما سپاسگزاریم؛ امتیازتان ثبت شد و در اختیار تیم فروش قرار گرفت.", ...result });
       } catch (err) {
-        res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err) });
+        res.status(GetErrorStatus(err)).json({ ok: false, message: CustomerMessage(err, "ثبت امتیاز انجام نشد. لطفاً دوباره تلاش کنید.") });
       }
     })
   );

@@ -13,6 +13,21 @@ type RequestItem = {
 type CatalogHit = { id: string; title: string; code?: string; unit?: string; unitPrice?: number; category?: string; cells?: Record<string, string> };
 type TableColumn = { key: string; label: string };
 
+function columnKind(label: string): "qty" | "size" | "image" | "text" {
+  if (/تصویر|عکس|image|photo/i.test(label)) return "image";
+  if (/سایز|اندازه|ابعاد|قطر/i.test(label)) return "size";
+  if (/تعداد|کارتن|بسته/i.test(label)) return "qty";
+  return "text";
+}
+
+function columnClass(label: string): string {
+  const kind = columnKind(label);
+  if (kind === "qty") return "request-col-qty px-2 py-2.5 text-center text-sm";
+  if (kind === "size") return "request-col-size px-2 py-2.5 text-center text-sm";
+  if (kind === "image") return "request-col-image px-2 py-2";
+  return "px-3 py-2.5 whitespace-nowrap align-top";
+}
+
 /** Submit-request page: product table, sidebar filter, and the request form. Loaded from panel.js because inline scripts are blocked. */
 export function WireRequestForm(): void {
   const form = document.querySelector<HTMLFormElement>("[data-request-form]");
@@ -67,7 +82,7 @@ export function WireRequestForm(): void {
     if (!head) return;
     head.replaceChildren();
     for (const column of activeColumns) {
-      const th = el("th", "px-3 py-2.5 font-semibold whitespace-nowrap", column.label);
+      const th = el("th", `${columnClass(column.label)} font-semibold`, column.label);
       th.setAttribute("scope", "col");
       head.append(th);
     }
@@ -114,16 +129,38 @@ export function WireRequestForm(): void {
       info.append(line);
 
       const qty = QtyStepper(item.quantity, (next) => {
-        if (next < 1) items = items.filter((other) => other.key !== item.key);
-        else item.quantity = Math.min(MAX_QTY, next);
-        renderItems();
-        save();
+        if (item.manual) {
+          if (next < 1) items = items.filter((other) => other.key !== item.key);
+          else item.quantity = Math.min(MAX_QTY, next);
+          renderItems();
+          save();
+          return;
+        }
+        const cartLine = ReadCart(customerId).find((entry) => entry.id === item.id);
+        SetCartQty(customerId, {
+          id: item.id || "",
+          title: item.title,
+          code: item.code,
+          unit: item.unit,
+          unitPrice: cartLine?.unitPrice || 0,
+        }, next);
       });
 
       const remove = el("button", "grid size-9 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-700", "×") as HTMLButtonElement;
       remove.type = "button";
       remove.setAttribute("aria-label", "حذف " + item.title + " از درخواست");
       remove.addEventListener("click", () => {
+        if (!item.manual && item.id) {
+          const cartLine = ReadCart(customerId).find((entry) => entry.id === item.id);
+          SetCartQty(customerId, {
+            id: item.id,
+            title: item.title,
+            code: item.code,
+            unit: item.unit,
+            unitPrice: cartLine?.unitPrice || 0,
+          }, 0);
+          return;
+        }
         items = items.filter((other) => other.key !== item.key);
         renderItems();
         save();
@@ -200,9 +237,22 @@ export function WireRequestForm(): void {
       const tr = el("tr", "border-t border-brand/10 hover:bg-brand-soft/40");
       for (const column of activeColumns) {
         const value = product.cells?.[column.key] ?? (column.key === "title" ? product.title : column.key === "unit" ? product.unit || "" : "");
-        tr.append(el("td", "px-3 py-2.5 whitespace-nowrap align-top", value || "—"));
+        const cell = el("td", columnClass(column.label));
+        const image = /^https?:\/\/\S+\.(?:png|jpe?g|webp|gif)(?:\?\S*)?$/i.test(value);
+        if (image) {
+          const img = document.createElement("img");
+          img.className = "catalog-thumb";
+          img.alt = product.title;
+          img.src = value;
+          cell.append(img);
+        } else {
+          cell.textContent = value || "—";
+        }
+        cell.setAttribute("data-label", column.label);
+        tr.append(cell);
       }
       const action = el("td", "px-3 py-2.5");
+      action.setAttribute("data-label", "سفارش");
       action.setAttribute("data-product-cell", product.id);
       tr.append(action);
       rows.append(tr);
@@ -387,9 +437,39 @@ export function WireRequestForm(): void {
       .catch(() => undefined);
   });
 
+  const fileInput = form.querySelector<HTMLInputElement>("[data-request-files]");
+  const fileList = form.querySelector<HTMLElement>("[data-request-file-list]");
+  const paintFiles = () => {
+    if (!fileList || !fileInput) return;
+    fileList.replaceChildren();
+    Array.from(fileInput.files || []).forEach((file) => {
+      fileList.append(el("li", "rounded-xl bg-paper px-3 py-2", file.name));
+    });
+  };
+  fileInput?.addEventListener("change", paintFiles);
+
+  const syncFromCart = () => {
+    const manuals = items.filter((item) => item.manual);
+    const fromCart = ReadCart(customerId)
+      .filter((entry) => entry.quantity > 0)
+      .map((entry) => ({
+        key: "cart:" + entry.id,
+        id: entry.id,
+        title: entry.title,
+        code: entry.code,
+        unit: entry.unit,
+        quantity: entry.quantity,
+        manual: false,
+      }));
+    items = [...fromCart, ...manuals];
+    renderItems();
+    renderRowsState();
+  };
+
   form.addEventListener("submit", (event) => {
     const description = (form.querySelector<HTMLTextAreaElement>("#request-description")?.value || "").trim();
-    const problem = !items.length && description.length < 5 ? "لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید." : "";
+    const hasFiles = Boolean(fileInput?.files && fileInput.files.length > 0);
+    const problem = !items.length && !hasFiles && description.length < 5 ? "لطفاً دست‌کم یک کالا یا فایل اضافه کنید، یا درخواست خود را در چند کلمه شرح دهید." : "";
     if (formError) {
       formError.textContent = problem;
       formError.classList.toggle("hidden", !problem);
@@ -411,11 +491,11 @@ export function WireRequestForm(): void {
   } catch {
     items = [];
   }
-  window.addEventListener(CART_CHANGED, renderRowsState);
+  window.addEventListener(CART_CHANGED, syncFromCart);
   window.addEventListener("storage", (event) => {
-    if (event.key === CartStorageKey(customerId)) renderRowsState();
+    if (event.key === CartStorageKey(customerId)) syncFromCart();
   });
 
-  renderItems();
+  syncFromCart();
   showHint();
 }

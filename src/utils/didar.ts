@@ -1140,10 +1140,10 @@ export async function SearchDidarDealsByContact(contactId: string): Promise<Reco
   return SearchDidarDealsByContactLive(contactId);
 }
 
-async function fetchDidarDealsByContactFromApi(contactId: string): Promise<Record<string, unknown>[]> {
+async function fetchDidarDealsByContactFromApi(contactId: string): Promise<{ rows: Record<string, unknown>[]; reached: boolean }> {
   const id = IsUsableDidarId(contactId);
   if (!id) {
-    return [];
+    return { rows: [], reached: false };
   }
 
   const apiKey = await requireDidarApiKey();
@@ -1154,6 +1154,7 @@ async function fetchDidarDealsByContactFromApi(contactId: string): Promise<Recor
     { ContactIds: id, ...DEAL_SEARCH_TIME },
     { PersonId: id, ...DEAL_SEARCH_TIME },
   ];
+  let reached = false;
 
   for (const Criteria of criteriaList) {
     try {
@@ -1165,26 +1166,35 @@ async function fetchDidarDealsByContactFromApi(contactId: string): Promise<Recor
         const batch = page.list.filter((item): item is Record<string, unknown> => isRecord(item));
         rows.push(...batch);
         total = page.total || rows.length;
+        reached = true;
         if (!page.list.length || page.list.length < pageSize || rows.length >= total) {
           break;
         }
         from += page.list.length;
       }
       if (rows.length) {
-        return rows;
+        return { rows, reached: true };
       }
     } catch {
       /* try the next Didar contact filter */
     }
   }
 
-  return [];
+  return { rows: [], reached };
+}
+
+/** Live contact deals. `live` is false only when Didar could not be reached, so an empty list is a real empty result. */
+export async function SearchCustomerDidarDeals(contactId: string): Promise<{ deals: Record<string, unknown>[]; live: boolean }> {
+  const { rows, reached } = await fetchDidarDealsByContactFromApi(contactId);
+  if (reached) {
+    await PersistDidarDeals(rows).catch(() => undefined);
+  }
+  return { deals: rows, live: reached };
 }
 
 export async function SearchDidarDealsByContactLive(contactId: string): Promise<Record<string, unknown>[]> {
-  const rows = await fetchDidarDealsByContactFromApi(contactId);
-  await PersistDidarDeals(rows).catch(() => undefined);
-  return rows;
+  const { deals } = await SearchCustomerDidarDeals(contactId);
+  return deals;
 }
 
 async function fetchDidarDealsByOwnerFromApi(ownerId: string): Promise<Record<string, unknown>[]> {

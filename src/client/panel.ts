@@ -1061,6 +1061,150 @@ import { WireRequestForm } from "./request-form";
     }
   });
 
+  function WireAutoSync(): void {
+    const root = document.querySelector<HTMLElement>("[data-auto-sync]");
+    const button = root?.querySelector<HTMLButtonElement>("[data-auto-sync-button]");
+    const panel = root?.querySelector<HTMLElement>("[data-auto-sync-panel]");
+    const fill = root?.querySelector<HTMLElement>("[data-auto-sync-fill]");
+    const status = root?.querySelector<HTMLElement>("[data-auto-sync-status]");
+    const steps = root ? Array.from(root.querySelectorAll<HTMLElement>("[data-auto-sync-step]")) : [];
+    if (!root || !button || !steps.length) {
+      return;
+    }
+
+    interface AutoSyncPayload {
+      ok?: boolean;
+      step?: string;
+      stepIndex?: number;
+      stepCount?: number;
+      nextFrom?: number;
+      upserted?: number;
+      total?: number;
+      message?: string;
+      error?: string;
+      stepDone?: boolean;
+      skipped?: boolean;
+      done?: boolean;
+      retry?: boolean;
+    }
+
+    function mark(stepId: string, label: string): void {
+      for (const item of steps) {
+        const statusNode = item.querySelector<HTMLElement>("[data-auto-sync-step-status]");
+        const id = item.getAttribute("data-auto-sync-step") || "";
+        const current = id === stepId;
+        item.classList.toggle("bg-white", current);
+        item.classList.toggle("shadow-sm", current);
+        if (!statusNode) {
+          continue;
+        }
+        if (current) {
+          statusNode.textContent = label;
+        } else if (statusNode.textContent === "در انتظار" || statusNode.textContent === "در حال انجام") {
+          statusNode.textContent = "در انتظار";
+        }
+      }
+    }
+
+    function setStepResult(stepId: string, label: string): void {
+      const item = steps.find((node) => node.getAttribute("data-auto-sync-step") === stepId);
+      const statusNode = item?.querySelector<HTMLElement>("[data-auto-sync-step-status]");
+      if (statusNode) {
+        statusNode.textContent = label;
+      }
+    }
+
+    button.addEventListener("click", () => {
+      if (button.disabled) {
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "در حال همگام‌سازی…";
+      panel?.classList.remove("hidden");
+      for (const item of steps) {
+        const statusNode = item.querySelector<HTMLElement>("[data-auto-sync-step-status]");
+        if (statusNode) {
+          statusNode.textContent = "در انتظار";
+        }
+      }
+
+      void (async () => {
+        let step = steps[0].getAttribute("data-auto-sync-step") || "users";
+        let from = 0;
+        let carried = 0;
+        while (true) {
+          mark(step, "در حال انجام");
+          try {
+            const res = await fetch("/developer/sync/auto", {
+              method: "POST",
+              headers: { Accept: "application/json", "Content-Type": "application/json" },
+              body: JSON.stringify({ step, from, upserted: carried }),
+            });
+            const payload = (await res.json()) as AutoSyncPayload;
+            const message = payload.error || payload.message || "";
+            if (status) {
+              status.textContent = message;
+              status.classList.toggle("text-red-600", Boolean(payload.error));
+              status.classList.toggle("text-muted", !payload.error);
+            }
+            const index = Number(payload.stepIndex) || 0;
+            const count = Number(payload.stepCount) || steps.length;
+            const total = Number(payload.total) || 0;
+            const saved = Number(payload.upserted) || 0;
+            const within = payload.stepDone ? 1 : total > 0 ? Math.min(1, saved / total) : 0.08;
+            if (fill) {
+              fill.style.width = `${Math.min(100, Math.round(((index + within) / count) * 100))}%`;
+            }
+            if (!res.ok || payload.retry) {
+              mark(step, "وقفه");
+              await new Promise((resolve) => window.setTimeout(resolve, 60_000));
+              continue;
+            }
+            if (!payload.stepDone) {
+              const next = Number(payload.nextFrom);
+              if (!Number.isFinite(next) || next <= from) {
+                mark(step, "وقفه");
+                if (status) {
+                  status.textContent = "ادامه این بخش دریافت نشد. یک دقیقه دیگر دوباره تلاش می‌شود.";
+                }
+                await new Promise((resolve) => window.setTimeout(resolve, 60_000));
+                continue;
+              }
+              from = next;
+              carried = saved;
+              continue;
+            }
+            setStepResult(step, payload.skipped ? "رد شد" : "انجام شد");
+            if (payload.done) {
+              if (fill) {
+                fill.style.width = "100%";
+              }
+              window.setTimeout(() => window.location.reload(), 700);
+              return;
+            }
+            const nextIndex = index + 1;
+            const nextStep = steps[nextIndex]?.getAttribute("data-auto-sync-step");
+            if (!nextStep) {
+              window.setTimeout(() => window.location.reload(), 700);
+              return;
+            }
+            step = nextStep;
+            from = 0;
+            carried = 0;
+          } catch {
+            mark(step, "وقفه");
+            if (status) {
+              status.textContent = "ارتباط برقرار نشد. یک دقیقه دیگر از همین بخش ادامه داده می‌شود.";
+              status.classList.add("text-red-600");
+            }
+            await new Promise((resolve) => window.setTimeout(resolve, 60_000));
+          }
+        }
+      })();
+    });
+  }
+
+  WireAutoSync();
   WireDidarSync();
   WireDeveloperLive();
   WireBaleMessenger();

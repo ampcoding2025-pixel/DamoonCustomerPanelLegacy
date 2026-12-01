@@ -21,6 +21,7 @@ interface MatchedProduct {
   code: string;
   unit: string;
   unitPrice: number;
+  picture?: string;
 }
 
 interface CatalogTableConfig {
@@ -43,6 +44,31 @@ const CART_FIELD = "_cart";
 const WIDE_SCREEN = "(min-width: 1280px)";
 const MIN_COLUMN_WIDTH = 110;
 const HEADER_ICONS_WIDTH = 44;
+const QUANTITY_HEADER = /تعداد|کارتن|بسته/i;
+const SIZE_HEADER = /سایز|اندازه|ابعاد|قطر/i;
+const IMAGE_HEADER = /تصویر|عکس|image|photo/i;
+const IMAGE_URL = /^https?:\/\/\S+\.(?:png|jpe?g|webp|gif)(?:\?\S*)?$/i;
+
+function isQuantityColumn(name: string): boolean {
+  return QUANTITY_HEADER.test(name);
+}
+
+function isSizeColumn(name: string): boolean {
+  return SIZE_HEADER.test(name);
+}
+
+function isImageColumn(name: string): boolean {
+  return IMAGE_HEADER.test(name);
+}
+
+function imageAddress(value: unknown): string {
+  const text = String(value ?? "").trim();
+  return IMAGE_URL.test(text) ? text : "";
+}
+
+function compareCells(left: unknown, right: unknown): number {
+  return String(left ?? "").localeCompare(String(right ?? ""), "fa", { numeric: true });
+}
 
 interface TextMetrics {
   cellFont: string;
@@ -135,17 +161,43 @@ function measureColumnWidths(columns: CatalogColumn[], rows: CatalogRow[], metri
     context.font = metrics.headerFont;
     let width = context.measureText(column.headerName).width + metrics.headerPadding + HEADER_ICONS_WIDTH;
     context.font = metrics.cellFont;
+    let dataWidth = 0;
     for (const row of rows) {
       const value = row[column.field];
       if (value === undefined || value === "") {
         continue;
       }
       const text = column.numeric ? formatNumber(value) : String(value);
-      width = Math.max(width, context.measureText(text).width + metrics.cellPadding);
+      dataWidth = Math.max(dataWidth, context.measureText(text).width + metrics.cellPadding);
+      width = Math.max(width, dataWidth);
+    }
+    if (isQuantityColumn(column.headerName) || isSizeColumn(column.headerName)) {
+      widths[column.field] = Math.ceil(Math.max(64, dataWidth));
+      continue;
     }
     widths[column.field] = Math.ceil(Math.max(MIN_COLUMN_WIDTH, width));
   }
   return widths;
+}
+
+function ProductImage({ src, alt }: { src: string; alt: string }) {
+  return <img className="catalog-thumb" src={src} alt={alt} loading="lazy" />;
+}
+
+function ImageCell(params: ICellRendererParams<CatalogRow, unknown, GridContext>) {
+  const fromCell = imageAddress(params.value);
+  const code = String(params.data?.[params.context.codeField] ?? "").trim();
+  const fromMatch = code ? params.context.matches[code]?.picture || "" : "";
+  const src = fromCell || fromMatch;
+  if (!src) {
+    return <span className="flex h-full items-center text-xs text-muted">—</span>;
+  }
+  const alt = String(params.data?.[params.context.titleField] ?? "").trim() || code;
+  return (
+    <span className="flex h-full items-center">
+      <ProductImage src={src} alt={alt} />
+    </span>
+  );
 }
 
 function CartCell(params: ICellRendererParams<CatalogRow, unknown, GridContext>) {
@@ -220,9 +272,66 @@ function columnFacets(columns: CatalogColumn[], rows: CatalogRow[]): ColumnFacet
         count,
         label: value === "" ? "خالی" : column.numeric ? formatNumber(value) : value,
       }))
-      .sort((a, b) => a.label.localeCompare(b.label, "fa"));
+      .sort((a, b) => compareCells(a.label, b.label));
     return { field: column.field, headerName: column.headerName, options };
-  });
+  }).sort((a, b) => Number(isSizeColumn(b.headerName)) - Number(isSizeColumn(a.headerName)));
+}
+
+function FilterGroup({
+  facet,
+  index,
+  selected,
+  options,
+  query,
+  onQuery,
+  onToggle,
+}: {
+  facet: ColumnFacet;
+  index: number;
+  selected: string[];
+  options: FacetOption[];
+  query: string;
+  onQuery: (value: string) => void;
+  onToggle: (field: string, value: string) => void;
+}) {
+  const [open, setOpen] = useState(isSizeColumn(facet.headerName) || index < 2);
+  return (
+    <details className="catalog-filter-group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="min-w-0 truncate">{facet.headerName}</span>
+        <span className="catalog-filter-count">{FaNumber(selected.length || facet.options.length)}</span>
+      </summary>
+      {facet.options.length > 8 ? (
+        <input
+          className="catalog-filter-search"
+          type="search"
+          value={query}
+          placeholder="جستجو در این ستون"
+          aria-label={`جستجو در ${facet.headerName}`}
+          onChange={(event) => onQuery(event.target.value)}
+        />
+      ) : null}
+      <ul className="catalog-filter-options">
+        {options.length ? (
+          options.map((option, optionIndex) => {
+            const id = `filter-${facet.field}-${optionIndex}`;
+            const checked = selected.includes(option.value);
+            return (
+              <li key={option.value || "empty"}>
+                <label htmlFor={id}>
+                  <input id={id} type="checkbox" checked={checked} onChange={() => onToggle(facet.field, option.value)} />
+                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <span className="catalog-filter-count">{FaNumber(option.count)}</span>
+                </label>
+              </li>
+            );
+          })
+        ) : (
+          <li className="px-2 py-2 text-xs text-muted">موردی نیست</li>
+        )}
+      </ul>
+    </details>
+  );
 }
 
 function ColumnFilterList({
@@ -258,46 +367,16 @@ function ColumnFilterList({
           const needle = normalizeText(query[facet.field] || "");
           const options = needle ? facet.options.filter((option) => normalizeText(option.label).includes(needle)) : facet.options;
           return (
-            <details key={facet.field} className="catalog-filter-group" defaultOpen={index < 3}>
-              <summary>
-                <span className="min-w-0 truncate">{facet.headerName}</span>
-                <span className="catalog-filter-count">{FaNumber(selected.length || facet.options.length)}</span>
-              </summary>
-              {facet.options.length > 8 ? (
-                <input
-                  className="catalog-filter-search"
-                  type="search"
-                  value={query[facet.field] || ""}
-                  placeholder="جستجو در این ستون"
-                  aria-label={`جستجو در ${facet.headerName}`}
-                  onChange={(event) => setQuery((current) => ({ ...current, [facet.field]: event.target.value }))}
-                />
-              ) : null}
-              <ul className="catalog-filter-options">
-                {options.length ? (
-                  options.map((option, optionIndex) => {
-                    const id = `filter-${facet.field}-${optionIndex}`;
-                    const checked = selected.includes(option.value);
-                    return (
-                      <li key={option.value || "empty"}>
-                        <label htmlFor={id}>
-                          <input
-                            id={id}
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => onToggle(facet.field, option.value)}
-                          />
-                          <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                          <span className="catalog-filter-count">{FaNumber(option.count)}</span>
-                        </label>
-                      </li>
-                    );
-                  })
-                ) : (
-                  <li className="px-2 py-2 text-xs text-muted">موردی نیست</li>
-                )}
-              </ul>
-            </details>
+            <FilterGroup
+              key={facet.field}
+              facet={facet}
+              index={index}
+              selected={selected}
+              options={options}
+              query={query[facet.field] || ""}
+              onQuery={(value) => setQuery((current) => ({ ...current, [facet.field]: value }))}
+              onToggle={onToggle}
+            />
           );
         })}
       </div>
@@ -333,16 +412,45 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
   const [metrics, setMetrics] = useState<TextMetrics>(DEFAULT_METRICS);
   const widths = useMemo(() => measureColumnWidths(columns, rows, metrics), [columns, rows, metrics]);
 
+  const showPictures = useMemo(
+    () =>
+      columns.some((column) => isImageColumn(column.headerName) || rows.some((row) => imageAddress(row[column.field]))) ||
+      Object.values(matches).some((product) => Boolean(product.picture)),
+    [columns, rows, matches]
+  );
+
   const columnDefs = useMemo<ColDef<CatalogRow>[]>(() => {
     const defs: ColDef<CatalogRow>[] = columns.map((column) => {
       const pinned = pinKeyColumns && (column.field === codeField || column.field === titleField);
       const width = widths[column.field] || MIN_COLUMN_WIDTH;
+      const quantity = isQuantityColumn(column.headerName);
+      const size = isSizeColumn(column.headerName);
+      const image = isImageColumn(column.headerName) || rows.some((row) => imageAddress(row[column.field]));
+      const title = column.field === titleField;
+      const sizing = quantity
+        ? { width: Math.min(width, 96), minWidth: 64, maxWidth: 104, flex: 0 }
+        : size
+          ? { width: Math.min(Math.max(width, 88), 140), minWidth: 80, maxWidth: 150, flex: 0 }
+          : image
+            ? { width: 72, minWidth: 72, maxWidth: 84, flex: 0 }
+            : title
+              ? { minWidth: Math.min(width, 220), flex: 1 }
+              : pinned
+                ? { width, minWidth: width }
+                : { width, minWidth: Math.min(width, 160), maxWidth: Math.max(width, 180), flex: 0 };
       return {
         field: column.field,
         headerName: column.headerName,
-        ...(pinned ? { width, minWidth: width } : { minWidth: width, flex: width }),
+        ...sizing,
         pinned: pinned ? ("right" as const) : undefined,
-        cellClass: "catalog-grid-cell",
+        wrapHeaderText: quantity || size,
+        autoHeaderHeight: quantity || size,
+        headerClass: quantity || size ? "catalog-col-compact" : undefined,
+        cellClass: quantity || size ? "catalog-grid-cell catalog-col-compact" : "catalog-grid-cell",
+        cellRenderer: image ? ImageCell : undefined,
+        comparator: compareCells,
+        sort: title ? ("asc" as const) : size ? ("asc" as const) : undefined,
+        sortIndex: title ? 0 : size ? 1 : undefined,
         filter: column.numeric ? "agNumberColumnFilter" : "agTextColumnFilter",
         filterParams: column.numeric
           ? { maxNumConditions: 1, buttons: ["reset"] }
@@ -357,6 +465,25 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
       };
     });
 
+    if (showPictures && !columns.some((column) => isImageColumn(column.headerName))) {
+      defs.unshift({
+        colId: "picture",
+        headerName: "تصویر",
+        width: 72,
+        minWidth: 72,
+        maxWidth: 84,
+        flex: 0,
+        sortable: false,
+        filter: false,
+        floatingFilter: false,
+        cellRenderer: ImageCell,
+        valueGetter: (params) => {
+          const code = String(params.data?.[codeField] ?? "").trim();
+          return code ? matches[code]?.picture || "" : "";
+        },
+      });
+    }
+
     if (showCart) {
       defs[wide ? "push" : "unshift"]({
         field: CART_FIELD,
@@ -368,12 +495,12 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
         filter: false,
         floatingFilter: false,
         resizable: false,
-        pinned: wide ? "left" : undefined,
+        pinned: "left",
         cellRenderer: CartCell,
       });
     }
     return defs;
-  }, [columns, codeField, titleField, showCart, pinKeyColumns, wide, widths]);
+  }, [columns, rows, codeField, titleField, showCart, showPictures, matches, pinKeyColumns, wide, widths]);
 
   const captureMetrics = useCallback(() => {
     void document.fonts.ready.then(() => {
@@ -477,7 +604,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
 
   return (
     <div className="catalog-sheet">
-      <div className="min-w-0 flex-1">
+      <div className="catalog-sheet-table">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-paper px-3.5 text-sm outline-none focus:border-brand"
@@ -502,7 +629,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
           ) : null}
         </div>
       </div>
-      <div className="overflow-hidden rounded-[20px] border border-line" ref={gridRootRef}>
+      <div className="catalog-grid-frame" ref={gridRootRef}>
         <AgGridProvider modules={[AllCommunityModule]}>
           <AgGridReact<CatalogRow>
             theme={gridTheme}
@@ -513,6 +640,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
             enableRtl
             localeText={{ ...gridLocaleText, noRowsToShow: "محصولی با این جستجو و فیلترها یافت نشد" }}
             domLayout="autoHeight"
+            rowHeight={showPictures ? 56 : 42}
             pagination
             paginationPageSize={25}
             paginationPageSizeSelector={[25, 50, 100]}

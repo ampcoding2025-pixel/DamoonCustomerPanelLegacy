@@ -1,10 +1,9 @@
-import { CacheRemember } from "./cache";
 import { IsUsableDidarId } from "./didar";
-import { ListDidarDealDocuments, ListDidarDealDocumentsSynced, type DidarInvoiceView } from "./didar-invoice";
+import { IsOpenProforma, ListDidarDealDocuments, type DidarInvoiceView } from "./didar-invoice";
 import { CatalogPlacementIndex } from "./product-catalog";
-import { FaNumber, FormatPurchaseHistoryForApi, ListPurchaseRequests, LoadPanelCustomer, type PurchaseHistoryItem } from "./purchase-request";
+import { FaNumber, FormatPurchaseHistoryForApi, IsOpenDealStatus, ListPurchaseRequests, LoadPanelCustomer, type PurchaseHistoryItem } from "./purchase-request";
 import { LoadCustomerSqlInvoices, LoadSqlInvoiceItems, type SqlInvoiceItem } from "./sql-invoices";
-import { BuildSqlBalances, type DealBalance } from "./customer-finance";
+import { BuildSqlBalances, PresentSqlInvoiceCard, type DealBalance } from "./customer-finance";
 import { ParseJalaliDate } from "./customer-payments";
 export type { DealBalance, PaymentState } from "./customer-finance";
 
@@ -83,46 +82,44 @@ async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) => Prom
   return results;
 }
 
+/** Live Didar quotes. The loader itself falls back to the stored copy only when Didar cannot be reached. */
 async function dealDocuments(dealId: string): Promise<DidarInvoiceView[]> {
-  return CacheRemember(`didar:docs:${dealId.toLowerCase()}`, () =>
-    ListDidarDealDocuments(dealId).catch(() => ListDidarDealDocumentsSynced(dealId))
-  );
+  return ListDidarDealDocuments(dealId);
 }
 
 export type ProformaSummary = { id: string; code: string; date: string; amountLabel: string; status: string };
 
-/** Issued (not canceled) proformas of each request's Didar deal, for the request cards. */
-export async function AttachRequestProformas<T extends { didarDealId?: string }>(
+/** Open Didar proformas for open requests. Closed, expired, and won/lost deals contribute none. */
+export async function AttachRequestProformas<T extends { didarDealId?: string; status?: string }>(
   requests: T[]
 ): Promise<Array<T & { proformas: ProformaSummary[]; proformaCount: number }>> {
   return Promise.all(
     requests.map(async (request) => {
       const dealId = IsUsableDidarId(String(request.didarDealId || ""));
-      const docs = dealId ? await dealDocuments(dealId).catch(() => []) : [];
+      if (!dealId || !IsOpenDealStatus(request.status)) {
+        return { ...request, proformas: [], proformaCount: 0 };
+      }
+      const docs = await dealDocuments(dealId).catch(() => [] as DidarInvoiceView[]);
       const proformas = docs
-        .filter((doc) => doc.kind === "proforma" && !doc.canceled)
+        .filter(IsOpenProforma)
         .map((doc) => ({ id: doc.id, code: doc.code, date: doc.date, amountLabel: doc.amountLabel, status: doc.status }));
       return { ...request, proformas, proformaCount: proformas.length };
     })
   );
 }
 
-function isOpenRequest(status: string): boolean {
-  return !/won|success|lost|reject|deleted/i.test(status);
-}
-
 /** SQL invoices cover all authorized deals; Didar supplies proformas separately. SQL failures propagate instead of showing zero debt. */
 export async function LoadCustomerInsights(customerMongoId: string, customerDidarId: string): Promise<CustomerInsights> {
   const rows = await ListPurchaseRequests(customerMongoId, customerDidarId);
   const requests = FormatPurchaseHistoryForApi(rows);
-  const withDeals = requests.filter((item) => IsUsableDidarId(item.didarDealId)).slice(0, MAX_DEALS);
+  const withDeals = requests.filter((item) => IsUsableDidarId(item.didarDealId) && IsOpenDealStatus(item.status)).slice(0, MAX_DEALS);
 
   const customer = await LoadPanelCustomer(customerMongoId);
   const sqlInvoices = await LoadCustomerSqlInvoices(requests.map(request => request.didarDealId), String(customer?.CompanyId || ""));
   const invoiceItems = await LoadSqlInvoiceItems(sqlInvoices);
   const perDeal = await mapLimit(withDeals, DIDAR_CONCURRENCY, async (request) => {
     const documents = await dealDocuments(request.didarDealId).catch(() => [] as DidarInvoiceView[]);
-    return documents.filter(doc => doc.kind === "proforma").map((doc) => ({
+    return documents.filter(IsOpenProforma).map((doc) => ({
       ...doc,
       dealTitle: request.title,
       dealHref: request.detailPath,
@@ -132,13 +129,12 @@ export async function LoadCustomerInsights(customerMongoId: string, customerDida
   const balances = BuildSqlBalances(requests, sqlInvoices);
   const invoices: DidarInvoiceView[] = sqlInvoices.map(doc => {
     const request = requests.find(request => request.didarDealId.toLowerCase() === doc.dealId.toLowerCase());
+    const card = PresentSqlInvoiceCard(doc);
     return {
-      id: doc.id, kind: "invoice", kindLabel: "فاکتور سپیدار", title: `فاکتور ${doc.code}`, code: doc.code,
-      amount: doc.amount, amountLabel: rial(doc.amount), currency: "IRR", foreign: false,
-      status: "صادر شده؛ وضعیت پرداخت نامشخص", paid: false, canceled: false,
-      date: doc.date, issuedAt: doc.issuedAt ? new Date(doc.issuedAt).toISOString() : ParseJalaliDate(doc.date)?.date.toISOString() || "",
-      expireDate: "", buyerName: "", note: "", link: `/invoices/${encodeURIComponent(doc.id)}`, dealId: doc.dealId,
-      dealTitle: request?.title || "", dealHref: request?.detailPath || "",
+      ...card,
+      issuedAt: card.issuedAt || ParseJalaliDate(doc.date)?.date.toISOString() || "",
+      dealTitle: request?.title || "",
+      dealHref: request?.detailPath || "",
       items: invoiceItems.filter(item => item.invoiceId === doc.id).map(item => ({ title: item.title, quantity: item.quantity, total: item.total })),
     };
   });
@@ -158,8 +154,33 @@ export async function LoadCustomerInsights(customerMongoId: string, customerDida
     balances,
     invoiceItems,
     totals: {
-      openRequests: requests.filter((item) => isOpenRequest(item.status)).length,
+      openRequests: requests.filter((item) => IsOpenDealStatus(item.status)).length,
       activeProformas: proformas.filter((doc) => !doc.canceled).length,
+      invoiceCount: invoices.filter((doc) => !doc.canceled).length,
+      unpaidInvoices: balances.filter((item) => item.state === "partial" || item.state === "unpaid").reduce((sum, item) => sum + item.invoiceCount, 0),
+      invoiced: balances.reduce((sum, item) => sum + item.invoiced, 0),
+      paid: unknownBalances ? null : balances.reduce((sum, item) => sum + (item.paid ?? 0), 0),
+      remaining: unknownBalances ? null : balances.reduce((sum, item) => sum + (item.remaining ?? 0), 0),
+      credit: balances.reduce((sum, item) => sum + item.credit, 0),
+      unknownBalances,
+    },
+  };
+}
+
+/** Limits Sepidar invoices and their balances to one fiscal year. Proformas stay on the Didar list. */
+export function FinanceForYear(insights: CustomerInsights, year: string): CustomerInsights {
+  if (!year) {
+    return insights;
+  }
+  const invoices = insights.invoices.filter((invoice) => invoice.fiscalYear === year);
+  const balances = insights.balances.filter((balance) => balance.fiscalYear === year);
+  const unknownBalances = balances.filter((balance) => balance.state === "unknown").length;
+  return {
+    ...insights,
+    invoices,
+    balances,
+    totals: {
+      ...insights.totals,
       invoiceCount: invoices.filter((doc) => !doc.canceled).length,
       unpaidInvoices: balances.filter((item) => item.state === "partial" || item.state === "unpaid").reduce((sum, item) => sum + item.invoiceCount, 0),
       invoiced: balances.reduce((sum, item) => sum + item.invoiced, 0),

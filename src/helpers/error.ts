@@ -33,3 +33,11 @@ export function GetErrorMessage(error: unknown, fallback = "خطای داخلی 
 
   return fallback;
 }
+
+const BACKEND_NAME = /دیدار|سپیدار|didar|sepidar/i;
+
+/** Customer-portal copy must not name the systems behind the account. */
+export function CustomerMessage(error: unknown, fallback: string): string {
+  const message = GetErrorMessage(error, fallback);
+  return BACKEND_NAME.test(message) ? fallback : message;
+}

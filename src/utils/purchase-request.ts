@@ -13,7 +13,7 @@ import {
   GetDidarDealLive,
   GetDidarDealSynced,
   SearchDidarDealsByContact,
-  SearchDidarDealsByContactLive,
+  SearchCustomerDidarDeals,
   SearchDidarDealsByContactSynced,
   NormalizeDidarDealStatus,
   DidarStageTitle,
@@ -22,9 +22,11 @@ import {
   GetDidarAccountingQuote,
 } from "./didar";
 import { HttpError } from "./http-error";
-import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ToDidarView, DidarUserPicPath } from "./didar-view";
+import { IsDidarTrue, OwnerIdFromRecord, PresentDidarDeal, ResolveDidarAssetUrl, ToDidarView, DidarUserPicPath } from "./didar-view";
 import { HydrateDidarRecord } from "./didar-resolve";
-import { IsDidarProforma, ListDidarDealDocuments, ListDidarDealDocumentsSynced, PresentProformaSheet, type DidarInvoiceView } from "./didar-invoice";
+import { IsDidarProforma, IsOpenProforma, ListDidarDealDocuments, ListDidarDealDocumentsSynced, PresentProformaSheet, type DidarInvoiceView } from "./didar-invoice";
+import { LoadSqlInvoices } from "./sql-invoices";
+import { PresentSqlInvoiceCard } from "./customer-finance";
 import type { ProformaDecisionKind, ProformaDecisionView, ProformaSheetView } from "@/types/didar";
 import { ResolvedCustomerAccount, type CustomerAccountForm } from "./customer-access";
 import { NotifyExpertPurchaseRequest } from "./bale";
@@ -49,6 +51,8 @@ export type CatalogProduct = {
   category?: string;
   /** Sheet cells keyed by the column header, so each product table keeps its own fields. */
   cells?: Record<string, string>;
+  /** Didar product picture, when the synced product has one. */
+  picture?: string;
 };
 
 export type PurchaseItemInput = {
@@ -82,6 +86,15 @@ function textField(record: Record<string, unknown>, ...keys: string[]): string {
 
 export function FaNumber(value: unknown): string {
   return Number(value || 0).toLocaleString("fa-IR");
+}
+
+/** Won, lost, and deleted deals are closed. Their proformas stay off the open list. */
+export function IsOpenDealStatus(status: unknown): boolean {
+  const value = String(status || "").trim();
+  if (value === PURCHASE_STATUS_DELETED) {
+    return false;
+  }
+  return !/won|success|lost|reject|closed|deleted/i.test(value);
 }
 
 export function DealStatusLabel(status: unknown, stageTitle = ""): string {
@@ -148,6 +161,8 @@ export function CatalogFromProduct(doc: unknown): CatalogProduct | null {
         ? FaNumber(stockValue)
         : String(stockValue);
 
+  const picture = ResolveDidarAssetUrl(view.PictureUrl ?? view.ImageUrl ?? view.PhotoUrl ?? view.Image);
+
   return {
     id,
     title,
@@ -156,6 +171,7 @@ export function CatalogFromProduct(doc: unknown): CatalogProduct | null {
     unitPrice: numberField(view, "UnitPrice", "Fee1", "FinalPrice"),
     stock,
     category: textField(view, "CategoryTitle"),
+    ...(picture ? { picture } : {}),
   };
 }
 
@@ -382,7 +398,7 @@ export async function CreatePurchaseRequest(
 ) {
   const contactId = String(customer.Id || "").trim();
   if (!contactId) {
-    throw new HttpError("شناسه مشتری در دیدار یافت نشد.", 400);
+    throw new HttpError("شناسه حساب شما یافت نشد.", 400);
   }
 
   // Room for a 2000-char description plus up to MANUAL_ITEMS_LIMIT hand-typed product lines.
@@ -680,6 +696,15 @@ export function CustomerDealTitle(code: unknown): string {
   return text ? `معامله ${text}` : "معامله";
 }
 
+function isRemovedDidarDeal(fields: Record<string, unknown>): boolean {
+  const deleted = fields.IsDeleted ?? fields.isDeleted;
+  if (deleted === true || deleted === 1 || deleted === "1" || deleted === "true") {
+    return true;
+  }
+  const status = String(fields.Status ?? fields.DealStatus ?? fields.status ?? "");
+  return /deleted|حذف/i.test(status);
+}
+
 function dealBelongsToContact(fields: Record<string, unknown>, contactId: string): boolean {
   const key = contactId.toLowerCase();
   const personId = IsUsableDidarId(fields.PersonId ?? fields.ContactId);
@@ -749,25 +774,50 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
     })) as PurchaseHistoryRow[];
   }
 
-  const extraIds = [...localByDealId.keys()];
-  let liveDeals: Record<string, unknown>[] = [];
+  let live = false;
+  let sourceDeals: Record<string, unknown>[] = [];
   try {
-    liveDeals = await SearchDidarDealsByContactLive(contactId);
+    const result = await SearchCustomerDidarDeals(contactId);
+    live = result.live;
+    sourceDeals = result.deals;
   } catch {
-    liveDeals = [];
+    live = false;
+    sourceDeals = [];
   }
-  const syncedDeals = await SearchDidarDealsByContactSynced(contactId, extraIds);
+  if (!live) {
+    sourceDeals = await SearchDidarDealsByContactSynced(contactId, [...localByDealId.keys()]);
+  }
 
   const dealById = new Map<string, Record<string, unknown>>();
-  for (const deal of [...syncedDeals, ...liveDeals]) {
+  for (const deal of sourceDeals) {
     const fields = DealFields(deal);
     const id = IsUsableDidarId(fields.Id ?? fields.id ?? deal.Id ?? deal.id);
-    if (!id) {
+    if (!id || isRemovedDidarDeal(fields)) {
       continue;
     }
     if (dealBelongsToContact(fields, contactId) || localByDealId.has(id.toLowerCase())) {
       dealById.set(id.toLowerCase(), { ...fields, Id: id });
     }
+  }
+
+  if (live) {
+    const removed = [...localByDealId.entries()].filter(
+      ([key, row]) => !dealById.has(key) && IsVisiblePurchaseStatus(row.status)
+    );
+    await Promise.all(
+      removed.map(([, row]) =>
+        PurchaseRequest.updateOne(
+          { _id: row._id },
+          {
+            $set: {
+              status: PURCHASE_STATUS_DELETED,
+              pipelineStageTitle: "حذف شده",
+              statusSyncedAt: new Date(),
+            },
+          }
+        )
+      )
+    );
   }
 
   const rows: PurchaseHistoryRow[] = [];
@@ -778,6 +828,9 @@ export async function ListPurchaseRequests(customerMongoId: string, customerDida
       continue;
     }
     const local = localByDealId.get(dealId.toLowerCase());
+    if (!live && local && !IsVisiblePurchaseStatus(local.status)) {
+      continue;
+    }
     const code = String(fields.Code ?? "").trim();
     const status =
       NormalizeDidarDealStatus(fields.Status ?? fields.DealStatus ?? fields.status) || String(local?.status || "Pending");
@@ -948,6 +1001,15 @@ async function hydratePurchaseFromDidarDeal(
       ? ListDidarDealDocuments(dealId, fields).catch(() => ListDidarDealDocumentsSynced(dealId))
       : Promise.resolve([] as DidarInvoiceView[]),
   ]);
+  const openProformas = IsOpenDealStatus(next.status) ? invoices.filter(IsOpenProforma) : [];
+  let officialInvoices: DidarInvoiceView[] = [];
+  if (dealId) {
+    try {
+      officialInvoices = (await LoadSqlInvoices([dealId])).map(PresentSqlInvoiceCard);
+    } catch {
+      officialInvoices = [];
+    }
+  }
   live.code = String(fields.Code ?? "").trim();
   live.price = Number(fields.FinalAdjustmentPrice ?? fields.Price) || 0;
   live.lastUpdate = String(fields.LastUpdateTime ?? fields.LastUpdate ?? "");
@@ -970,7 +1032,7 @@ async function hydratePurchaseFromDidarDeal(
     status: next.status,
     pipelineStageTitle: next.pipelineStageTitle,
     live,
-    invoices,
+    invoices: [...openProformas, ...officialInvoices],
     didar: PresentDidarDeal(hydrated, {
       stageTitle: next.pipelineStageTitle,
       pipelineTitle,
@@ -1123,7 +1185,7 @@ export async function SubmitCustomerPurchaseReview(
 
   let dealId = dealIdParam || IsUsableDidarId(row?.didarDealId);
   if (!dealId) {
-    throw new HttpError("این سفارش به معامله دیدار متصل نیست.", 400);
+    throw new HttpError("این سفارش هنوز به پرونده خرید متصل نیست.", 400);
   }
 
   if (Number(row?.customerRating) > 0) {
@@ -1145,12 +1207,12 @@ export async function SubmitCustomerPurchaseReview(
 
   const contactId = IsUsableDidarId(customerDidarId);
   if (!contactId) {
-    throw new HttpError("حساب مشتری در دیدار مشخص نیست.", 400);
+    throw new HttpError("حساب شما مشخص نیست.", 400);
   }
 
   const loaded = await loadDidarDealForCustomer(dealId);
   if (!loaded) {
-    throw new HttpError("معامله در دیدار یافت نشد.", 404);
+    throw new HttpError("سفارش یافت نشد.", 404);
   }
 
   const fields = DealFields(loaded.deal);

@@ -10,7 +10,7 @@
   </div>
 
   <div class="grid gap-4 sm:grid-cols-3">
-    <article class="club-card p-5"><p class="m-0 text-xs text-muted">فاکتورهای سپیدار</p><p class="mt-2 mb-0 text-xl font-bold text-brand"><%= FaNumber(insights.totals.invoiceCount) %></p></article>
+    <article class="club-card p-5"><p class="m-0 text-xs text-muted">فاکتورهای رسمی</p><p class="mt-2 mb-0 text-xl font-bold text-brand"><%= FaNumber(insights.totals.invoiceCount) %></p></article>
     <article class="club-card p-5"><p class="m-0 text-xs text-muted">جمع فاکتورهای مرتبط با سفارش‌ها</p><p class="mt-2 mb-0 text-xl font-bold text-brand"><%= RialLabel(insights.totals.invoiced) %></p></article>
     <article class="club-card p-5"><p class="m-0 text-xs text-muted">ردیف کالا در فاکتورها</p><p class="mt-2 mb-0 text-xl font-bold text-brand"><%= FaNumber(reports.orderedLines) %></p></article>
   </div>
@@ -51,7 +51,7 @@
   <div class="grid gap-4 xl:grid-cols-2">
     <article class="club-card p-6">
       <h2 class="mt-0 mb-1 text-lg font-bold text-brand">دسته‌های کالایی</h2>
-      <p class="mt-0 mb-5 text-sm text-muted">سهم هر دسته از <%= FaNumber(reports.orderedLines) %> ردیف کالای فاکتورهای سپیدار؛ دسته‌بندی بر اساس کد کالا در کاتالوگ انجام می‌شود.</p>
+      <p class="mt-0 mb-5 text-sm text-muted">سهم هر دسته از <%= FaNumber(reports.orderedLines) %> ردیف کالای فاکتورها؛ دسته‌بندی بر اساس کد کالا در کاتالوگ انجام می‌شود.</p>
       <% if (!reports.categories.length) { %>
       <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
         <p class="m-0 font-semibold text-brand">اقلام فاکتور برای گزارش موجود نیست</p>

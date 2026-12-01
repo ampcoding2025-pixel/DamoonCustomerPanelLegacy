@@ -1,10 +1,10 @@
 <article class="club-card p-6">
-  <h2 class="mt-0 text-lg font-bold text-brand">فاکتورهای حساب سپیدار شما</h2>
+  <h2 class="mt-0 text-lg font-bold text-brand">فاکتورهای حساب شما</h2>
   <% if (!invoices.length) { %><p class="text-muted">فاکتوری برای حساب مرتبط با شما پیدا نشد.</p><% } else { %>
   <div class="max-h-[32rem] overflow-auto">
-    <table class="w-full min-w-[580px] text-right text-sm">
-      <thead><tr><th class="p-3">شماره فاکتور</th><th class="p-3">سفارش</th><th class="p-3">تاریخ</th><th class="p-3">مبلغ نهایی</th><th class="p-3">جزئیات</th></tr></thead>
-      <tbody><% invoices.forEach(invoice => { %><tr class="border-b border-line"><td class="p-3" dir="ltr"><%= invoice.code %></td><td class="p-3"><%= invoice.dealTitle || '—' %></td><td class="p-3"><%= invoice.date %></td><td class="p-3 font-bold text-brand"><%= invoice.amountLabel %></td><td class="p-3"><a class="text-brand hover:underline" href="<%= invoice.link %>">مشاهده فاکتور</a></td></tr><% }) %></tbody>
+    <table class="w-full min-w-[580px] text-center text-sm">
+      <thead><tr><th class="p-3">شماره فاکتور</th><th class="p-3">تاریخ</th><th class="p-3">مبلغ نهایی</th><th class="p-3">جزئیات</th></tr></thead>
+      <tbody><% invoices.forEach(invoice => { %><tr class="border-b border-line"><td class="p-3" dir="ltr"><%= invoice.code %></td><td class="p-3"><%= invoice.date %></td><td class="p-3 font-bold text-brand"><%= invoice.amountLabel %></td><td class="p-3"><a class="text-brand hover:underline" href="<%= invoice.link %>">مشاهده فاکتور</a></td></tr><% }) %></tbody>
     </table>
   </div>
   <% } %>

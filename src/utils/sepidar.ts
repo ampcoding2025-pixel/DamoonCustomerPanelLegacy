@@ -315,6 +315,60 @@ async function upsertSepidarProducts(rows: unknown[], syncedAt: Date): Promise<{
   return { count: docs.length, failed };
 }
 
+export async function RunSepidarProductPage(offset = 1, alreadyUpserted = 0): Promise<{
+  upserted: number;
+  total: number;
+  nextOffset: number;
+  received: number;
+  done: boolean;
+  message: string;
+}> {
+  if (job.busy) {
+    throw new HttpError("همگام‌سازی محصولات در حال انجام است. کمی بعد دوباره تلاش کنید.", 429);
+  }
+
+  job.busy = true;
+  const page = Math.max(1, Math.floor(offset) || 1);
+  const prior = Math.max(0, Math.floor(alreadyUpserted) || 0);
+
+  try {
+    if (page > MAX_PAGES) {
+      await RecordDidarProductSync(prior);
+      const message = `${prior.toLocaleString("fa-IR")} محصول از سپیدار با موفقیت همگام‌سازی شد.`;
+      setProgress({ running: false, done: true, upserted: prior, total: prior, error: "", message });
+      return { upserted: prior, total: prior, nextOffset: page, received: 0, done: true, message };
+    }
+
+    setProgress({
+      running: true,
+      done: false,
+      error: "",
+      upserted: prior,
+      total: prior,
+      message: page === 1 ? "در حال اتصال به سپیدار…" : `در حال دریافت صفحه ${page.toLocaleString("fa-IR")}…`,
+    });
+
+    const { token, password, apiUrl } = await requireSepidarCredentials();
+    const items = await fetchItemList({ apiUrl, token, password, limit: PAGE_SIZE, offset: page });
+    const { count, failed } = await upsertSepidarProducts(items, new Date());
+    const upserted = prior + count;
+    const done = !items.length || items.length < PAGE_SIZE;
+    let message = `صفحه ${page.toLocaleString("fa-IR")}: ${items.length.toLocaleString("fa-IR")} دریافت شد — ${upserted.toLocaleString("fa-IR")} محصول ذخیره شد.`;
+    if (failed) {
+      message += ` ${failed.toLocaleString("fa-IR")} مورد بدون کد کالا رد شد.`;
+    }
+    if (done) {
+      await RecordDidarProductSync(upserted);
+      message = `${upserted.toLocaleString("fa-IR")} محصول از سپیدار با موفقیت همگام‌سازی شد.`;
+    }
+
+    setProgress({ running: !done, done, upserted, total: upserted, error: "", message });
+    return { upserted, total: upserted, nextOffset: page + 1, received: items.length, done, message };
+  } finally {
+    job.busy = false;
+  }
+}
+
 export function StartSepidarProductSync(): SepidarSyncProgress {
   if (!job.progress.running) {
     setProgress({

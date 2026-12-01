@@ -3,10 +3,10 @@
 <% const recentRequests = insights.requests.slice(0, 6); %>
 <% const recentDocs = [...insights.invoices].sort((a, b) => Date.parse(b.issuedAt || 0) - Date.parse(a.issuedAt || 0)).slice(0, 6); %>
 <% const cards = [
+  { label: "ثبت سفارش", value: "شروع", hint: "فرم درخواست", icon: "bag", href: "/requests/new", tone: "white" },
   { label: "درخواست‌های باز", value: FaNumber(totals.openRequests), hint: "در حال بررسی", icon: "receipt", href: "/requests", tone: "white" },
-  { label: "پیش‌فاکتورها", value: FaNumber(totals.activeProformas), hint: "در کارت درخواست‌ها", icon: "bag", href: "/requests", tone: "white" },
-  { label: "فاکتورهای سپیدار", value: FaNumber(totals.invoiceCount), hint: "حساب شما", icon: "chart", href: "/requests?tab=invoices", tone: "white" },
-  { label: "مانده قابل پرداخت", value: RialLabel(totals.remaining), hint: "تسویه‌نشده", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
+  { label: "فاکتورها", value: FaNumber(totals.invoiceCount), hint: "فاکتورهای رسمی", icon: "chart", href: "/requests?tab=invoices", tone: "white" },
+  { label: "مانده حساب", value: RialLabel(totals.remaining), hint: "قابل پرداخت", icon: "wallet", href: "/finance?tab=status", tone: "brand" },
 ]; %>
 
 <div class="space-y-5">
@@ -21,7 +21,7 @@
   </article>
 
   <% if (totals.unknownBalances) { %>
-  <p role="status" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا دریافت اطلاعات حسابداری سپیدار نامشخص است.</p>
+  <p role="status" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا تکمیل اطلاعات دریافت و پرداخت نامشخص است.</p>
   <% } %>
 
   <% if (profileMissing) { %>
@@ -44,73 +44,6 @@
       <p class="mt-1 mb-0 text-xl font-bold tracking-tight"><%= card.value %></p>
     </a>
     <% }) %>
-  </div>
-
-  <div class="grid gap-5 xl:grid-cols-12">
-    <article class="club-card p-6 xl:col-span-7">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="m-0 text-lg font-bold text-brand">آخرین درخواست‌ها</h2>
-        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">همه درخواست‌ها</a>
-      </div>
-      <% if (!recentRequests.length) { %>
-      <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">هنوز درخواستی ثبت نکرده‌اید</p>
-        <p class="mt-2 mb-4 text-sm text-muted">کالای مورد نظر را از جستجوی بالای صفحه یا فهرست محصولات به سبد اضافه کنید، یا نیاز خود را از بخش «ثبت درخواست» برای ما بنویسید.</p>
-        <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/products">مشاهده محصولات</a>
-      </div>
-      <% } else { %>
-      <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">
-        <% recentRequests.forEach((item) => { %>
-        <li>
-          <a class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-ink no-underline hover:bg-brand-soft" href="<%= item.detailPath %>">
-            <span>
-              <span class="block font-semibold"><%= item.title %></span>
-              <span class="block text-xs text-muted">
-                <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "" %>
-                <% if (item.items.length) { %> · <%= FaNumber(item.items.length) %> قلم<% } %>
-              </span>
-            </span>
-            <span class="<%= item.statusClass %> inline-flex h-7 items-center rounded-full px-3 text-xs font-bold"><%= item.statusLabel %></span>
-          </a>
-        </li>
-        <% }) %>
-      </ul>
-      <% } %>
-    </article>
-
-    <article class="club-card p-6 xl:col-span-5">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="m-0 text-lg font-bold text-brand">آخرین فاکتورها</h2>
-        <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests?tab=invoices">همه فاکتورها</a>
-      </div>
-      <% if (!recentDocs.length) { %>
-      <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-        <p class="m-0 font-semibold text-brand">هنوز فاکتوری صادر نشده است</p>
-        <p class="mt-2 mb-0 text-sm text-muted">فاکتورها پس از صدور در این بخش نمایش داده می‌شوند و پیش‌فاکتورها در کارت هر درخواست قرار دارند.</p>
-      </div>
-      <% } else { %>
-      <ul class="m-0 grid list-none gap-2 p-0 2xl:grid-cols-2">
-        <% recentDocs.forEach((doc) => { %>
-        <% const docHref = doc.kind === "proforma" && doc.id ? "/proformas/" + encodeURIComponent(doc.id) : doc.link || doc.dealHref || ""; %>
-        <% const external = docHref && /^https?:/i.test(docHref); %>
-        <li>
-        <<%= docHref ? "a" : "div" %> class="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-ink no-underline<%= docHref ? ' hover:bg-brand-soft' : '' %>"<% if (docHref) { %> href="<%= docHref %>"<% if (external) { %> target="_blank" rel="noopener"<% } %><% } %>>
-          <span class="min-w-0">
-            <span class="<%= doc.kind === 'proforma' ? 'bg-amber-50 text-amber-800' : 'bg-brand-soft text-brand' %> inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"><%= doc.kindLabel %></span>
-            <span class="mt-1 block truncate text-sm font-semibold"><%= doc.dealTitle || doc.title %></span>
-            <span class="block text-sm font-bold" dir="ltr"><%= doc.code %></span>
-            <span class="block text-xs text-muted"><%= doc.date || "—" %></span>
-          </span>
-          <span class="shrink-0 text-left">
-            <span class="block text-sm font-bold text-brand"><%= doc.amountLabel %></span>
-            <span class="block text-xs <%= doc.paid ? 'text-emerald-700' : 'text-muted' %>"><%= doc.status %></span>
-          </span>
-        </<%= docHref ? "a" : "div" %>>
-        </li>
-        <% }) %>
-      </ul>
-      <% } %>
-    </article>
   </div>
 </div>
 

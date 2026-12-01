@@ -15,6 +15,7 @@ type PurchaseHistoryItem = {
   displayCode: string;
   detailPath: string;
   createdAt: string;
+  status: string;
   statusLabel: string;
   statusClass: string;
   items: Array<{ title: string; quantity: number; unit: string }>;
@@ -651,7 +652,8 @@ export function WirePurchaseHistory(): void {
       });
       docs.append(list);
     } else {
-      docs.append(el("p", "m-0 text-xs text-muted", "هنوز پیش‌فاکتوری برای این درخواست صادر نشده است."));
+      const closed = /won|success|lost|reject|closed|deleted/i.test(item.status);
+      docs.append(el("p", "m-0 text-xs text-muted", closed ? "پیش‌فاکتورهای بسته‌شده این سفارش نمایش داده نمی‌شوند." : "پیش‌فاکتور بازی برای این درخواست ثبت نشده است."));
     }
     const more = el("a", "mt-3 inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-semibold text-white no-underline hover:bg-brand-dark", "جزئیات درخواست");
     more.href = item.detailPath;

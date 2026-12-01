@@ -41,10 +41,12 @@ import {
 import {
   EnsureExpertAccess,
   ExpertBaleChatId,
+  ExpertContactsFromDoc,
   FindDidarUserByPanelId,
   NormalizeBaleChatId,
   ResetExpertPassword,
   SetExpertBaleChatId,
+  SetExpertContacts,
 } from "../../utils/expert-access";
 import { LoadDealWorkspace, UpdateDealOrder, IssueDealDocument, DocumentKindFrom } from "../../utils/deal-workspace";
 import { ParseGridPage, DidarSearchFilter, PagedDidarFind } from "../../utils/didar-grid-query";
@@ -53,6 +55,7 @@ import { PRODUCT_TABLE_FILTER, SyncProductsFromFiles } from "../../utils/product
 import { InvoiceKindClass } from "../../utils/didar-invoice";
 import { GetErrorMessage, HttpError } from "../../utils/http-error";
 import { BodyString, BodyValue } from "@/helpers/http";
+import { AUTO_SYNC_STEPS, RunAutoSyncStep } from "../helpers/auto-sync";
 import { DidarSyncPost } from "../helpers/didar-sync";
 import { FinishDealAction } from "../helpers/respond";
 
@@ -129,6 +132,7 @@ export function CreateDeveloperRoutes(): Router {
         title: "توسعه‌دهنده",
         page: "developer",
         developerLiveEnabled: Boolean(res.locals.debugModeEnabled && res.locals.debugSections.developer),
+        autoSyncSteps: AUTO_SYNC_STEPS,
         stats: {
           memberCount,
           activeCount,
@@ -137,6 +141,21 @@ export function CreateDeveloperRoutes(): Router {
           productCount,
           dealCount,
         },
+      });
+    })
+  );
+
+  router.post(
+    "/developer/sync/auto",
+    RequireDeveloper,
+    asyncHandler(async (req, res) => {
+      const step = String(BodyValue(req, "step") || AUTO_SYNC_STEPS[0].id);
+      const from = Math.max(0, Math.floor(Number(BodyValue(req, "from")) || 0));
+      const upserted = Math.max(0, Math.floor(Number(BodyValue(req, "upserted")) || 0));
+      const result = await RunAutoSyncStep(step, from, upserted);
+      res.status(result.ok ? 200 : 502).json({
+        ...result,
+        steps: AUTO_SYNC_STEPS,
       });
     })
   );
@@ -225,11 +244,12 @@ export function CreateDeveloperRoutes(): Router {
         ok: true,
         title: String(view.DisplayName || view.UserName || "کاربر دیدار"),
         fields: DetailFields(view).filter(
-          (field) => !["password", "passwordHash", "lastPanelLogin", "baleChatId"].includes(field.key)
+          (field) => !["password", "passwordHash", "lastPanelLogin", "baleChatId", "telegram", "whatsapp", "rubika"].includes(field.key)
         ),
         profile: DidarProfile(view),
         expertAccess: access,
         baleChatId: ExpertBaleChatId(lean),
+        contacts: ExpertContactsFromDoc(lean),
       });
     })
   );
@@ -259,12 +279,38 @@ export function CreateDeveloperRoutes(): Router {
         return;
       }
 
-      const baleChatId = await SetExpertBaleChatId(id, raw);
+      const saved = await SetExpertContacts(id, { baleChatId: raw });
+      const baleChatId = saved.bale;
       res.json({
         ok: true,
         baleChatId,
+        contacts: saved,
         message: baleChatId ? "شناسه بله ذخیره شد." : "شناسه بله پاک شد.",
       });
+    })
+  );
+
+  router.post(
+    "/developer/members/data/:id/contacts",
+    RequireDeveloper,
+    asyncHandler(async (req, res) => {
+      const id = String(req.params.id || "");
+      const record = await FindDidarUserByPanelId(id);
+      if (!record) {
+        res.status(404).json({ ok: false, message: "کاربر یافت نشد." });
+        return;
+      }
+      try {
+        const contacts = await SetExpertContacts(id, {
+          telegram: BodyString(req, "telegram"),
+          whatsapp: BodyString(req, "whatsapp"),
+          rubika: BodyString(req, "rubika"),
+          baleChatId: BodyString(req, "baleChatId"),
+        });
+        res.json({ ok: true, contacts, baleChatId: contacts.bale, message: "راه‌های ارتباط کارشناس ذخیره شد." });
+      } catch (err) {
+        res.status(400).json({ ok: false, message: err instanceof Error ? err.message : "ذخیره راه‌های ارتباط انجام نشد." });
+      }
     })
   );
 

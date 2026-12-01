@@ -19,7 +19,7 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
       code === "LIMIT_FILE_SIZE"
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
-          ? "ارسال فایل در ثبت سفارش امکان‌پذیر نیست."
+          ? "حداکثر ۵ فایل می‌توانید پیوست کنید."
           : GetErrorMessage(err, "بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.");
 
     if (WantsJson(req)) {
@@ -28,13 +28,13 @@ export function AcceptPurchaseFiles(req: Request, res: Response, next: NextFunct
     }
 
     req.session.flash = { type: "error", message };
-    res.redirect("/checkout");
+    res.redirect("/requests/new");
   });
 }
 
-/** Parses request text fields and rejects all file attachments. */
+/** Accepts the order files (JPG, PNG, PDF) on the unified request form. */
 export function AcceptRequestFiles(req: Request, res: Response, next: NextFunction): void {
-  PurchaseFileUpload.none()(req, res, (err: unknown) => {
+  PurchaseFileUpload.array("files", 5)(req, res, (err: unknown) => {
     if (!err) {
       next();
       return;
@@ -44,7 +44,7 @@ export function AcceptRequestFiles(req: Request, res: Response, next: NextFuncti
       code === "LIMIT_FILE_SIZE"
         ? "حجم هر فایل حداکثر ۵ مگابایت است."
         : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
-          ? "ارسال فایل در ثبت درخواست امکان‌پذیر نیست."
+          ? "حداکثر ۵ فایل می‌توانید پیوست کنید."
           : GetErrorMessage(err, "بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.");
     req.session.flash = { type: "error", message };
     res.redirect("/requests/new");
@@ -67,7 +67,7 @@ export function FinishPurchase(
   }
 
   req.session.flash = { type: ok ? "ok" : "error", message };
-  res.redirect(ok ? "/requests" : "/checkout");
+  res.redirect(ok ? "/requests" : "/requests/new");
 }
 
 /** Finishes a deal workspace action with JSON or redirect + flash. */

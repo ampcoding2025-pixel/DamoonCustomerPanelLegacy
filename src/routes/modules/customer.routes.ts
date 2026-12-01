@@ -4,15 +4,18 @@ import { RequireCustomer } from "../../middleware/auth";
 import type { DidarRecord } from "../../models/didar-user";
 import { SerializeCustomer } from "../../utils/customer-access";
 import { InvoiceKindClass } from "../../utils/didar-invoice";
-import { BuildCustomerReports, LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
+import { BuildCustomerReports, FinanceForYear, LoadCustomerInsights, RialLabel } from "../../utils/customer-insights";
+import { InvoiceYearOptions, SelectedInvoiceYear } from "../../utils/customer-finance";
 import { CreatePurchaseRequest, DecideCustomerProforma, FaNumber, FormatPurchaseHistoryForApi, ListPurchaseRequests, LoadCustomerProforma, LoadPanelCustomer, ManualItemsNote, ParsePurchaseItems } from "../../utils/purchase-request";
-import { GetErrorMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
+import { CustomerMessage, GetErrorStatus, HttpError } from "../../utils/http-error";
 import { AttachCaptcha, ConsumeCaptcha } from "../../utils/captcha";
 import { PanelBaseUrl } from "../helpers/request";
 import { AcceptRequestFiles } from "../helpers/respond";
 import { IRAN_BANKS, ListCustomerPayments, SubmitCustomerPayment } from "../../utils/customer-payments";
 import { LoadSqlInvoices, LoadCustomerSqlInvoices, LoadSqlInvoiceItems } from "../../utils/sql-invoices";
 import { LoadProductCatalog } from "../../utils/product-catalog";
+import { ExpertContactLinks, ExpertContactsForOwner } from "../../utils/expert-access";
+import { OwnerIdFromRecord, ToDidarView } from "../../utils/didar-view";
 
 /** Deals the customer can attach a payment to (only requests already linked to a Didar deal). */
 function paymentDealOptions(requests: Array<{ didarDealId: string; title: string; displayCode?: string }>) {
@@ -70,12 +73,17 @@ export function CreateCustomerRoutes(): Router {
       const orderCode = typeof req.query.order === "string" ? req.query.order.trim().slice(0, 50) : "";
       let invoiceError = false;
       let sqlInvoices: Awaited<ReturnType<typeof LoadSqlInvoices>> = [];
+      let invoiceYears: string[] = [];
+      let selectedYear = "";
       if (insights) {
         const orders = insights.requests.filter(order => !orderCode || order.displayCode === orderCode);
         try {
-          sqlInvoices = orderCode
+          const loaded = orderCode
             ? await LoadSqlInvoices(orders.map(order => order.didarDealId))
             : await LoadCustomerSqlInvoices(orders.map(order => order.didarDealId), String(customer.CompanyId || ""));
+          invoiceYears = InvoiceYearOptions(loaded.map((invoice) => invoice.fiscalYear));
+          selectedYear = SelectedInvoiceYear(req.query.year, invoiceYears);
+          sqlInvoices = selectedYear ? loaded.filter((invoice) => String(invoice.fiscalYear) === selectedYear) : loaded;
         } catch {
           invoiceError = true;
           console.error("Customer SQL invoice lookup failed");
@@ -87,6 +95,8 @@ export function CreateCustomerRoutes(): Router {
         tab,
         insights,
         sqlInvoices,
+        invoiceYears,
+        selectedYear,
         invoiceError,
         orderCode,
         InvoiceKindClass,
@@ -111,8 +121,14 @@ export function CreateCustomerRoutes(): Router {
   }));
 
   router.get("/requests/new", RequireCustomer, asyncHandler(async (req, res) => {
+    const customer = await CurrentCustomer(req, res);
+    if (!customer) {
+      return;
+    }
     const draft = req.session.requestDraft || "";
     delete req.session.requestDraft;
+    const contacts = await ExpertContactsForOwner(OwnerIdFromRecord(ToDidarView(customer)));
+    const expertContact = contacts ? { name: contacts.name, links: ExpertContactLinks(contacts) } : null;
     const categories = await LoadProductCatalog();
     const catalogTree = categories
       .filter((category) => category.count > 0)
@@ -131,6 +147,7 @@ export function CreateCustomerRoutes(): Router {
       draft,
       captchaImage: AttachCaptcha(req),
       catalogTree,
+      expertContact,
     });
   }));
 
@@ -151,18 +168,19 @@ export function CreateCustomerRoutes(): Router {
         const rawItems = String(req.body?.items ?? "").trim();
         const items = rawItems && rawItems !== "[]" ? ParsePurchaseItems(rawItems) : [];
         const manual = ManualItemsNote(req.body?.manualItems ?? "");
-        if (!items.length && !manual.count && description.length < 5) {
-          throw new HttpError("لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید.", 400);
+        const uploaded = Array.isArray(req.files) ? req.files : [];
+        if (!items.length && !manual.count && !uploaded.length && description.length < 5) {
+          throw new HttpError("لطفاً دست‌کم یک کالا یا فایل اضافه کنید، یا درخواست خود را در چند کلمه شرح دهید.", 400);
         }
         const note = [description, manual.note].filter(Boolean).join("\n\n");
-        await CreatePurchaseRequest(customer, items, note, [], PanelBaseUrl(req));
+        await CreatePurchaseRequest(customer, items, note, uploaded, PanelBaseUrl(req));
         req.session.flash = { type: "ok", message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت." };
         res.redirect("/requests");
       } catch (err) {
         req.session.requestDraft = description;
         req.session.flash = {
           type: "error",
-          message: err instanceof HttpError && err.status < 500 ? err.message : "ثبت درخواست انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
+          message: err instanceof HttpError && err.status < 500 ? CustomerMessage(err, "ثبت درخواست انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.") : "ثبت درخواست انجام نشد. لطفاً چند دقیقه دیگر دوباره تلاش کنید.",
         };
         res.redirect("/requests/new");
       }
@@ -178,7 +196,10 @@ export function CreateCustomerRoutes(): Router {
         return;
       }
 
-      const insights = await LoadCustomerInsights(String(customer._id), String(customer.Id || ""));
+      const loaded = await LoadCustomerInsights(String(customer._id), String(customer.Id || ""));
+      const invoiceYears = InvoiceYearOptions(loaded.invoices.map((invoice) => invoice.fiscalYear));
+      const selectedYear = SelectedInvoiceYear(req.query.year, invoiceYears);
+      const insights = FinanceForYear(loaded, selectedYear);
       const draft = req.session.paymentDraft || null;
       delete req.session.paymentDraft;
       res.render("finance", {
@@ -186,6 +207,8 @@ export function CreateCustomerRoutes(): Router {
         page: "finance",
         tab: pickTab(FINANCE_TABS, req.query.tab),
         insights,
+        invoiceYears,
+        selectedYear,
         RialLabel,
         FaNumber,
         submittedPayments: await ListCustomerPayments(String(customer._id)),
@@ -265,7 +288,7 @@ export function CreateCustomerRoutes(): Router {
         const proforma = await LoadCustomerProforma(String(customer._id), String(customer.Id || ""), req.params.id);
         res.json({ ok: true, proforma });
       } catch (err) {
-        res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err, "دریافت پیش‌فاکتور انجام نشد.") });
+        res.status(GetErrorStatus(err)).json({ ok: false, message: CustomerMessage(err, "دریافت پیش‌فاکتور انجام نشد.") });
       }
     })
   );
@@ -291,7 +314,7 @@ export function CreateCustomerRoutes(): Router {
         );
         res.json({ ok: true, message: "پاسخ شما ثبت شد و برای کارشناس فروش ارسال شد.", decision });
       } catch (err) {
-        res.status(GetErrorStatus(err)).json({ ok: false, message: GetErrorMessage(err, "ثبت پاسخ انجام نشد.") });
+        res.status(GetErrorStatus(err)).json({ ok: false, message: CustomerMessage(err, "ثبت پاسخ انجام نشد.") });
       }
     })
   );

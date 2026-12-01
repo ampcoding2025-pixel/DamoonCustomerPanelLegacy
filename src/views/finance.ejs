@@ -9,12 +9,26 @@
     <p class="mt-0 mb-0 text-sm text-white/75">پرداخت‌های ثبت‌شده برای سفارش‌های شما و مانده هر فاکتور.</p>
   </div>
 
-  <p class="m-0 rounded-2xl bg-brand-soft px-4 py-3 text-sm leading-7">مبلغ و فهرست فاکتورها از حساب سپیدار مرتبط با شما دریافت می‌شود. اطلاعات دریافت‌ها و مانده حسابداری در منبع فعلی موجود نیست؛ پرداخت و مانده را نمی‌توان از مبلغ فاکتور یا جدول ارسال کالا تعیین کرد.</p>
+  <p class="m-0 rounded-2xl bg-brand-soft px-4 py-3 text-sm leading-7">فاکتورها و مانده هر فاکتور در حساب شما ثبت می‌شود. تا وقتی اطلاعات دریافت و پرداخت کامل نشود، مبلغ پرداخت‌شده و مانده عددی نامشخص می‌ماند و از مبلغ فاکتور حدس زده نمی‌شود.</p>
+  <% if (invoiceYears && invoiceYears.length) { %>
+  <form method="get" action="/finance" class="flex flex-wrap items-end gap-3">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <label class="text-sm font-semibold" for="finance-year">سال مالی فاکتورها
+      <select id="finance-year" name="year" class="mt-1 block rounded-xl border border-line bg-white px-3 py-2">
+        <option value="">همه سال‌ها</option>
+        <% invoiceYears.forEach((year) => { %>
+        <option value="<%= year %>" <%= year === selectedYear ? "selected" : "" %>><%= year %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button type="submit" class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">نمایش</button>
+  </form>
+  <% } %>
   <% if (totals.unknownBalances) { %>
-  <p role="status" class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا اتصال اطلاعات دریافت و پرداخت سپیدار نامشخص است.</p>
+  <p role="status" class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 mb-4">وضعیت پرداخت <%= FaNumber(totals.unknownBalances) %> فاکتور تا تکمیل اطلاعات دریافت و پرداخت نامشخص است.</p>
   <% } %>
   <% if (totals.credit) { %>
-  <p class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">مازاد پرداخت ثبت‌شده نسبت به فاکتورهای همان سفارش: <%= RialLabel(totals.credit) %>. این مبلغ به‌صورت خودکار با بدهی سفارش دیگر تهاتر نمی‌شود.</p>
+  <p class="m-0 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 mb-4">مازاد پرداخت ثبت‌شده نسبت به فاکتورهای همان سفارش: <%= RialLabel(totals.credit) %>. این مبلغ به‌صورت خودکار با بدهی سفارش دیگر تهاتر نمی‌شود.</p>
   <% } %>
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -46,11 +60,11 @@
   <article class="club-card p-6">
     <% if (tab === "payments") { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">واریزی‌ها</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">نمایش پرداخت‌ها نیازمند اطلاعات دریافت و پرداخت حساب مشتری در سپیدار است.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">واریزی‌ها پس از ثبت دریافت در حساب شما اینجا نمایش داده می‌شوند.</p>
 
     <% if (!insights.payments.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">
-      <p class="m-0 font-semibold text-brand">اطلاعات واریزهای سپیدار در دسترس نیست</p>
+      <p class="m-0 font-semibold text-brand">اطلاعات واریزها هنوز در دسترس نیست</p>
       <p class="mt-2 mb-0 text-sm text-muted">پس از ثبت پرداخت توسط واحد مالی، واریزی‌ها همین‌جا نمایش داده می‌شوند.</p>
     </div>
     <% } else { %>
@@ -178,7 +192,7 @@
     </div>
     <% } else { %>
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">وضعیت پرداخت</h2>
-    <p class="mt-0 mb-5 text-sm text-muted">فاکتورهای حساب شما در سپیدار؛ پرداخت و مانده فقط با اطلاعات حسابداری قابل تأیید است.</p>
+    <p class="mt-0 mb-5 text-sm text-muted">فاکتورهای حساب شما؛ پرداخت و مانده فقط پس از ثبت دریافت قابل تأیید است.</p>
 
     <% if (!insights.balances.length) { %>
     <div class="rounded-[24px] bg-brand-soft px-5 py-10 text-center">

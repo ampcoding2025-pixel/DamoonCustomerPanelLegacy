@@ -1,7 +1,7 @@
 <%- include("partials/panel-start") %>
 <% const docs = sqlInvoices.map(invoice => {
   const order = insights.requests.find(item => item.didarDealId.toLowerCase() === invoice.dealId.toLowerCase());
-  return { ...invoice, dealHref: order ? order.detailPath : "", dealTitle: order ? order.title : "حساب سپیدار شما", title: "", amountLabel: `${FaNumber(invoice.amount)} ریال`, foreign: false, canceled: false, paid: false, kind: "invoice", status: "صادر شده", link: `/invoices/${encodeURIComponent(invoice.id)}` };
+  return { ...invoice, dealHref: order ? order.detailPath : "", dealTitle: order ? order.title : "حساب شما", title: "", amountLabel: `${FaNumber(invoice.amount)} ریال`, foreign: false, canceled: false, paid: false, kind: "invoice", status: "صادر شده", link: `/invoices/${encodeURIComponent(invoice.id)}` };
 }); %>
 
 <section class="space-y-4">
@@ -26,7 +26,7 @@
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="mt-0 mb-1 text-lg font-bold text-brand">درخواست‌های شما</h2>
-        <p class="m-0 text-sm text-muted">وضعیت هر درخواست و پیش‌فاکتورهای صادرشده برای آن در این بخش نمایش داده می‌شود.</p>
+        <p class="m-0 text-sm text-muted">وضعیت هر درخواست و پیش‌فاکتورهای باز آن در این بخش نمایش داده می‌شود. پیش‌فاکتورهای بسته‌شده، منقضی یا مربوط به سفارش تمام‌شده اینجا نمی‌آیند.</p>
       </div>
       <a class="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white no-underline hover:bg-brand-dark" href="/requests/new">ثبت درخواست</a>
     </div>
@@ -49,16 +49,24 @@
   <article class="club-card p-6">
     <h2 class="mt-0 mb-1 text-lg font-bold text-brand">فاکتورهای رسمی</h2>
     <p class="mt-0 mb-5 text-sm text-muted">
-      فاکتورهای نهایی صادرشده برای خریدهای شما.
+      فاکتورهای رسمی حساب شما. سال مالی را انتخاب کنید تا فقط فاکتورهای همان سال دیده شوند.
     </p>
 
     <form method="get" action="/requests" class="mb-5 flex flex-wrap items-end gap-3">
       <input type="hidden" name="tab" value="invoices">
-      <label class="text-sm font-semibold" for="invoice-order">شماره سفارش (کد معامله دیدار)
-        <input id="invoice-order" name="order" value="<%= orderCode %>" maxlength="50" dir="ltr" class="block rounded-xl border border-line px-3 py-2" placeholder="شماره سفارش">
+      <label class="text-sm font-semibold" for="invoice-year">سال مالی
+        <select id="invoice-year" name="year" class="mt-1 block rounded-xl border border-line bg-white px-3 py-2">
+          <option value="">همه سال‌ها</option>
+          <% (invoiceYears || []).forEach((year) => { %>
+          <option value="<%= year %>" <%= year === selectedYear ? "selected" : "" %>><%= year %></option>
+          <% }) %>
+        </select>
       </label>
-      <button type="submit" class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">جستجو</button>
-      <a href="/requests?tab=invoices" class="text-sm text-brand">همه سفارش‌ها</a>
+      <label class="text-sm font-semibold" for="invoice-order">شماره سفارش
+        <input id="invoice-order" name="order" value="<%= orderCode %>" maxlength="50" dir="ltr" class="mt-1 block rounded-xl border border-line px-3 py-2" placeholder="شماره سفارش">
+      </label>
+      <button type="submit" class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">نمایش</button>
+      <a href="/requests?tab=invoices" class="text-sm text-brand">همه فاکتورها</a>
     </form>
     <% if (invoiceError) { %>
     <p role="alert" class="rounded-xl bg-amber-50 px-4 py-3 text-amber-800">دریافت فاکتورها موقتاً امکان‌پذیر نیست. لطفاً دوباره تلاش کنید.</p>
@@ -71,9 +79,8 @@
     <div class="overflow-x-auto">
       <table class="w-full min-w-[640px] border-separate border-spacing-y-2 text-sm">
         <thead>
-          <tr class="text-right text-xs text-muted">
+          <tr class="text-center text-xs text-muted">
             <th class="px-3 font-semibold">شماره</th>
-            <th class="px-3 font-semibold">درخواست</th>
             <th class="px-3 font-semibold">تاریخ صدور</th>
             <th class="px-3 font-semibold">مبلغ</th>
             <th class="px-3 font-semibold">وضعیت</th>
@@ -83,20 +90,13 @@
         <tbody>
           <% docs.forEach((doc) => { %>
           <tr class="bg-paper">
-            <td class="rounded-r-2xl px-3 py-3 font-bold" dir="ltr"><%= doc.code || "—" %></td>
-            <td class="px-3 py-3">
-              <% if (doc.dealHref) { %>
-              <a class="font-semibold text-brand no-underline hover:underline" href="<%= doc.dealHref %>"><%= doc.dealTitle || doc.title %></a>
-              <% } else { %>
-              <%= doc.dealTitle || doc.title %>
-              <% } %>
-            </td>
-            <td class="px-3 py-3"><%= doc.date || "—" %></td>
-            <td class="px-3 py-3 font-bold text-brand">
+            <td class="rounded-r-2xl px-3 py-3 font-bold text-center" dir="ltr"><%= doc.code || "—" %></td>
+            <td class="px-3 py-3 text-center"><%= doc.date || "—" %></td>
+            <td class="px-3 py-3 font-bold text-brand text-center">
               <%= doc.amountLabel %>
               <% if (doc.foreign) { %><span class="mr-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">ارزی</span><% } %>
             </td>
-            <td class="px-3 py-3">
+            <td class="px-3 py-3 text-center">
               <span class="<%= doc.canceled ? 'bg-line text-muted' : doc.paid ? 'bg-emerald-50 text-emerald-700' : InvoiceKindClass(doc.kind) %> inline-flex h-7 items-center rounded-full px-3 text-xs font-bold"><%= doc.status %></span>
             </td>
             <td class="rounded-l-2xl px-3 py-3 text-left">

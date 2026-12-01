@@ -90,6 +90,7 @@ function classifyKind(row: Record<string, unknown>): DidarDocumentKind {
 }
 
 const LOCAL_CURRENCY = /^(irr|irt|rial|toman)$|ریال|تومان/i;
+const TOMAN_CURRENCY = /^(irt|toman)$|تومان/i;
 
 function currencyOf(row: Record<string, unknown>): string {
   const nested = isRecord(row.Currency) ? textOf(row.Currency, "Code", "Symbol", "Title", "Name") : "";
@@ -131,7 +132,12 @@ function itemRows(row: Record<string, unknown>): unknown[] {
   return [];
 }
 
+function tomanScale(currency: string): number {
+  return TOMAN_CURRENCY.test(currency.trim()) ? 10 : 1;
+}
+
 function lineItems(row: Record<string, unknown>): DidarInvoiceView["items"] {
+  const scale = tomanScale(currencyOf(row));
   return itemRows(row)
     .map((item) => {
       if (!isRecord(item)) {
@@ -140,10 +146,30 @@ function lineItems(row: Record<string, unknown>): DidarInvoiceView["items"] {
       const product = isRecord(item.Product) ? item.Product : item;
       const title = textOf(product, "Title", "ProductName", "ProductTitle", "ItemTitle", "Name") || "قلم";
       const quantity = numberOf(item, "Quantity", "Count") || 1;
-      const total = numberOf(item, "FinalPrice", "Total", "Price", "UnitPrice", "Fee");
+      const total = numberOf(item, "FinalPrice", "Total", "Price", "UnitPrice", "Fee") * scale;
       return { title, quantity, total };
     })
     .filter((item): item is DidarInvoiceView["items"][number] => Boolean(item));
+}
+
+function quoteDeadline(row: Record<string, unknown>): Date | null {
+  const direct = isoDate(row.ExpireDate ?? row.ExpirationDate ?? row.ValidityDate ?? row.DueDate);
+  if (direct) {
+    return new Date(direct);
+  }
+  const days = Number(row.QuoteExpirationDays);
+  const issued = isoDate(row.IssueDate ?? row.InvoiceDate ?? row.QuoteDate);
+  if (!Number.isFinite(days) || days <= 0 || !issued) {
+    return null;
+  }
+  const date = new Date(issued);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+function isExpiredQuote(row: Record<string, unknown>): boolean {
+  const deadline = quoteDeadline(row);
+  return Boolean(deadline && deadline.getTime() < Date.now());
 }
 
 function expireFrom(row: Record<string, unknown>): string {
@@ -204,7 +230,7 @@ export function PresentDidarInvoice(
   const currency = currencyOf(row);
   const foreign = !IsLocalCurrency(currency);
   // The panel shows Rial: a Toman-denominated document is scaled ×10 so totals and balances stay in one unit.
-  const amount = /^(irt|toman)$|تومان/i.test(currency) ? rawAmount * 10 : rawAmount;
+  const amount = rawAmount * tomanScale(currency);
   const issuedRaw = row.IssueDate ?? row.InvoiceDate ?? row.QuoteDate ?? row.RegisterTime ?? row.RegisterDate ?? row.CreationTime ?? row.Date;
 
   return {
@@ -220,6 +246,7 @@ export function PresentDidarInvoice(
     status,
     paid,
     canceled,
+    expired: kind === "proforma" && isExpiredQuote(row),
     date: formatDate(issuedRaw),
     issuedAt: isoDate(issuedRaw),
     expireDate: expireFrom(row),
@@ -281,6 +308,13 @@ export function IsDidarProforma(row: Record<string, unknown>): boolean {
   return classifyKind(row) === "proforma";
 }
 
+const CLOSED_PROFORMA = /cancel|expired|closed|reject|حذف|لغو|منقضی|باطل|بسته|رد/i;
+
+/** A proforma the customer can still act on: not canceled, expired, or closed in Didar. */
+export function IsOpenProforma(doc: Pick<DidarInvoiceView, "kind" | "canceled" | "expired" | "status">): boolean {
+  return doc.kind === "proforma" && !doc.canceled && !doc.expired && !CLOSED_PROFORMA.test(doc.status || "");
+}
+
 /** Maps a Didar AccountingInvoice/Get quote to the printable proforma sheet. */
 export function PresentProformaSheet(
   row: Record<string, unknown>,
@@ -289,7 +323,8 @@ export function PresentProformaSheet(
   const seller = isRecord(row.SellerInfo) ? row.SellerInfo : {};
   const buyer = isRecord(row.BuyerInfo) ? row.BuyerInfo : {};
   const currency = currencyOf(row);
-  const money = (value: number) => (value ? faAmount(value) : "");
+  const scale = tomanScale(currency);
+  const money = (value: number) => (value ? faAmount(value * scale) : "");
   const days = numberOf(row, "QuoteExpirationDays") || numberOf(seller, "QuoteExpirationDays");
 
   const items = itemRows(row)

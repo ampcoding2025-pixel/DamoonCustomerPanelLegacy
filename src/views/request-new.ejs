@@ -7,7 +7,7 @@
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
     <h1 class="mt-2 mb-1 text-2xl font-bold">ثبت درخواست</h1>
-    <p class="mt-0 mb-0 text-sm text-white/75">کالاهای مورد نیاز را از فهرست محصولات انتخاب کنید یا مشخصات آن‌ها را خودتان وارد کنید. کارشناسان فروش درخواست شما را بررسی می‌کنند و پیش‌فاکتور در کارت همین درخواست نمایش داده می‌شود.</p>
+    <p class="mt-0 mb-0 text-sm text-white/75">کالا را جستجو کنید یا از دسته‌ها انتخاب کنید. فایل و توضیح را در بخش بعدی همین صفحه بفرستید. اقلام انتخاب‌شده تا ثبت سفارش روی صفحه می‌مانند.</p>
   </div>
 
   <div class="catalog-page">
@@ -86,7 +86,7 @@
     </aside>
 
     <form
-      class="club-card space-y-5 p-5 sm:p-6 lg:col-span-12"
+    class="grid grid-cols-12 gap-4 w-full col-span-12"
       method="post"
       action="/requests/new"
       enctype="multipart/form-data"
@@ -97,43 +97,67 @@
       <input type="hidden" name="items" value="[]" data-request-items-field />
       <input type="hidden" name="manualItems" value="[]" data-request-manual-field />
 
-      <div>
-        <div class="mb-3 flex items-center justify-between gap-3">
-          <h2 class="m-0 text-lg font-bold text-brand">اقلام درخواست</h2>
-          <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-soft px-2.5 text-xs font-bold text-brand" data-request-items-count>۰</span>
+      <div class="club-card space-y-5 p-5 sm:p-6 col-span-12 lg:col-span-6">
+        <div class="xl:sticky xl:top-4 xl:z-20 rounded-2xl bg-white">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <h2 class="m-0 text-lg font-bold text-brand">اقلام انتخاب‌شده</h2>
+            <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-soft px-2.5 text-xs font-bold text-brand" data-request-items-count>۰</span>
+          </div>
+          <ul class="m-0 list-none space-y-2 p-0" data-request-items></ul>
+          <p class="m-0 rounded-2xl bg-paper px-4 py-5 text-center text-sm text-muted" data-request-items-empty>هنوز کالایی اضافه نشده است. کالا را از فهرست محصولات انتخاب کنید یا مشخصات آن را در بخش زیر وارد کنید.</p>
         </div>
-        <ul class="m-0 list-none space-y-2 p-0" data-request-items></ul>
-        <p class="m-0 rounded-2xl bg-paper px-4 py-5 text-center text-sm text-muted" data-request-items-empty>هنوز کالایی اضافه نشده است. کالا را از فهرست محصولات انتخاب کنید یا مشخصات آن را در بخش زیر وارد کنید.</p>
+
+        <details class="rounded-2xl border border-brand/10 bg-paper/60 p-4" data-request-manual>
+          <summary class="cursor-pointer text-sm font-bold text-brand">کالای مورد نظرتان در فهرست نیست؟ مشخصات آن را وارد کنید</summary>
+          <div class="mt-4 grid gap-3 sm:grid-cols-12">
+            <div class="sm:col-span-6">
+              <label class="mb-1.5 block text-xs text-muted" for="manual-title">نام کالا</label>
+              <input class="<%= inputClass %>" id="manual-title" maxlength="120" placeholder="مثلاً شیر برقی ۱/۴ دانفوس" data-manual-title />
+            </div>
+            <div class="sm:col-span-6">
+              <label class="mb-1.5 block text-xs text-muted" for="manual-code">کد کالا <span class="text-muted/70">(اختیاری)</span></label>
+              <input class="<%= inputClass %>" id="manual-code" maxlength="40" dir="ltr" data-manual-code />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="mb-1.5 block text-xs text-muted" for="manual-quantity">تعداد</label>
+              <input class="<%= inputClass %>" id="manual-quantity" type="number" min="1" max="9999" step="1" value="1" inputmode="numeric" data-manual-quantity />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="mb-1.5 block text-xs text-muted" for="manual-unit">واحد <span class="text-muted/70">(اختیاری)</span></label>
+              <input class="<%= inputClass %>" id="manual-unit" maxlength="20" placeholder="عدد، متر، کیلوگرم…" data-manual-unit />
+            </div>
+            <div class="flex items-end sm:col-span-4">
+              <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark" type="button" data-manual-add>افزودن به درخواست</button>
+            </div>
+          </div>
+          <p class="mt-2 mb-0 hidden text-xs text-red-700" role="alert" data-manual-error></p>
+        </details>
       </div>
 
-      <details class="rounded-2xl border border-brand/10 bg-paper/60 p-4" data-request-manual>
-        <summary class="cursor-pointer text-sm font-bold text-brand">کالای مورد نظرتان در فهرست نیست؟ مشخصات آن را وارد کنید</summary>
-        <div class="mt-4 grid gap-3 sm:grid-cols-12">
-          <div class="sm:col-span-6">
-            <label class="mb-1.5 block text-xs text-muted" for="manual-title">نام کالا</label>
-            <input class="<%= inputClass %>" id="manual-title" maxlength="120" placeholder="مثلاً شیر برقی ۱/۴ دانفوس" data-manual-title />
-          </div>
-          <div class="sm:col-span-6">
-            <label class="mb-1.5 block text-xs text-muted" for="manual-code">کد کالا <span class="text-muted/70">(اختیاری)</span></label>
-            <input class="<%= inputClass %>" id="manual-code" maxlength="40" dir="ltr" data-manual-code />
-          </div>
-          <div class="sm:col-span-4">
-            <label class="mb-1.5 block text-xs text-muted" for="manual-quantity">تعداد</label>
-            <input class="<%= inputClass %>" id="manual-quantity" type="number" min="1" max="9999" step="1" value="1" inputmode="numeric" data-manual-quantity />
-          </div>
-          <div class="sm:col-span-4">
-            <label class="mb-1.5 block text-xs text-muted" for="manual-unit">واحد <span class="text-muted/70">(اختیاری)</span></label>
-            <input class="<%= inputClass %>" id="manual-unit" maxlength="20" placeholder="عدد، متر، کیلوگرم…" data-manual-unit />
-          </div>
-          <div class="flex items-end sm:col-span-4">
-            <button class="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark" type="button" data-manual-add>افزودن به درخواست</button>
-          </div>
+      <div class="club-card space-y-5 p-5 sm:p-6 col-span-12 lg:col-span-6">
+      <div class="rounded-2xl border border-brand/10 bg-paper/60 p-4">
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">فایل و توضیحات</h2>
+        <p class="mt-0 mb-4 text-sm text-muted">فهرست کالا، پیش‌فاکتور یا هر توضیح دیگری را همین‌جا بفرستید. فایل‌ها کنار اقلام انتخاب‌شده ثبت می‌شوند.</p>
+        <label class="mb-2 block text-sm font-semibold text-brand" for="request-files">فایل سفارش <span class="font-normal text-muted">(JPG، PNG یا PDF، حداکثر ۵ فایل)</span></label>
+        <input class="block w-full text-sm text-muted file:ml-3 file:rounded-full file:border-0 file:bg-brand file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" id="request-files" name="files" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple data-request-files />
+        <ul class="m-0 mt-3 list-none space-y-1 p-0 text-sm" data-request-file-list></ul>
+      </div>
+
+      <% const expert = typeof expertContact !== "undefined" ? expertContact : null; %>
+      <% if (expert && expert.links && expert.links.length) { %>
+      <div class="rounded-2xl border border-brand/10 bg-paper/60 p-4">
+        <h2 class="mt-0 mb-1 text-lg font-bold text-brand">ارتباط با کارشناس</h2>
+        <p class="mt-0 mb-3 text-sm text-muted">برای همین سفارش می‌توانید مستقیم با <%= expert.name %> صحبت کنید.</p>
+        <div class="flex flex-wrap gap-2">
+          <% expert.links.forEach(function (link) { %>
+          <a class="inline-flex h-10 items-center rounded-full border border-brand/20 bg-paper px-4 text-sm font-semibold text-brand no-underline hover:bg-brand-soft" href="<%= link.href %>" target="_blank" rel="noopener noreferrer"><%= link.label %></a>
+          <% }) %>
         </div>
-        <p class="mt-2 mb-0 hidden text-xs text-red-700" role="alert" data-manual-error></p>
-      </details>
+      </div>
+      <% } %>
 
       <div>
-        <label class="mb-2 block text-sm font-semibold text-brand" for="request-description">توضیحات <span class="font-normal text-muted">(اگر کالایی اضافه کرده‌اید، اختیاری است)</span></label>
+        <label class="mb-2 block text-sm font-semibold text-brand" for="request-description">توضیحات <span class="font-normal text-muted">(اگر کالا یا فایل اضافه کرده‌اید، اختیاری است)</span></label>
         <textarea
           class="min-h-28 w-full rounded-2xl border border-brand/15 bg-paper px-4 py-3 text-sm leading-7 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           id="request-description"
@@ -165,7 +189,9 @@
         <button class="inline-flex h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-line" type="submit" data-request-submit>ثبت درخواست</button>
         <a class="text-sm font-semibold text-brand no-underline hover:underline" href="/requests">بازگشت به درخواست‌ها</a>
       </div>
+    </div>
     </form>
+
   </div>
     </div>
   </div>

@@ -203,6 +203,10 @@ export type DidarInvoiceView = {
   status: string;
   paid: boolean;
   canceled: boolean;
+  /** Quote validity has passed. Official invoices leave this unset. */
+  expired?: boolean;
+  /** Sepidar Shamsi fiscal year. Didar proformas leave this empty. */
+  fiscalYear?: string;
   date: string;
   /** ISO issue time for sorting and monthly grouping; empty when Didar sent none. */
   issuedAt: string;

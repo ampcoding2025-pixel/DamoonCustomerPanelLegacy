@@ -7,7 +7,7 @@ import { HashPassword, ComparePassword, NormalizeMobile, ToEnglishDigits } from 
 import { IsDidarActive } from "./didar-view";
 import { JoinedAtFromRecord } from "./member-since";
 
-export const EXPERT_LOCAL_KEYS = ["password", "passwordHash", "lastPanelLogin", "baleChatId"] as const;
+export const EXPERT_LOCAL_KEYS = ["password", "passwordHash", "lastPanelLogin", "baleChatId", "telegram", "whatsapp", "rubika"] as const;
 
 export type ExpertPanelAccess = {
   email: string;
@@ -94,6 +94,93 @@ export async function FindDidarUserByPanelId(id: string) {
 
 export function ExpertBaleChatId(doc: unknown): string {
   return NormalizeBaleChatId(stringField(asRecord(doc), "baleChatId"));
+}
+
+export type ExpertContacts = {
+  name: string;
+  telegram: string;
+  whatsapp: string;
+  rubika: string;
+  bale: string;
+};
+
+export type ExpertContactLink = { id: "telegram" | "whatsapp" | "rubika" | "bale"; label: string; href: string };
+
+function cleanContact(value: unknown): string {
+  return String(value || "").trim().replace(/\s+/g, "").slice(0, 64);
+}
+
+export function ExpertContactsFromDoc(doc: unknown): ExpertContacts {
+  const record = asRecord(doc);
+  return {
+    name: stringField(record, "DisplayName", "UserName") || "کارشناس فروش",
+    telegram: cleanContact(stringField(record, "telegram")),
+    whatsapp: ToEnglishDigits(cleanContact(stringField(record, "whatsapp"))).replace(/[^\d+]/g, ""),
+    rubika: cleanContact(stringField(record, "rubika")).replace(/^@/, ""),
+    bale: ExpertBaleChatId(doc),
+  };
+}
+
+/** Public links a customer can open. A numeric Bale chat id stays a staff notification target and is not shown. */
+export function ExpertContactLinks(contacts: ExpertContacts): ExpertContactLink[] {
+  const links: ExpertContactLink[] = [];
+  const telegram = contacts.telegram.replace(/^@/, "");
+  if (telegram) links.push({ id: "telegram", label: "تلگرام", href: `https://t.me/${telegram.replace(/^\+/, "")}` });
+  const whatsapp = contacts.whatsapp.replace(/\D/g, "");
+  const international = whatsapp.startsWith("00") ? whatsapp.slice(2) : whatsapp.startsWith("0") ? `98${whatsapp.slice(1)}` : whatsapp;
+  if (international) links.push({ id: "whatsapp", label: "واتساپ", href: `https://wa.me/${international}` });
+  if (contacts.rubika) links.push({ id: "rubika", label: "روبیکا", href: `https://rubika.ir/${contacts.rubika}` });
+  const bale = contacts.bale.replace(/^@/, "");
+  if (bale && !/^-?\d+$/.test(contacts.bale)) links.push({ id: "bale", label: "بله", href: `https://ble.ir/${bale}` });
+  return links;
+}
+
+export async function ExpertContactsForOwner(ownerId: string): Promise<ExpertContacts | null> {
+  const id = String(ownerId || "").trim();
+  const user = id
+    ? (await DidarUser.findOne({ Id: id }).lean()) || (await DidarUser.findOne({ UserId: id }).lean())
+    : (await DidarUser.findOne({ IsOwner: true, IsDisabled: { $ne: true } }).lean()) ||
+      (await DidarUser.findOne({ IsDisabled: { $ne: true } }).lean());
+  return user ? ExpertContactsFromDoc(user) : null;
+}
+
+export async function SetExpertContacts(
+  didarId: string,
+  input: { telegram?: string; whatsapp?: string; rubika?: string; baleChatId?: string }
+): Promise<ExpertContacts> {
+  const record = await FindDidarUserByPanelId(didarId);
+  if (!record) {
+    throw new Error("کاربر یافت نشد.");
+  }
+  const next: Record<string, string> = {};
+  if ("telegram" in input) {
+    next.telegram = cleanContact(input.telegram);
+    if (next.telegram && !/^@?[A-Za-z0-9_]{3,32}$/.test(next.telegram) && !/^\+?\d{8,15}$/.test(next.telegram)) {
+      throw new Error("تلگرام باید نام کاربری یا شماره تماس باشد.");
+    }
+  }
+  if ("whatsapp" in input) {
+    next.whatsapp = ToEnglishDigits(cleanContact(input.whatsapp)).replace(/[^\d+]/g, "");
+    if (next.whatsapp && !/^\+?\d{8,15}$/.test(next.whatsapp)) {
+      throw new Error("واتساپ باید شماره تماس باشد.");
+    }
+  }
+  if ("rubika" in input) {
+    next.rubika = cleanContact(input.rubika).replace(/^@/, "");
+    if (next.rubika && !/^[A-Za-z0-9_]{3,32}$/.test(next.rubika)) {
+      throw new Error("روبیکا باید نام کاربری باشد.");
+    }
+  }
+  if ("baleChatId" in input) {
+    next.baleChatId = NormalizeBaleChatId(input.baleChatId);
+    if (next.baleChatId && !/^-?\d+$/.test(next.baleChatId) && !/^@[A-Za-z0-9_]{3,32}$/.test(next.baleChatId)) {
+      throw new Error("شناسه بله باید عددی (chat_id) یا نام کاربری با @ باشد.");
+    }
+  }
+  if (Object.keys(next).length) {
+    await DidarUser.updateOne({ _id: record._id }, { $set: next });
+  }
+  return ExpertContactsFromDoc({ ...asRecord(record.toObject()), ...next, bale: next.baleChatId });
 }
 
 export async function SetExpertBaleChatId(didarId: string, value: string): Promise<string> {
