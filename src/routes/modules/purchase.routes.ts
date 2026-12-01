@@ -96,7 +96,10 @@ export function CreatePurchaseRoutes(): Router {
     asyncHandler(async (req, res) => {
       const q = ToEnglishDigits(String(req.query.q || "")).trim();
       const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
-      const catalog = await ListCatalog(q, page, undefined, true);
+      const cat = String(req.query.cat || "").trim().slice(0, 80);
+      const sub = String(req.query.sub || "").trim().slice(0, 80);
+      const group = String(req.query.group || "").trim().slice(0, 80);
+      const catalog = await ListCatalog(q, page, undefined, true, { cat, sub, group });
       res.json({ ok: true, ...catalog });
     })
   );

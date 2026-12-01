@@ -12,6 +12,7 @@ import { PanelBaseUrl } from "../helpers/request";
 import { AcceptRequestFiles } from "../helpers/respond";
 import { IRAN_BANKS, ListCustomerPayments, SubmitCustomerPayment } from "../../utils/customer-payments";
 import { LoadSqlInvoices, LoadCustomerSqlInvoices, LoadSqlInvoiceItems } from "../../utils/sql-invoices";
+import { LoadProductCatalog } from "../../utils/product-catalog";
 
 /** Deals the customer can attach a payment to (only requests already linked to a Didar deal). */
 function paymentDealOptions(requests: Array<{ didarDealId: string; title: string; displayCode?: string }>) {
@@ -109,16 +110,29 @@ export function CreateCustomerRoutes(): Router {
     });
   }));
 
-  router.get("/requests/new", RequireCustomer, (req, res) => {
+  router.get("/requests/new", RequireCustomer, asyncHandler(async (req, res) => {
     const draft = req.session.requestDraft || "";
     delete req.session.requestDraft;
+    const categories = await LoadProductCatalog();
+    const catalogTree = categories
+      .filter((category) => category.count > 0)
+      .map((category) => ({
+        id: category.id,
+        title: category.title,
+        children: category.children.map((child) => ({
+          id: child.id,
+          title: child.title,
+          groups: child.groups.length > 1 ? child.groups.map((group) => ({ id: group.id, title: group.title })) : [],
+        })),
+      }));
     res.render("request-new", {
       title: "ثبت درخواست",
       page: "request-new",
       draft,
       captchaImage: AttachCaptcha(req),
+      catalogTree,
     });
-  });
+  }));
 
   router.post(
     "/requests/new",

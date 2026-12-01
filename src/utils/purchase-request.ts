@@ -35,7 +35,7 @@ import { SavePurchaseFiles, FormatPurchaseAttachmentsForDidar, PurchaseAttachmen
 import { InvalidateDidarCustomerCache, IsSameCacheDay } from "./cache";
 import config from "../config";
 import { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
-import { CATALOG_ITEM_PREFIX, FindCatalogItems, MatchDidarProducts } from "./product-catalog";
+import { CATALOG_ITEM_PREFIX, FindCatalogItems, ListFileCatalogPage, MatchDidarProducts } from "./product-catalog";
 
 export { PURCHASE_STATUS_DELETED, IsVisiblePurchaseStatus } from "./purchase-sync";
 
@@ -46,6 +46,9 @@ export type CatalogProduct = {
   unit: string;
   unitPrice: number;
   stock: string;
+  category?: string;
+  /** Sheet cells keyed by the column header, so each product table keeps its own fields. */
+  cells?: Record<string, string>;
 };
 
 export type PurchaseItemInput = {
@@ -152,6 +155,7 @@ export function CatalogFromProduct(doc: unknown): CatalogProduct | null {
     unit: textField(view, "Unit"),
     unitPrice: numberField(view, "UnitPrice", "Fee1", "FinalPrice"),
     stock,
+    category: textField(view, "CategoryTitle"),
   };
 }
 
@@ -159,23 +163,39 @@ export const CATALOG_PAGE_SIZE = 40;
 export const DIDAR_PRODUCT_FILTER = { source: "didar" };
 export const DIDAR_CATALOG_FILTER = { source: "didar", IsActive: { $ne: false } };
 
+export type CatalogTableColumn = { key: string; label: string };
+
 export type CatalogPage = {
   products: CatalogProduct[];
   page: number;
   total: number;
   done: boolean;
+  /** Present for the live file catalog. One header per sheet column that has a value. */
+  columns?: CatalogTableColumn[];
 };
 
-/** Customer search covers file-synced products too (cart id `catalog:<code>`); staff stay on Didar ids for deal items. */
-export async function ListCatalog(q = "", page = 1, limit = CATALOG_PAGE_SIZE, includeFileProducts = false): Promise<CatalogPage> {
+/** Customer search reads the live `products/` files (same list as /products). Staff stay on Didar ids for deal items. */
+export async function ListCatalog(
+  q = "",
+  page = 1,
+  limit = CATALOG_PAGE_SIZE,
+  includeFileProducts = false,
+  scope: { cat?: string; sub?: string; group?: string } = {}
+): Promise<CatalogPage> {
   const term = ToEnglishDigits(q).trim();
+  const size = Math.min(80, Math.max(1, Math.floor(limit) || CATALOG_PAGE_SIZE));
+  const current = Math.max(1, Math.floor(page) || 1);
+  if (includeFileProducts) {
+    const filePage = await ListFileCatalogPage(term, current, size, scope);
+    if (filePage) {
+      return filePage;
+    }
+  }
   const filter = {
     ...DIDAR_CATALOG_FILTER,
     ...(includeFileProducts ? { source: { $in: ["didar", "file"] } } : {}),
     ...DidarSearchFilter(term, ["Title", "Code", "ItemTitle", "ItemCode", "Description", "Unit", "CategoryTitle", "SubcategoryTitle", "Id"]),
   };
-  const size = Math.min(80, Math.max(1, Math.floor(limit) || CATALOG_PAGE_SIZE));
-  const current = Math.max(1, Math.floor(page) || 1);
   const skip = (current - 1) * size;
   const [rows, total] = await Promise.all([
     DidarProduct.find(filter).sort({ Title: 1, Code: 1 }).skip(skip).limit(size).lean(),

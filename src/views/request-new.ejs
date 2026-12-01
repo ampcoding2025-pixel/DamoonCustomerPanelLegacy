@@ -2,6 +2,7 @@
 <% const restoreItems = typeof flash !== "undefined" && flash && flash.type === "error"; %>
 <% const inputClass = "h-11 w-full rounded-2xl border border-brand/15 bg-paper px-3.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"; %>
 
+<% const cats = typeof catalogTree !== "undefined" && catalogTree ? catalogTree : []; %>
 <section class="space-y-4">
   <div class="page-hero">
     <p class="m-0 text-sm font-medium text-white/70">درخواست‌ها</p>
@@ -9,11 +10,58 @@
     <p class="mt-0 mb-0 text-sm text-white/75">کالاهای مورد نیاز را از فهرست محصولات انتخاب کنید یا مشخصات آن‌ها را خودتان وارد کنید. کارشناسان فروش درخواست شما را بررسی می‌کنند و پیش‌فاکتور در کارت همین درخواست نمایش داده می‌شود.</p>
   </div>
 
+  <div class="catalog-page">
+    <aside class="catalog-sidebar" data-catalog-sidebar>
+      <p class="catalog-sidebar-kicker">فهرست</p>
+      <strong class="catalog-sidebar-title">دسته‌بندی محصولات</strong>
+      <div class="catalog-sidebar-scroll">
+        <% cats.forEach((cat) => { %>
+        <div class="catalog-nav-group" data-catalog-nav-group>
+          <div class="catalog-nav-parent">
+            <a class="catalog-nav-link" href="#" data-request-scope data-cat="<%= cat.id %>" data-sub="" data-group="">
+              <span class="min-w-0 truncate"><%= cat.title %></span>
+            </a>
+            <% if (cat.children.length) { %>
+            <button class="catalog-nav-toggle" type="button" data-catalog-toggle aria-expanded="false" aria-label="باز و بسته کردن <%= cat.title %>">
+              <%- include("partials/icon", { name: "chevron", className: "size-4" }) %>
+            </button>
+            <% } %>
+          </div>
+          <% if (cat.children.length) { %>
+          <div class="catalog-nav-children">
+            <% cat.children.forEach((sub) => { %>
+            <% if (sub.groups.length) { %>
+            <div class="catalog-nav-group" data-catalog-nav-group>
+              <div class="catalog-nav-parent">
+                <a class="catalog-nav-link catalog-nav-child" href="#" data-request-scope data-cat="<%= cat.id %>" data-sub="<%= sub.id %>" data-group="">
+                  <span class="min-w-0 truncate"><%= sub.title %></span>
+                </a>
+                <button class="catalog-nav-toggle" type="button" data-catalog-toggle aria-expanded="false" aria-label="باز و بسته کردن <%= sub.title %>">
+                  <%- include("partials/icon", { name: "chevron", className: "size-4" }) %>
+                </button>
+              </div>
+              <div class="catalog-nav-children">
+                <% sub.groups.forEach((group) => { %>
+                <a class="catalog-nav-link catalog-nav-grandchild" href="#" data-request-scope data-cat="<%= cat.id %>" data-sub="<%= sub.id %>" data-group="<%= group.id %>"><%= group.title %></a>
+                <% }) %>
+              </div>
+            </div>
+            <% } else { %>
+            <a class="catalog-nav-link catalog-nav-child" href="#" data-request-scope data-cat="<%= cat.id %>" data-sub="<%= sub.id %>" data-group=""><%= sub.title %></a>
+            <% } %>
+            <% }) %>
+          </div>
+          <% } %>
+        </div>
+        <% }) %>
+      </div>
+    </aside>
+
+    <div class="catalog-main min-w-0 flex-1">
   <div class="grid items-start gap-4 lg:grid-cols-12">
-    <%# Product picker: first in the markup, so it sits on the right in RTL and on top on mobile. %>
-    <aside class="club-card p-5 sm:p-6 lg:sticky lg:top-4 lg:col-span-5" aria-labelledby="request-catalog-title" data-request-catalog>
+    <aside class="club-card p-5 sm:p-6 lg:col-span-12" aria-labelledby="request-catalog-title" data-request-catalog>
       <h2 class="mt-0 mb-1 text-lg font-bold text-brand" id="request-catalog-title">انتخاب از فهرست محصولات</h2>
-      <p class="mt-0 mb-4 text-sm text-muted">نام یا کد کالا را جستجو کنید و با دکمه «افزودن» آن را به درخواست اضافه کنید.</p>
+      <p class="mt-0 mb-4 text-sm text-muted">نام یا کد کالا را جستجو کنید. نتیجه زیر همین کادر می‌آید و با «افزودن به سبد» به سبد خرید اضافه می‌شود. تعداد در همه صفحه‌ها یکی است.</p>
       <label class="sr-only" for="request-catalog-search">جستجوی محصول</label>
       <div class="relative mb-3">
         <span class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-brand/55">
@@ -22,13 +70,13 @@
         <input class="<%= inputClass %> pr-11" id="request-catalog-search" type="search" autocomplete="off" placeholder="جستجوی نام یا کد کالا…" data-request-catalog-search />
       </div>
       <p class="mt-0 mb-2 text-xs text-muted" role="status" aria-live="polite" data-request-catalog-status></p>
-      <div class="max-h-[min(70vh,36rem)] overflow-y-auto rounded-2xl border border-brand/10">
-        <table class="w-full border-collapse text-sm">
+      <div class="max-h-[min(70vh,36rem)] overflow-auto rounded-2xl border border-brand/10" data-request-catalog-scroll>
+        <table class="w-full min-w-max border-collapse text-sm">
           <thead class="sticky top-0 z-10 bg-brand-soft text-right text-xs text-brand">
-            <tr>
+            <tr data-request-catalog-head>
               <th class="px-3 py-2.5 font-semibold" scope="col">کالا</th>
               <th class="w-20 px-3 py-2.5 font-semibold" scope="col">واحد</th>
-              <th class="w-28 px-3 py-2.5" scope="col"><span class="sr-only">افزودن</span></th>
+              <th class="min-w-36 px-3 py-2.5 font-semibold whitespace-nowrap" scope="col">سفارش</th>
             </tr>
           </thead>
           <tbody data-request-catalog-rows></tbody>
@@ -38,7 +86,7 @@
     </aside>
 
     <form
-      class="club-card space-y-5 p-5 sm:p-6 lg:col-span-7"
+      class="club-card space-y-5 p-5 sm:p-6 lg:col-span-12"
       method="post"
       action="/requests/new"
       enctype="multipart/form-data"
@@ -119,208 +167,7 @@
       </div>
     </form>
   </div>
+    </div>
+  </div>
 </section>
-
-<script>
-  (function () {
-    var form = document.querySelector("[data-request-form]");
-    if (!form) return;
-    var fa = function (n) { return Number(n || 0).toLocaleString("fa-IR"); };
-    var el = function (tag, className, text) {
-      var node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text != null) node.textContent = text;
-      return node;
-    };
-
-    // ---------- Request items (catalog picks and hand-typed products) ----------
-    var STORE = "damoon.request-items." + (form.getAttribute("data-customer-id") || "");
-    var MAX_QTY = 9999;
-    var MAX_MANUAL = 30;
-    var items = [];
-    var manualSeq = 0;
-    var list = form.querySelector("[data-request-items]");
-    var empty = form.querySelector("[data-request-items-empty]");
-    var count = form.querySelector("[data-request-items-count]");
-
-    function clampQty(value) {
-      var n = Math.floor(Number(String(value).replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })) || 0);
-      return Math.min(MAX_QTY, Math.max(1, n));
-    }
-
-    function save() {
-      try { window.sessionStorage.setItem(STORE, JSON.stringify(items)); } catch (err) {}
-    }
-
-    function renderItems() {
-      list.replaceChildren();
-      items.forEach(function (item) {
-        var li = el("li", "flex flex-wrap items-center gap-3 rounded-2xl bg-paper px-3 py-2.5");
-        var info = el("div", "min-w-0 flex-1");
-        info.append(el("p", "m-0 truncate text-sm font-semibold", item.title));
-        var meta = [item.code ? "کد " + item.code : "", item.unit].filter(Boolean).join(" · ");
-        var line = el("p", "mt-0.5 mb-0 text-xs text-muted", meta || " ");
-        if (item.manual) line.prepend(el("span", "ml-1.5 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800", "واردشده دستی"));
-        info.append(line);
-
-        var qtyLabel = el("label", "flex items-center gap-1.5 text-xs text-muted", "تعداد");
-        var qty = el("input", "h-9 w-20 rounded-xl border border-brand/15 bg-white px-2 text-center text-sm outline-none focus:border-brand");
-        qty.type = "number"; qty.min = "1"; qty.max = String(MAX_QTY); qty.value = String(item.quantity);
-        qty.setAttribute("aria-label", "تعداد " + item.title);
-        qty.addEventListener("change", function () { item.quantity = clampQty(qty.value); qty.value = String(item.quantity); save(); });
-        qtyLabel.append(qty);
-
-        var remove = el("button", "grid size-9 place-items-center rounded-full text-muted hover:bg-red-50 hover:text-red-700", "×");
-        remove.type = "button";
-        remove.setAttribute("aria-label", "حذف " + item.title + " از درخواست");
-        remove.addEventListener("click", function () {
-          items = items.filter(function (other) { return other.key !== item.key; });
-          renderItems(); renderRowsState(); save();
-        });
-
-        li.append(info, qtyLabel, remove);
-        list.append(li);
-      });
-      empty.classList.toggle("hidden", items.length > 0);
-      count.textContent = fa(items.length);
-    }
-
-    function addCatalog(product) {
-      var existing = items.find(function (item) { return item.key === product.id; });
-      if (existing) existing.quantity = Math.min(MAX_QTY, existing.quantity + 1);
-      else items.push({ key: product.id, id: product.id, title: product.title, code: product.code || "", unit: product.unit || "", quantity: 1, manual: false });
-      renderItems(); renderRowsState(); save();
-    }
-
-    // ---------- Manual entry ----------
-    var manualTitle = form.querySelector("[data-manual-title]");
-    var manualCode = form.querySelector("[data-manual-code]");
-    var manualQty = form.querySelector("[data-manual-quantity]");
-    var manualUnit = form.querySelector("[data-manual-unit]");
-    var manualError = form.querySelector("[data-manual-error]");
-    function addManual() {
-      var title = manualTitle.value.trim();
-      var problem = !title ? "لطفاً نام کالا را وارد کنید." : items.filter(function (i) { return i.manual; }).length >= MAX_MANUAL ? "حداکثر " + fa(MAX_MANUAL) + " کالا را می‌توانید به‌صورت دستی اضافه کنید." : "";
-      manualError.textContent = problem;
-      manualError.classList.toggle("hidden", !problem);
-      if (problem) { manualTitle.focus(); return; }
-      manualSeq += 1;
-      items.push({ key: "manual:" + Date.now() + ":" + manualSeq, title: title, code: manualCode.value.trim(), unit: manualUnit.value.trim(), quantity: clampQty(manualQty.value), manual: true });
-      manualTitle.value = ""; manualCode.value = ""; manualUnit.value = ""; manualQty.value = "1";
-      renderItems(); save(); manualTitle.focus();
-    }
-    form.querySelector("[data-manual-add]").addEventListener("click", addManual);
-    [manualTitle, manualCode, manualQty, manualUnit].forEach(function (input) {
-      // Enter adds the product instead of submitting the whole request.
-      input.addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); addManual(); } });
-    });
-
-    // ---------- Product search table ----------
-    var panel = document.querySelector("[data-request-catalog]");
-    var search = panel.querySelector("[data-request-catalog-search]");
-    var rows = panel.querySelector("[data-request-catalog-rows]");
-    var status = panel.querySelector("[data-request-catalog-status]");
-    var more = panel.querySelector("[data-request-catalog-more]");
-    var shown = [];
-    var page = 1;
-    var query = "";
-    var timer = 0;
-    var request = null;
-
-    function renderRowsState() {
-      rows.querySelectorAll("[data-product-id]").forEach(function (button) {
-        var item = items.find(function (i) { return i.key === button.getAttribute("data-product-id"); });
-        button.textContent = item ? "✓ " + fa(item.quantity) + " عدد" : "افزودن";
-        button.className = item
-          ? "inline-flex h-8 items-center rounded-full bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
-          : "inline-flex h-8 items-center rounded-full bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark";
-        button.setAttribute("aria-label", item ? "افزودن یک عدد دیگر" : "افزودن به درخواست");
-      });
-    }
-
-    function appendRows(products) {
-      products.forEach(function (product) {
-        var tr = el("tr", "border-t border-brand/10 hover:bg-brand-soft/40");
-        var name = el("td", "px-3 py-2.5");
-        name.append(el("span", "block font-semibold leading-6", product.title));
-        if (product.code) name.append(el("span", "block text-xs text-muted", "کد " + product.code));
-        var unit = el("td", "px-3 py-2.5 text-xs text-muted", product.unit || "—");
-        var action = el("td", "px-3 py-2.5 text-left");
-        var button = el("button", "", "افزودن");
-        button.type = "button";
-        button.setAttribute("data-product-id", product.id);
-        button.addEventListener("click", function () { addCatalog(product); });
-        action.append(button);
-        tr.append(name, unit, action);
-        rows.append(tr);
-      });
-      renderRowsState();
-    }
-
-    function load(reset) {
-      if (request) request.abort();
-      request = new AbortController();
-      if (reset) { page = 1; shown = []; rows.replaceChildren(); }
-      status.textContent = "در حال جستجو…";
-      var params = new URLSearchParams({ q: query, page: String(page) });
-      fetch("/purchase-requests/catalog?" + params.toString(), { headers: { Accept: "application/json" }, credentials: "same-origin", signal: request.signal })
-        .then(function (res) { return res.json().then(function (data) { if (!res.ok || !data.ok) throw new Error(data.message || ""); return data; }); })
-        .then(function (data) {
-          var products = data.products || [];
-          shown = shown.concat(products);
-          appendRows(products);
-          var total = Number(data.total) || shown.length;
-          status.textContent = !shown.length
-            ? (query ? "محصولی با عبارت «" + query + "» یافت نشد. می‌توانید مشخصات کالا را به‌صورت دستی وارد کنید." : "فهرست محصولات خالی است.")
-            : (query ? fa(total) + " محصول برای «" + query + "»" : fa(total) + " محصول در فهرست") + (total > shown.length ? " — " + fa(shown.length) + " مورد نمایش داده شده است" : "");
-          more.classList.toggle("hidden", data.done || shown.length >= total);
-          more.classList.toggle("inline-flex", !(data.done || shown.length >= total));
-        })
-        .catch(function (err) {
-          if (err.name === "AbortError") return;
-          status.textContent = "دریافت فهرست محصولات انجام نشد. لطفاً دوباره تلاش کنید.";
-        });
-    }
-
-    search.addEventListener("input", function () {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(function () { query = search.value.trim(); load(true); }, 250);
-    });
-    search.addEventListener("keydown", function (event) { if (event.key === "Enter") event.preventDefault(); });
-    more.addEventListener("click", function () { page += 1; load(false); });
-
-    // ---------- Captcha and submit ----------
-    var formError = form.querySelector("[data-request-form-error]");
-    var refresh = form.querySelector("[data-captcha-refresh]");
-    var image = form.querySelector("[data-captcha-image]");
-    if (refresh && image) {
-      refresh.addEventListener("click", function () {
-        fetch("/captcha", { headers: { Accept: "application/json" }, credentials: "same-origin" })
-          .then(function (res) { return res.json(); })
-          .then(function (data) { if (data && data.image) image.src = data.image; })
-          .catch(function () {});
-      });
-    }
-
-    form.addEventListener("submit", function (event) {
-      var description = form.querySelector("#request-description").value.trim();
-      var problem = !items.length && description.length < 5 ? "لطفاً دست‌کم یک کالا به درخواست اضافه کنید یا درخواست خود را در چند کلمه شرح دهید." : "";
-      formError.textContent = problem;
-      formError.classList.toggle("hidden", !problem);
-      if (problem) { event.preventDefault(); return; }
-      form.querySelector("[data-request-items-field]").value = JSON.stringify(items.filter(function (i) { return !i.manual; }).map(function (i) { return { id: i.id, quantity: i.quantity }; }));
-      form.querySelector("[data-request-manual-field]").value = JSON.stringify(items.filter(function (i) { return i.manual; }).map(function (i) { return { title: i.title, code: i.code, quantity: i.quantity, unit: i.unit }; }));
-      save();
-    });
-
-    // Restore the list only after a failed submit; a fresh visit starts empty.
-    try {
-      if (form.getAttribute("data-restore-items") === "1") items = JSON.parse(window.sessionStorage.getItem(STORE) || "[]") || [];
-      else window.sessionStorage.removeItem(STORE);
-    } catch (err) { items = []; }
-    renderItems();
-    load(true);
-  })();
-</script>
-
 <%- include("partials/panel-end") %>

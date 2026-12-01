@@ -3,8 +3,9 @@ import { promises as fs } from "fs";
 import path from "path";
 import ExcelJS from "exceljs";
 import { DidarProduct } from "../models/didar-product";
-import { CatalogFromProduct, DIDAR_CATALOG_FILTER, type CatalogProduct } from "./purchase-request";
+import { CatalogFromProduct, DIDAR_CATALOG_FILTER, type CatalogPage, type CatalogProduct } from "./purchase-request";
 import { PersianLooseSource } from "./didar-grid-query";
+import { ToEnglishDigits } from "./password";
 
 export type CatalogCell = string | number;
 
@@ -438,6 +439,138 @@ export function CatalogToProductDocs(categories: CatalogCategory[], syncedAt = n
     }
   }
   return [...docs.values()];
+}
+
+/** Pages the live `products/` catalog. Same rows as /products, not the synced Mongo copy. */
+export function PageCatalogProducts(docs: Record<string, unknown>[], term: string, page: number, limit: number): CatalogPage {
+  const q = ToEnglishDigits(term).trim();
+  const size = Math.min(80, Math.max(1, Math.floor(limit) || 40));
+  const current = Math.max(1, Math.floor(page) || 1);
+  const skip = (current - 1) * size;
+  const rx = q ? new RegExp(PersianLooseSource(q), "i") : null;
+  const matched = docs.filter((doc) => {
+    if (!rx) {
+      return true;
+    }
+    // Category and sheet titles are chosen from the sidebar. Matching them here
+    // makes a word like «شیر» return every row in «شیرآلات».
+    return rx.test([doc.Title, doc.Code, doc.Description, doc.Unit].join(" "));
+  });
+  const codeOnly = (doc: Record<string, unknown>) => {
+    const title = String(doc.Title ?? "").trim();
+    const code = String(doc.Code ?? "").trim();
+    return !title || title === code;
+  };
+  matched.sort(
+    (a, b) =>
+      Number(codeOnly(a)) - Number(codeOnly(b)) ||
+      String(a.Title).localeCompare(String(b.Title), "fa") ||
+      String(a.Code).localeCompare(String(b.Code), "fa")
+  );
+  const slice = matched.slice(skip, skip + size);
+  const products = slice.map(CatalogFromProduct).filter((item): item is CatalogProduct => Boolean(item));
+  return { products, page: current, total: matched.length, done: skip + slice.length >= matched.length };
+}
+
+/** Customer picker. Null when `products/` has no rows, so the caller can fall back to Didar. */
+export async function ListFileCatalogPage(
+  q: string,
+  page: number,
+  limit: number,
+  scope: { cat?: string; sub?: string; group?: string } = {}
+): Promise<CatalogPage | null> {
+  const categories = await LoadProductCatalog();
+  if (!categories.some((category) => category.count > 0)) {
+    return null;
+  }
+  let scoped = categories;
+  if (scope.cat) {
+    const category = categories.find((item) => item.id === scope.cat);
+    if (!category) {
+      return { products: [], page: 1, total: 0, done: true };
+    }
+    let children = scope.sub ? category.children.filter((child) => child.id === scope.sub) : category.children;
+    if (scope.group) {
+      children = children.map((child) => ({ ...child, groups: child.groups.filter((group) => group.id === scope.group) }));
+    }
+    scoped = [{ ...category, children, count: children.reduce((sum, child) => sum + child.count, 0) }];
+  }
+  const groups: { group: CatalogGroup; category: string }[] = [];
+  for (const category of scoped) {
+    for (const child of category.children) {
+      for (const group of child.groups) {
+        if (group.rows.length) groups.push({ group, category: category.title });
+      }
+    }
+  }
+  return PageSheetRows(groups, q, page, limit);
+}
+
+/** Pages sheet rows and keeps every filled column, not only the name and the code. */
+function PageSheetRows(
+  groups: { group: CatalogGroup; category: string }[],
+  term: string,
+  page: number,
+  limit: number
+): CatalogPage {
+  const q = ToEnglishDigits(term).trim();
+  const size = Math.min(80, Math.max(1, Math.floor(limit) || 40));
+  const current = Math.max(1, Math.floor(page) || 1);
+  const rx = q ? new RegExp(PersianLooseSource(q), "i") : null;
+  const seen = new Set<string>();
+  const matched: CatalogProduct[] = [];
+  const usedGroups: CatalogGroup[] = [];
+
+  for (const { group, category } of groups) {
+    const unitField = group.columns.find((column) => /واحد|unit/i.test(column.headerName))?.field;
+    for (const row of group.rows) {
+      const code = String(row[group.codeField] ?? "").trim();
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      const cells: Record<string, string> = {};
+      for (const column of group.columns) {
+        const value = String(row[column.field] ?? "").trim();
+        if (!value) continue;
+        cells[column.headerName] = value;
+      }
+      const title = String(row[group.titleField] ?? "").trim() || code;
+      const haystack = [title, code, ...Object.values(cells)].join(" ");
+      if (rx && !rx.test(haystack)) continue;
+      if (!usedGroups.includes(group)) usedGroups.push(group);
+      matched.push({
+        id: CATALOG_ITEM_PREFIX + code,
+        title,
+        code,
+        unit: unitField ? String(row[unitField] ?? "").trim() : "",
+        unitPrice: 0,
+        stock: "",
+        category,
+        cells,
+      });
+    }
+  }
+
+  const codeOnly = (product: CatalogProduct) => !product.title || product.title === product.code;
+  matched.sort(
+    (a, b) =>
+      Number(codeOnly(a)) - Number(codeOnly(b)) ||
+      a.title.localeCompare(b.title, "fa") ||
+      a.code.localeCompare(b.code, "fa")
+  );
+  const skip = (current - 1) * size;
+  const products = matched.slice(skip, skip + size);
+  const headers: string[] = [];
+  const headerSeen = new Set<string>();
+  for (const group of usedGroups) {
+    for (const column of group.columns) {
+      if (headerSeen.has(column.headerName)) continue;
+      if (!matched.some((product) => product.cells?.[column.headerName])) continue;
+      headerSeen.add(column.headerName);
+      headers.push(column.headerName);
+    }
+  }
+  const columns = headers.map((header) => ({ key: header, label: header }));
+  return { products, columns, page: current, total: matched.length, done: skip + products.length >= matched.length };
 }
 
 /** Writes every `products/` row into the products table and drops file rows that no longer exist. */

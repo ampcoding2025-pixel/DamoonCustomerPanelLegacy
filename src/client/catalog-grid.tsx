@@ -193,13 +193,129 @@ function GridQtyStepper({ quantity, onChange }: { quantity: number; onChange: (n
   return <span className="flex h-full items-center" ref={ref} />;
 }
 
+interface FacetOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+interface ColumnFacet {
+  field: string;
+  headerName: string;
+  options: FacetOption[];
+}
+
+/** One filter section per table column, with the values that column actually contains. */
+function columnFacets(columns: CatalogColumn[], rows: CatalogRow[]): ColumnFacet[] {
+  return columns.map((column) => {
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const raw = row[column.field];
+      const value = raw == null || raw === "" ? "" : String(raw);
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
+    const options = [...counts.entries()]
+      .map(([value, count]) => ({
+        value,
+        count,
+        label: value === "" ? "خالی" : column.numeric ? formatNumber(value) : value,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, "fa"));
+    return { field: column.field, headerName: column.headerName, options };
+  });
+}
+
+function ColumnFilterList({
+  facets,
+  picked,
+  onToggle,
+  onClear,
+}: {
+  facets: ColumnFacet[];
+  picked: Record<string, string[]>;
+  onToggle: (field: string, value: string) => void;
+  onClear: () => void;
+}) {
+  const [query, setQuery] = useState<Record<string, string>>({});
+  const active = Object.values(picked).reduce((sum, values) => sum + values.length, 0);
+
+  return (
+    <aside className="catalog-filters" aria-label="فیلتر محصولات">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <p className="m-0 text-[11px] font-bold tracking-wide text-muted">فیلتر</p>
+          <strong className="text-sm text-brand">ستون‌های این جدول</strong>
+        </div>
+        {active ? (
+          <button className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand hover:bg-brand hover:text-white" type="button" onClick={onClear}>
+            پاک کردن
+          </button>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-2">
+        {facets.map((facet, index) => {
+          const selected = picked[facet.field] || [];
+          const needle = normalizeText(query[facet.field] || "");
+          const options = needle ? facet.options.filter((option) => normalizeText(option.label).includes(needle)) : facet.options;
+          return (
+            <details key={facet.field} className="catalog-filter-group" defaultOpen={index < 3}>
+              <summary>
+                <span className="min-w-0 truncate">{facet.headerName}</span>
+                <span className="catalog-filter-count">{FaNumber(selected.length || facet.options.length)}</span>
+              </summary>
+              {facet.options.length > 8 ? (
+                <input
+                  className="catalog-filter-search"
+                  type="search"
+                  value={query[facet.field] || ""}
+                  placeholder="جستجو در این ستون"
+                  aria-label={`جستجو در ${facet.headerName}`}
+                  onChange={(event) => setQuery((current) => ({ ...current, [facet.field]: event.target.value }))}
+                />
+              ) : null}
+              <ul className="catalog-filter-options">
+                {options.length ? (
+                  options.map((option, optionIndex) => {
+                    const id = `filter-${facet.field}-${optionIndex}`;
+                    const checked = selected.includes(option.value);
+                    return (
+                      <li key={option.value || "empty"}>
+                        <label htmlFor={id}>
+                          <input
+                            id={id}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => onToggle(facet.field, option.value)}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                          <span className="catalog-filter-count">{FaNumber(option.count)}</span>
+                        </label>
+                      </li>
+                    );
+                  })
+                ) : (
+                  <li className="px-2 py-2 text-xs text-muted">موردی نیست</li>
+                )}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
 function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; customerId: string }) {
   const { columns, rows, codeField, titleField, matches } = config;
   const [api, setApi] = useState<GridApi<CatalogRow> | null>(null);
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(rows.length);
   const [filtered, setFiltered] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
   const searchRef = useRef("");
+  const pickedRef = useRef(picked);
+  const facets = useMemo(() => columnFacets(columns, rows), [columns, rows]);
+  const facetActive = Object.values(picked).some((values) => values.length > 0);
 
   const searchIndex = useMemo(() => {
     const index = new WeakMap<CatalogRow, string>();
@@ -294,12 +410,28 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
     setFiltered(grid.isAnyFilterPresent());
   }, []);
 
-  const isExternalFilterPresent = useCallback(() => searchRef.current !== "", []);
+  const isExternalFilterPresent = useCallback(
+    () => searchRef.current !== "" || Object.values(pickedRef.current).some((values) => values.length > 0),
+    []
+  );
   const doesExternalFilterPass = useCallback(
     (node: IRowNode<CatalogRow>) => {
       const terms = searchRef.current.split(" ").filter(Boolean);
       const text = node.data ? searchIndex.get(node.data) || "" : "";
-      return terms.every((term) => text.includes(term));
+      if (!terms.every((term) => text.includes(term))) {
+        return false;
+      }
+      for (const [field, values] of Object.entries(pickedRef.current)) {
+        if (!values.length || !node.data) {
+          continue;
+        }
+        const raw = node.data[field];
+        const value = raw == null || raw === "" ? "" : String(raw);
+        if (!values.includes(value)) {
+          return false;
+        }
+      }
+      return true;
     },
     [searchIndex]
   );
@@ -308,6 +440,19 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
     searchRef.current = normalizeText(search);
     api?.onFilterChanged();
   }, [search, api]);
+
+  useEffect(() => {
+    pickedRef.current = picked;
+    api?.onFilterChanged();
+  }, [picked, api]);
+
+  function toggleFacet(field: string, value: string): void {
+    setPicked((current) => {
+      const list = current[field] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...current, [field]: next };
+    });
+  }
 
   useEffect(() => {
     if (!api || !showCart) {
@@ -325,12 +470,14 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
   function clearFilters() {
     setSearch("");
     searchRef.current = "";
+    setPicked({});
     api?.setFilterModel(null);
     api?.onFilterChanged();
   }
 
   return (
-    <div>
+    <div className="catalog-sheet">
+      <div className="min-w-0 flex-1">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-paper px-3.5 text-sm outline-none focus:border-brand"
@@ -344,7 +491,7 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
           <span className="text-xs font-semibold text-muted">
             {shown === rows.length ? `${FaNumber(rows.length)} محصول` : `${FaNumber(shown)} از ${FaNumber(rows.length)} محصول`}
           </span>
-          {filtered ? (
+          {filtered || facetActive || search ? (
             <button
               className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
               type="button"
@@ -384,6 +531,8 @@ function CatalogGridApp({ config, customerId }: { config: CatalogTableConfig; cu
           />
         </AgGridProvider>
       </div>
+      </div>
+      <ColumnFilterList facets={facets} picked={picked} onToggle={toggleFacet} onClear={() => setPicked({})} />
     </div>
   );
 }

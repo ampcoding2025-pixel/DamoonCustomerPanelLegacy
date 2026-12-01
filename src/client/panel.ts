@@ -3,6 +3,7 @@ import { WirePanelCart } from "./cart";
 import { WireCatalogPage } from "./catalog";
 import { WireDealWorkspace } from "./deal-workspace";
 import { WireProductSearch } from "./product-search";
+import { WireRequestForm } from "./request-form";
 
 (function () {
   const drawer = document.querySelector("[data-panel-drawer]");
@@ -1261,6 +1262,7 @@ import { WireProductSearch } from "./product-search";
 
   WirePanelCart();
   WireCatalogPage();
+  WireRequestForm();
   WirePurchaseForm();
   WirePurchaseHistory();
   WirePurchaseReview();
