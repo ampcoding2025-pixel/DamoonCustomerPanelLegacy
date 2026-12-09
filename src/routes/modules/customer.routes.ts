@@ -174,7 +174,11 @@ export function CreateCustomerRoutes(): Router {
         }
         const note = [description, manual.note].filter(Boolean).join("\n\n");
         await CreatePurchaseRequest(customer, items, note, uploaded, PanelBaseUrl(req));
-        req.session.flash = { type: "ok", message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت." };
+        req.session.flash = {
+          type: "ok",
+          message: "درخواست شما با موفقیت ثبت شد. کارشناسان ما به‌زودی با شما تماس خواهند گرفت.",
+          clearCart: items.length > 0,
+        };
         res.redirect("/requests");
       } catch (err) {
         req.session.requestDraft = description;

@@ -16,4 +16,5 @@ export interface SessionUser {
 export interface FlashMessage {
   type: "ok" | "error";
   message: string;
+  clearCart?: boolean;
 }

@@ -939,7 +939,10 @@ export async function ListPurchaseHistoryPageForCustomer(
   customerDidarId = "",
   page = 1
 ): Promise<PurchaseHistoryPage> {
-  const rows = await ListPurchaseRequests(customerMongoId, customerDidarId);
+  const rows = (await ListPurchaseRequests(customerMongoId, customerDidarId)).filter((row) => {
+    const label = DealStatusLabel(row.status, row.pipelineStageTitle);
+    return label !== "تأیید شده" && label !== "رد شده";
+  });
   const limit = PURCHASE_HISTORY_PAGE_SIZE;
   const total = rows.length;
   const pageCount = Math.max(1, Math.ceil(total / limit) || 1);

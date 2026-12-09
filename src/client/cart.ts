@@ -254,6 +254,10 @@ export function WirePanelCart(): void {
   }
 
   const customerId = root.getAttribute("data-customer-id") || "";
+  if (customerId && root.hasAttribute("data-clear-cart")) {
+    ClearCart(customerId);
+    root.removeAttribute("data-clear-cart");
+  }
 
   function isOpen(): boolean {
     return !panel!.classList.contains("hidden");
