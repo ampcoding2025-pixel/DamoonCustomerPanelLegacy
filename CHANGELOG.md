@@ -1,3 +1,4 @@
+<!-- Release history for maintainers and operators. -->
 # Changelog
 
 All notable changes to Damoon Customer Panel are documented in this file.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Installs the panel's systemd unit using the selected runtime and service account.
 set -euo pipefail
 
 SERVICE_NAME="damoon-panel"

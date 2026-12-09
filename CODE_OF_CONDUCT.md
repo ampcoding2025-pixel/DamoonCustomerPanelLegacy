@@ -1,3 +1,4 @@
+<!-- Community conduct and reporting expectations. -->
 # Code of Conduct
 
 ## Our pledge

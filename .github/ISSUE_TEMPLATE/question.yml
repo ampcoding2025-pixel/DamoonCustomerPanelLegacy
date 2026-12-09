@@ -1,3 +1,4 @@
+# Collects context for questions from project contributors.
 name: Internal question
 description: Ask a setup or product question (Damoon staff only).
 title: "[Question] "

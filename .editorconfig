@@ -1,3 +1,4 @@
+# Shared indentation and line-ending defaults for repository contributors.
 root = true
 
 [*]

@@ -1,3 +1,4 @@
+<!-- Support channels for project users. -->
 # Support
 
 Damoon Customer Panel is proprietary software used exclusively by Damoon Company.

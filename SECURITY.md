@@ -1,3 +1,4 @@
+<!-- Private reporting process for security issues. -->
 # Security Policy
 
 Damoon Customer Panel handles customer records, session cookies, and CRM credentials.

@@ -1,3 +1,4 @@
+# Collects reproduction details for bug reports.
 name: Bug report
 description: Report a defect in Damoon Customer Panel (authorized staff only).
 title: "[Bug] "

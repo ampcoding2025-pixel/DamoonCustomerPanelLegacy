@@ -1,3 +1,4 @@
+<!-- Project stewardship and decision-making. -->
 # Governance
 
 Damoon Customer Panel is owned exclusively by Damoon Company.

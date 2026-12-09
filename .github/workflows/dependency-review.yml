@@ -1,3 +1,4 @@
+# Reviews dependency changes introduced by pull requests.
 name: Dependency review
 
 on:

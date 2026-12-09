@@ -1,3 +1,4 @@
+// Type-checks the server and browser sources without emitting build output.
 {
   "compilerOptions": {
     "target": "ES2022",

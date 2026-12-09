@@ -1,3 +1,4 @@
+# Configures categorization for generated release notes.
 changelog:
   exclude:
     labels:

@@ -1,3 +1,4 @@
+# Runs repository build and validation checks in GitHub Actions.
 name: CI
 
 on:

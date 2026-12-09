@@ -1,3 +1,4 @@
+<!-- Contribution workflow for repository changes. -->
 # Contributing
 
 Thank you for your interest in Damoon Customer Panel.

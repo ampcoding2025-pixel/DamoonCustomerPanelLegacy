@@ -1,3 +1,4 @@
+# Defines the systemd process and restart policy for the panel.
 [Unit]
 Description=Damoon Customer Panel (Express)
 Documentation=https://github.com/ahmadreza-log/damoon-customer-panel

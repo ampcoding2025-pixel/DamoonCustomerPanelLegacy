@@ -1,3 +1,4 @@
+# Runs CodeQL analysis on repository code.
 name: CodeQL
 
 on:
