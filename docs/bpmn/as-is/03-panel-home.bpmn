@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_PanelHome"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_PanelHome" name="AS-IS Authenticated home routing" isExecutable="false">
+    <bpmn:documentation>Source: panel.routes.ts; ExposeUser in middleware/auth.ts loads settings/nav/catalog</bpmn:documentation>
+    <bpmn:startEvent id="S" name="GET /">
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T0" name="ExposeUser (session refresh)">
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G1" name="Authenticated?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E0" name="Redirect /login">
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G2" name="Role?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="TCust" name="Customer dashboard">
+    </bpmn:userTask>
+    <bpmn:userTask id="TExp" name="Expert home / redirect">
+    </bpmn:userTask>
+    <bpmn:userTask id="TMem" name="Member/Developer panel">
+    </bpmn:userTask>
+    <bpmn:endEvent id="E1" name="Render EJS">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="b1" sourceRef="S" targetRef="T0" />
+    <bpmn:sequenceFlow id="b2" sourceRef="T0" targetRef="G1" />
+    <bpmn:sequenceFlow id="b3" name="no" sourceRef="G1" targetRef="E0" />
+    <bpmn:sequenceFlow id="b4" name="yes" sourceRef="G1" targetRef="G2" />
+    <bpmn:sequenceFlow id="b5" name="customer" sourceRef="G2" targetRef="TCust" />
+    <bpmn:sequenceFlow id="b6" name="expert" sourceRef="G2" targetRef="TExp" />
+    <bpmn:sequenceFlow id="b7" name="member/dev" sourceRef="G2" targetRef="TMem" />
+    <bpmn:sequenceFlow id="b8" sourceRef="TCust" targetRef="E1" />
+    <bpmn:sequenceFlow id="b9" sourceRef="TExp" targetRef="E1" />
+    <bpmn:sequenceFlow id="b10" sourceRef="TMem" targetRef="E1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_PanelHome">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_PanelHome" bpmnElement="Process_AsIs_PanelHome">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T0_di" bpmnElement="T0">
+        <dc:Bounds x="340" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G1_di" bpmnElement="G1" isMarkerVisible="true">
+        <dc:Bounds x="520" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E0_di" bpmnElement="E0">
+        <dc:Bounds x="700" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G2_di" bpmnElement="G2" isMarkerVisible="true">
+        <dc:Bounds x="880" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TCust_di" bpmnElement="TCust">
+        <dc:Bounds x="1060" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TExp_di" bpmnElement="TExp">
+        <dc:Bounds x="1240" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TMem_di" bpmnElement="TMem">
+        <dc:Bounds x="1420" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E1_di" bpmnElement="E1">
+        <dc:Bounds x="1600" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="b1_di" bpmnElement="b1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b2_di" bpmnElement="b2">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="520" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b3_di" bpmnElement="b3">
+        <di:waypoint x="570" y="165" />
+        <di:waypoint x="700" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b4_di" bpmnElement="b4">
+        <di:waypoint x="570" y="165" />
+        <di:waypoint x="880" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b5_di" bpmnElement="b5">
+        <di:waypoint x="930" y="165" />
+        <di:waypoint x="1060" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b6_di" bpmnElement="b6">
+        <di:waypoint x="930" y="165" />
+        <di:waypoint x="1240" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b7_di" bpmnElement="b7">
+        <di:waypoint x="930" y="165" />
+        <di:waypoint x="1420" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b8_di" bpmnElement="b8">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b9_di" bpmnElement="b9">
+        <di:waypoint x="1360" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="b10_di" bpmnElement="b10">
+        <di:waypoint x="1540" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

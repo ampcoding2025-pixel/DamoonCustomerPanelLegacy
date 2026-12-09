@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_Overview"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_Overview" name="AS-IS Damoon Customer Club — flow map overview" isExecutable="false">
+    <bpmn:documentation>Index of implemented AS-IS flows. Open sibling *.bpmn files for detail. See docs/README-AS-IS.md.</bpmn:documentation>
+    <bpmn:startEvent id="S" name="User / System event">
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="G" name="Flow family" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="A" name="Auth (01–02)">
+    </bpmn:task>
+    <bpmn:task id="B" name="Panel/Catalog (03–04)">
+    </bpmn:task>
+    <bpmn:task id="C" name="Purchase (05–06)">
+    </bpmn:task>
+    <bpmn:task id="D" name="Finance/Payments (07–08)">
+    </bpmn:task>
+    <bpmn:task id="E" name="Didar sync/webhook (09–10)">
+    </bpmn:task>
+    <bpmn:task id="F" name="Bale/SMS/Settings (11–13)">
+    </bpmn:task>
+    <bpmn:task id="H" name="Expert/Account (14–15)">
+    </bpmn:task>
+    <bpmn:endEvent id="End" name="See detailed BPMN files">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="p1" sourceRef="S" targetRef="G" />
+    <bpmn:sequenceFlow id="p2" sourceRef="G" targetRef="A" />
+    <bpmn:sequenceFlow id="p3" sourceRef="G" targetRef="B" />
+    <bpmn:sequenceFlow id="p4" sourceRef="G" targetRef="C" />
+    <bpmn:sequenceFlow id="p5" sourceRef="G" targetRef="D" />
+    <bpmn:sequenceFlow id="p6" sourceRef="G" targetRef="E" />
+    <bpmn:sequenceFlow id="p7" sourceRef="G" targetRef="F" />
+    <bpmn:sequenceFlow id="p8" sourceRef="G" targetRef="H" />
+    <bpmn:sequenceFlow id="p9" sourceRef="A" targetRef="End" />
+    <bpmn:sequenceFlow id="p10" sourceRef="B" targetRef="End" />
+    <bpmn:sequenceFlow id="p11" sourceRef="C" targetRef="End" />
+    <bpmn:sequenceFlow id="p12" sourceRef="D" targetRef="End" />
+    <bpmn:sequenceFlow id="p13" sourceRef="E" targetRef="End" />
+    <bpmn:sequenceFlow id="p14" sourceRef="F" targetRef="End" />
+    <bpmn:sequenceFlow id="p15" sourceRef="H" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_Overview">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_Overview" bpmnElement="Process_AsIs_Overview">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_di" bpmnElement="G" isMarkerVisible="true">
+        <dc:Bounds x="340" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_di" bpmnElement="A">
+        <dc:Bounds x="520" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_di" bpmnElement="B">
+        <dc:Bounds x="700" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="C_di" bpmnElement="C">
+        <dc:Bounds x="880" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_di" bpmnElement="D">
+        <dc:Bounds x="1060" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_di" bpmnElement="E">
+        <dc:Bounds x="160" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="F_di" bpmnElement="F">
+        <dc:Bounds x="340" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_di" bpmnElement="H">
+        <dc:Bounds x="520" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="700" y="340" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="p1_di" bpmnElement="p1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p2_di" bpmnElement="p2">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="520" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p3_di" bpmnElement="p3">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="700" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p4_di" bpmnElement="p4">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="880" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p5_di" bpmnElement="p5">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="1060" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p6_di" bpmnElement="p6">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="275" y="165" />
+        <di:waypoint x="275" y="380" />
+        <di:waypoint x="160" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p7_di" bpmnElement="p7">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="365" y="165" />
+        <di:waypoint x="365" y="380" />
+        <di:waypoint x="340" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p8_di" bpmnElement="p8">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="455" y="165" />
+        <di:waypoint x="455" y="380" />
+        <di:waypoint x="520" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p9_di" bpmnElement="p9">
+        <di:waypoint x="640" y="180" />
+        <di:waypoint x="670" y="180" />
+        <di:waypoint x="670" y="358" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p10_di" bpmnElement="p10">
+        <di:waypoint x="820" y="180" />
+        <di:waypoint x="760" y="180" />
+        <di:waypoint x="760" y="358" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p11_di" bpmnElement="p11">
+        <di:waypoint x="1000" y="180" />
+        <di:waypoint x="850" y="180" />
+        <di:waypoint x="850" y="358" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p12_di" bpmnElement="p12">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="940" y="180" />
+        <di:waypoint x="940" y="358" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p13_di" bpmnElement="p13">
+        <di:waypoint x="280" y="380" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p14_di" bpmnElement="p14">
+        <di:waypoint x="460" y="380" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="p15_di" bpmnElement="p15">
+        <di:waypoint x="640" y="380" />
+        <di:waypoint x="700" y="358" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_DidarPreInvoiceWebhook"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_DidarPreInvoiceWebhook" name="AS-IS Didar pre-invoice webhook → SMS" isExecutable="false">
+    <bpmn:documentation>Source: routes/webhooks.ts; didar-pre-invoice-webhook.ts; sms.ts. NOTE AS-IS: authOk logged true without signature check.</bpmn:documentation>
+    <bpmn:startEvent id="S" name="POST /webhooks/didar/pre-invoice">
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T1" name="Parse body + external id">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T2" name="ProcessDidarPreInvoiceWebhook">
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G1" name="Outcome?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T3" name="Send Ghasedak SMS (if needed)">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T4" name="RecordWebhookLog">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Eok" name="200 JSON ok">
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Eskip" name="200 skipped">
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Efail" name="500 failed">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="j1" sourceRef="S" targetRef="T1" />
+    <bpmn:sequenceFlow id="j2" sourceRef="T1" targetRef="T2" />
+    <bpmn:sequenceFlow id="j3" sourceRef="T2" targetRef="G1" />
+    <bpmn:sequenceFlow id="j4" name="process + SMS" sourceRef="G1" targetRef="T3" />
+    <bpmn:sequenceFlow id="j5" name="skip/fail path" sourceRef="G1" targetRef="T4" />
+    <bpmn:sequenceFlow id="j6" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="j7" name="ok" sourceRef="T4" targetRef="Eok" />
+    <bpmn:sequenceFlow id="j8" name="skipped" sourceRef="T4" targetRef="Eskip" />
+    <bpmn:sequenceFlow id="j9" name="failed" sourceRef="T4" targetRef="Efail" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_DidarPreInvoiceWebhook">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_DidarPreInvoiceWebhook" bpmnElement="Process_AsIs_DidarPreInvoiceWebhook">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="340" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="520" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G1_di" bpmnElement="G1" isMarkerVisible="true">
+        <dc:Bounds x="700" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="880" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">
+        <dc:Bounds x="1060" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Eok_di" bpmnElement="Eok">
+        <dc:Bounds x="1240" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Eskip_di" bpmnElement="Eskip">
+        <dc:Bounds x="1420" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Efail_di" bpmnElement="Efail">
+        <dc:Bounds x="1600" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="j1_di" bpmnElement="j1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j2_di" bpmnElement="j2">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="520" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j3_di" bpmnElement="j3">
+        <di:waypoint x="640" y="180" />
+        <di:waypoint x="700" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j4_di" bpmnElement="j4">
+        <di:waypoint x="750" y="165" />
+        <di:waypoint x="880" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j5_di" bpmnElement="j5">
+        <di:waypoint x="750" y="165" />
+        <di:waypoint x="1060" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j6_di" bpmnElement="j6">
+        <di:waypoint x="1000" y="180" />
+        <di:waypoint x="1060" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j7_di" bpmnElement="j7">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1240" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j8_di" bpmnElement="j8">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1420" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="j9_di" bpmnElement="j9">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

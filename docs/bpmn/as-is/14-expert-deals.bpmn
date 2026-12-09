@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_ExpertDeals"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_ExpertDeals" name="AS-IS Expert deal workspace (feature-flagged)" isExecutable="false">
+    <bpmn:documentation>Source: expert.routes.ts; EXPERT_PANEL_ENABLED; deal-workspace / expert-deals utils</bpmn:documentation>
+    <bpmn:startEvent id="S" name="GET /expert">
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="G0" name="EXPERT_PANEL_ENABLED?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E0" name="Blocked / unavailable">
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="T1" name="RequireExpert + access check">
+    </bpmn:serviceTask>
+    <bpmn:userTask id="T2" name="List expert deals">
+    </bpmn:userTask>
+    <bpmn:userTask id="T3" name="Open deal workspace">
+    </bpmn:userTask>
+    <bpmn:serviceTask id="T4" name="POST updates / documents">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T5" name="Sync to Didar where needed">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E" name="Done">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="n1" sourceRef="S" targetRef="G0" />
+    <bpmn:sequenceFlow id="n2" name="no (default)" sourceRef="G0" targetRef="E0" />
+    <bpmn:sequenceFlow id="n3" name="yes" sourceRef="G0" targetRef="T1" />
+    <bpmn:sequenceFlow id="n4" sourceRef="T1" targetRef="T2" />
+    <bpmn:sequenceFlow id="n5" sourceRef="T2" targetRef="T3" />
+    <bpmn:sequenceFlow id="n6" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="n7" sourceRef="T4" targetRef="T5" />
+    <bpmn:sequenceFlow id="n8" sourceRef="T5" targetRef="E" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_ExpertDeals">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_ExpertDeals" bpmnElement="Process_AsIs_ExpertDeals">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G0_di" bpmnElement="G0" isMarkerVisible="true">
+        <dc:Bounds x="340" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E0_di" bpmnElement="E0">
+        <dc:Bounds x="520" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="700" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="880" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="1060" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">
+        <dc:Bounds x="1240" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T5_di" bpmnElement="T5">
+        <dc:Bounds x="1420" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_di" bpmnElement="E">
+        <dc:Bounds x="1600" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n1_di" bpmnElement="n1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n2_di" bpmnElement="n2">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="520" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n3_di" bpmnElement="n3">
+        <di:waypoint x="390" y="165" />
+        <di:waypoint x="700" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n4_di" bpmnElement="n4">
+        <di:waypoint x="820" y="180" />
+        <di:waypoint x="880" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n5_di" bpmnElement="n5">
+        <di:waypoint x="1000" y="180" />
+        <di:waypoint x="1060" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n6_di" bpmnElement="n6">
+        <di:waypoint x="1180" y="180" />
+        <di:waypoint x="1240" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n7_di" bpmnElement="n7">
+        <di:waypoint x="1360" y="180" />
+        <di:waypoint x="1420" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="n8_di" bpmnElement="n8">
+        <di:waypoint x="1540" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

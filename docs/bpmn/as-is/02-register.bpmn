@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_Register"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_Register" name="AS-IS Member registration" isExecutable="false">
+    <bpmn:documentation>Source: auth.routes.ts POST /register; IsRegistrationEnabled; Member.create</bpmn:documentation>
+    <bpmn:startEvent id="S" name="GET/POST /register">
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T1" name="Check registrationEnabled">
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G1" name="Allowed?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E1" name="Redirect login (disabled)">
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="T2" name="Validate captcha + fields">
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G2" name="Valid?" gatewayDirection="Diverging">
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E2" name="Show register error">
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="T3" name="Create Member (bcrypt)">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E3" name="Flash OK → /login">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="a1" sourceRef="S" targetRef="T1" />
+    <bpmn:sequenceFlow id="a2" sourceRef="T1" targetRef="G1" />
+    <bpmn:sequenceFlow id="a3" name="no" sourceRef="G1" targetRef="E1" />
+    <bpmn:sequenceFlow id="a4" name="yes" sourceRef="G1" targetRef="T2" />
+    <bpmn:sequenceFlow id="a5" sourceRef="T2" targetRef="G2" />
+    <bpmn:sequenceFlow id="a6" name="no" sourceRef="G2" targetRef="E2" />
+    <bpmn:sequenceFlow id="a7" name="yes" sourceRef="G2" targetRef="T3" />
+    <bpmn:sequenceFlow id="a8" sourceRef="T3" targetRef="E3" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_Register">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_Register" bpmnElement="Process_AsIs_Register">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="340" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G1_di" bpmnElement="G1" isMarkerVisible="true">
+        <dc:Bounds x="520" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E1_di" bpmnElement="E1">
+        <dc:Bounds x="700" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="880" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G2_di" bpmnElement="G2" isMarkerVisible="true">
+        <dc:Bounds x="1060" y="140" width="50" height="50" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E2_di" bpmnElement="E2">
+        <dc:Bounds x="1240" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="1420" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E3_di" bpmnElement="E3">
+        <dc:Bounds x="1600" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="a1_di" bpmnElement="a1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a2_di" bpmnElement="a2">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="520" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a3_di" bpmnElement="a3">
+        <di:waypoint x="570" y="165" />
+        <di:waypoint x="700" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a4_di" bpmnElement="a4">
+        <di:waypoint x="570" y="165" />
+        <di:waypoint x="880" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a5_di" bpmnElement="a5">
+        <di:waypoint x="1000" y="180" />
+        <di:waypoint x="1060" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a6_di" bpmnElement="a6">
+        <di:waypoint x="1110" y="165" />
+        <di:waypoint x="1240" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a7_di" bpmnElement="a7">
+        <di:waypoint x="1110" y="165" />
+        <di:waypoint x="1420" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a8_di" bpmnElement="a8">
+        <di:waypoint x="1540" y="180" />
+        <di:waypoint x="1600" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

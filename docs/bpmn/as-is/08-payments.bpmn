@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_Payments"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_Payments" name="AS-IS Customer payment report + developer review" isExecutable="false">
+    <bpmn:documentation>Source: customer.routes payment POST; payments.routes.ts developer review; customer-payments.ts</bpmn:documentation>
+    <bpmn:startEvent id="S1" name="Customer submits payment">
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T1" name="Validate + save CustomerPayment">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E1" name="Pending review">
+    </bpmn:endEvent>
+    <bpmn:startEvent id="S2" name="Developer opens /developer/payments">
+    </bpmn:startEvent>
+    <bpmn:userTask id="T2" name="Review payment list">
+    </bpmn:userTask>
+    <bpmn:serviceTask id="T3" name="POST review approve/reject">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T4" name="Update status + flash">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E2" name="Visible to customer">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="h1" sourceRef="S1" targetRef="T1" />
+    <bpmn:sequenceFlow id="h2" sourceRef="T1" targetRef="E1" />
+    <bpmn:sequenceFlow id="h3" sourceRef="S2" targetRef="T2" />
+    <bpmn:sequenceFlow id="h4" sourceRef="T2" targetRef="T3" />
+    <bpmn:sequenceFlow id="h5" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="h6" sourceRef="T4" targetRef="E2" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_Payments">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_Payments" bpmnElement="Process_AsIs_Payments">
+      <bpmndi:BPMNShape id="S1_di" bpmnElement="S1">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="340" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E1_di" bpmnElement="E1">
+        <dc:Bounds x="520" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S2_di" bpmnElement="S2">
+        <dc:Bounds x="160" y="340" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="340" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="520" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">
+        <dc:Bounds x="700" y="340" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E2_di" bpmnElement="E2">
+        <dc:Bounds x="880" y="340" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="h1_di" bpmnElement="h1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="h2_di" bpmnElement="h2">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="520" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="h3_di" bpmnElement="h3">
+        <di:waypoint x="196" y="358" />
+        <di:waypoint x="340" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="h4_di" bpmnElement="h4">
+        <di:waypoint x="460" y="380" />
+        <di:waypoint x="520" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="h5_di" bpmnElement="h5">
+        <di:waypoint x="640" y="380" />
+        <di:waypoint x="700" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="h6_di" bpmnElement="h6">
+        <di:waypoint x="820" y="380" />
+        <di:waypoint x="880" y="358" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

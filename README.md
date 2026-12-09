@@ -12,6 +12,15 @@ Proprietary customer club and CRM panel built exclusively for **Damoon Company**
 For project handover, start with the [Persian developer guide](docs/HANDOVER.md)
 and the [architecture map](docs/ARCHITECTURE.md).
 
+Holistic architecture audit (senior review):
+
+- [AS-IS report](docs/README-AS-IS.md) — requirements, stack, coupling, Clean Architecture / SOLID / DI findings
+- [TO-BE report](docs/README-TO-BE.md) — target hexagonal monolith, DI strategy, migration roadmap
+- [AS-IS BPMN flows](docs/bpmn/as-is/) — open `.bpmn` XML in [bpmn.io](https://demo.bpmn.io/)
+- [AS-IS Mermaid charts](docs/bpmn/as-is/mermaid/) — preview `ALL-FLOWS.md` in the IDE
+- [AS-IS → TO-BE Mermaid (red/green)](docs/bpmn/as-is/mermaid/AS-IS-TO-BE-COMPARE.md)
+- [Fix backlog (priority / why / result)](docs/FIX-BACKLOG.md)
+
 ## What it is
 
 Damoon Customer Panel is an internal web application for Damoon staff and

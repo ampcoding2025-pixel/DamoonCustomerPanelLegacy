@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_Process_AsIs_SmsAdmin"
+  targetNamespace="http://damoon.local/bpmn/as-is"
+  exporter="Damoon AS-IS generator"
+  exporterVersion="1.0">
+  <bpmn:process id="Process_AsIs_SmsAdmin" name="AS-IS SMS settings &amp; test send" isExecutable="false">
+    <bpmn:documentation>Source: sms.routes.ts; utils/sms.ts (Ghasedak)</bpmn:documentation>
+    <bpmn:startEvent id="S" name="Developer SMS pages">
+    </bpmn:startEvent>
+    <bpmn:userTask id="T1" name="View/edit SMS settings">
+    </bpmn:userTask>
+    <bpmn:serviceTask id="T2" name="POST save settings">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T3" name="POST test send">
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T4" name="Ghasedak API + SmsLog">
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E" name="Flash result">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="l1" sourceRef="S" targetRef="T1" />
+    <bpmn:sequenceFlow id="l2" sourceRef="T1" targetRef="T2" />
+    <bpmn:sequenceFlow id="l3" sourceRef="T1" targetRef="T3" />
+    <bpmn:sequenceFlow id="l4" sourceRef="T2" targetRef="E" />
+    <bpmn:sequenceFlow id="l5" sourceRef="T3" targetRef="T4" />
+    <bpmn:sequenceFlow id="l6" sourceRef="T4" targetRef="E" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_AsIs_SmsAdmin">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_AsIs_SmsAdmin" bpmnElement="Process_AsIs_SmsAdmin">
+      <bpmndi:BPMNShape id="S_di" bpmnElement="S">
+        <dc:Bounds x="160" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">
+        <dc:Bounds x="340" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">
+        <dc:Bounds x="520" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">
+        <dc:Bounds x="700" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">
+        <dc:Bounds x="880" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_di" bpmnElement="E">
+        <dc:Bounds x="1060" y="140" width="36" height="36" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="l1_di" bpmnElement="l1">
+        <di:waypoint x="196" y="158" />
+        <di:waypoint x="340" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="l2_di" bpmnElement="l2">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="520" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="l3_di" bpmnElement="l3">
+        <di:waypoint x="460" y="180" />
+        <di:waypoint x="700" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="l4_di" bpmnElement="l4">
+        <di:waypoint x="640" y="180" />
+        <di:waypoint x="1060" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="l5_di" bpmnElement="l5">
+        <di:waypoint x="820" y="180" />
+        <di:waypoint x="880" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="l6_di" bpmnElement="l6">
+        <di:waypoint x="1000" y="180" />
+        <di:waypoint x="1060" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

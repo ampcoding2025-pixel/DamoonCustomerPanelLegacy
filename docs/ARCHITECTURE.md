@@ -1,6 +1,8 @@
 <!-- Maps the application layers and integrations for maintainers. -->
 # Damoon Customer Club — Architecture
 
+Holistic reviews: [AS-IS](./README-AS-IS.md) · [TO-BE](./README-TO-BE.md)
+
 ## Folder layout
 
 ```
