@@ -34,7 +34,7 @@
     "url": "git+https://github.com/ahmadreza-log/damoon-customer-panel.git"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "ag-grid-community": "^36.1.0",
