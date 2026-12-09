@@ -62,23 +62,31 @@ function logListenUrls(): void {
 async function startServer(): Promise<void> {
   await ConnectMongo();
   await MigrateDidarCollections();
+  // Some Mongo-compatible backends (e.g. FerretDB) can throw IndexNotFound during syncIndexes clean-up.
+  const syncIndex = async (label: string, work: Promise<unknown>): Promise<void> => {
+    try {
+      await work;
+    } catch (err) {
+      console.warn(`syncIndexes skipped for ${label}:`, err instanceof Error ? err.message : err);
+    }
+  };
   await Promise.all([
-    Member.syncIndexes(),
-    PanelSettings.syncIndexes(),
-    DidarUser.syncIndexes(),
-    DidarCompany.syncIndexes(),
-    DidarCustomer.syncIndexes(),
-    DidarProduct.syncIndexes(),
-    DidarLookup.syncIndexes(),
-    DidarInvoice.syncIndexes(),
-    DidarDeal.syncIndexes(),
-    AppCache.syncIndexes(),
-    PurchaseRequest.syncIndexes(),
-    CustomerPayment.syncIndexes(),
-    BaleMessage.syncIndexes(),
-    BaleUser.syncIndexes(),
-    WebhookLog.syncIndexes(),
-    SmsLog.syncIndexes(),
+    syncIndex("Member", Member.syncIndexes()),
+    syncIndex("PanelSettings", PanelSettings.syncIndexes()),
+    syncIndex("DidarUser", DidarUser.syncIndexes()),
+    syncIndex("DidarCompany", DidarCompany.syncIndexes()),
+    syncIndex("DidarCustomer", DidarCustomer.syncIndexes()),
+    syncIndex("DidarProduct", DidarProduct.syncIndexes()),
+    syncIndex("DidarLookup", DidarLookup.syncIndexes()),
+    syncIndex("DidarInvoice", DidarInvoice.syncIndexes()),
+    syncIndex("DidarDeal", DidarDeal.syncIndexes()),
+    syncIndex("AppCache", AppCache.syncIndexes()),
+    syncIndex("PurchaseRequest", PurchaseRequest.syncIndexes()),
+    syncIndex("CustomerPayment", CustomerPayment.syncIndexes()),
+    syncIndex("BaleMessage", BaleMessage.syncIndexes()),
+    syncIndex("BaleUser", BaleUser.syncIndexes()),
+    syncIndex("WebhookLog", WebhookLog.syncIndexes()),
+    syncIndex("SmsLog", SmsLog.syncIndexes()),
   ]);
   await SeedDeveloper();
   await SeedBranchAdmin();

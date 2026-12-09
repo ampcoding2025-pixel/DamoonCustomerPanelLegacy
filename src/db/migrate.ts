@@ -102,8 +102,13 @@ export async function MigrateDidarCollections(): Promise<void> {
     await customers.updateOne({ _id: doc._id }, { $set: { username: email } });
   }
 
-  await db.collection("members").updateMany(
-    { email: { $exists: true, $nin: ["", null] } },
-    [{ $set: { username: { $toLower: "$email" } } }]
-  );
+  try {
+    await db.collection("members").updateMany(
+      { email: { $exists: true, $nin: ["", null] } },
+      [{ $set: { username: { $toLower: "$email" } } }]
+    );
+  } catch (err) {
+    // Aggregation-pipeline updates are unsupported on some Mongo-compatible backends (e.g. FerretDB SQLite).
+    console.warn("MigrateDidarCollections: skipped members username pipeline update:", (err as Error).message);
+  }
 }
