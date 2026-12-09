@@ -40,6 +40,9 @@ const config = {
     trustServerCertificate: envFlag("SQL_SERVER_TRUST_SERVER_CERTIFICATE", true),
   },
   sessionSecret: process.env.SESSION_SECRET || "damoon-customer-dev-session",
+  loginCaptchaEnabled: envFlag("LOGIN_CAPTCHA_ENABLED", true),
+  /** Shared secret for Didar pre-invoice webhook (query `secret` or header `x-didar-webhook-secret`). */
+  didarWebhookSecret: process.env.DIDAR_WEBHOOK_SECRET?.trim() || "",
   developer: {
     name: process.env.DEVELOPER_NAME?.trim() || "توسعه‌دهنده",
     username: process.env.DEVELOPER_USERNAME?.trim().toLowerCase() || process.env.DEVELOPER_EMAIL?.trim().toLowerCase() || "developer",

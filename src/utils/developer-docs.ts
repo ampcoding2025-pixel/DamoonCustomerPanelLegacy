@@ -86,15 +86,22 @@ export function BuildDeveloperDocsView(publicBaseUrl = ""): DeveloperDocsView {
         { label: "Method", value: "POST", mono: true },
         { label: "Content-Type", value: "application/json", mono: true },
         { label: "URL", value: webhookPreInvoiceUrl, copy: true, mono: true },
+        {
+          label: "Auth",
+          value: "DIDAR_WEBHOOK_SECRET via ?secret= or header x-didar-webhook-secret",
+          mono: true,
+        },
         { label: "پاسخ موفق", value: '{ "ok": true, "smsSent": true|false, "skipped": false }', mono: true },
       ],
       steps: [
+        "در .env مقدار DIDAR_WEBHOOK_SECRET را تنظیم کنید.",
         "در دیدار webhook را برای entity Quote و action Add تنظیم کنید.",
-        "URL بالا را دقیقاً وارد کنید (مسیر /webhooks/didar/pre-invoice).",
+        "URL را با ?secret=YOUR_SECRET وارد کنید (یا هدر x-didar-webhook-secret).",
         "پس از ثبت پیش‌فاکتور، صفحه وب‌هوک‌ها را برای جزئیات درخواست ببینید.",
         "اگر SMS فعال باشد و مشتری ثبت‌کننده معامله دسترسی فعال پورتال داشته باشد، پیامک ارسال می‌شود.",
       ],
       notes: [
+        "بدون secret معتبر پاسخ 401 برمی‌گردد و authOk در لاگ false است.",
         "پیامک فقط به مشتری ثبت‌کننده معامله (از پورتال) ارسال می‌شود، نه BuyerInfo دیدار.",
         "اگر CanAccessToPanel غیرفعال باشد، حتی با صدور پیش‌فاکتور در دیدار SMS ارسال نمی‌شود.",
         "هر پیش‌فاکتور فقط یک‌بار SMS می‌گیرد (جلوگیری از تکرار).",
