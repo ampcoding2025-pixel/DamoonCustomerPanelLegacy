@@ -131,6 +131,7 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
 
   res.locals.currentUser = req.session.user || null;
   res.locals.isDeveloper = IsDeveloper(req.session.user);
+  res.locals.canSwitchPersona = Boolean(IsDeveloper(req.session.user) || req.session.personaOrigin);
   res.locals.flash = flash;
   res.locals.homePath = HomePathFor(req.session.user);
   res.locals.userInitials = req.session.user ? Initials(req.session.user.fullName) : "";

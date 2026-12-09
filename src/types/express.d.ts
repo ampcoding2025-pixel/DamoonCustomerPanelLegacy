@@ -9,6 +9,7 @@ declare global {
     interface Locals {
       currentUser: SessionUser | null;
       isDeveloper: boolean;
+      canSwitchPersona: boolean;
       flash: FlashMessage | null;
       navGroups: Array<{ id: string; label: string; items: NavItem[] }>;
       railItems: NavItem[];
@@ -37,5 +38,7 @@ declare module "express-session" {
     };
     authFails?: number;
     authLockUntil?: number;
+    /** Developer session kept while switching demo personas via /dev/as/:role */
+    personaOrigin?: SessionUser;
   }
 }

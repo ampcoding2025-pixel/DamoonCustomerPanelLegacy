@@ -572,6 +572,7 @@ html.panel-nav-pinned .panel-pin-caret {
   display: none;
 }
 
+/* Single-column sidebar: collapsed = icons only; expanded = icons + labels */
 .panel-drawer {
   position: fixed;
   inset-block: 0;
@@ -581,6 +582,77 @@ html.panel-nav-pinned .panel-pin-caret {
   transition: width 0.22s ease, box-shadow 0.22s ease;
 }
 
+/* Collapsed: hide text; keep icon column only */
+.panel-drawer .panel-nav-label {
+  display: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.panel-drawer .panel-nav-group-label {
+  display: none;
+}
+
+.panel-drawer .panel-drawer-head {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.5rem;
+}
+
+.panel-drawer .panel-nav-link {
+  justify-content: center;
+  padding-inline: 0.35rem;
+  gap: 0;
+}
+
+.panel-drawer .panel-nav-group {
+  margin-bottom: 0.35rem;
+}
+
+/* Expanded: hover (overlay) or pinned / mobile-open */
+.panel-drawer-expanded .panel-nav-label,
+.panel-drawer:hover .panel-nav-label,
+html.panel-nav-pinned .panel-drawer .panel-nav-label,
+body.panel-nav-open .panel-drawer .panel-nav-label {
+  display: block;
+  max-width: 14rem;
+}
+
+.panel-drawer-expanded .panel-nav-group-label,
+.panel-drawer:hover .panel-nav-group-label,
+html.panel-nav-pinned .panel-drawer .panel-nav-group-label,
+body.panel-nav-open .panel-drawer .panel-nav-group-label {
+  display: block;
+}
+
+.panel-drawer-expanded .panel-nav-group,
+.panel-drawer:hover .panel-nav-group,
+html.panel-nav-pinned .panel-drawer .panel-nav-group,
+body.panel-nav-open .panel-drawer .panel-nav-group {
+  margin-bottom: 1rem;
+}
+
+.panel-drawer-expanded .panel-drawer-head,
+.panel-drawer:hover .panel-drawer-head,
+html.panel-nav-pinned .panel-drawer .panel-drawer-head,
+body.panel-nav-open .panel-drawer .panel-drawer-head {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  padding-inline: 0.85rem;
+  gap: 0.75rem;
+}
+
+.panel-drawer-expanded .panel-nav-link,
+.panel-drawer:hover .panel-nav-link,
+html.panel-nav-pinned .panel-drawer .panel-nav-link,
+body.panel-nav-open .panel-drawer .panel-nav-link {
+  justify-content: flex-start;
+  padding-inline: 0.65rem;
+  gap: 0.75rem;
+}
+
 @media (min-width: 1024px) {
   .panel-shell {
     padding-right: 72px;
@@ -588,22 +660,21 @@ html.panel-nav-pinned .panel-pin-caret {
   }
 
   .panel-drawer:hover,
-  .panel-drawer:focus-within,
   html.panel-nav-pinned .panel-drawer {
-    width: 352px;
+    width: 280px;
     box-shadow: 0 16px 40px rgb(18 50 116 / 0.22);
   }
 
   html.panel-nav-pinned .panel-drawer ~ .panel-shell,
   html.panel-nav-pinned:has(.panel-drawer) .panel-shell {
-    padding-right: 352px;
+    padding-right: 280px;
   }
 }
 
 @media (max-width: 1023px) {
   .panel-drawer {
     display: none;
-    width: 352px;
+    width: min(280px, 88vw);
   }
 
   body.panel-nav-open .panel-drawer {
@@ -612,6 +683,23 @@ html.panel-nav-pinned .panel-pin-caret {
 
   body.panel-nav-open .panel-backdrop {
     display: block;
+  }
+
+  /* Mobile drawer is always the expanded (labeled) mode */
+  body.panel-nav-open .panel-drawer .panel-nav-label {
+    max-width: 14rem;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.panel-nav-open .panel-drawer .panel-drawer-head {
+    justify-content: flex-start;
+    padding-inline: 0.85rem;
+  }
+
+  body.panel-nav-open .panel-drawer .panel-nav-link {
+    justify-content: flex-start;
+    padding-inline: 0.65rem;
   }
 }
 

@@ -33,6 +33,8 @@ import { WireRequestForm } from "./request-form";
     const next = !document.documentElement.classList.contains("panel-nav-pinned");
     window.localStorage.setItem(DRAWER_PIN_KEY, next ? "1" : "0");
     applyDrawerPinned(next);
+    // Blur so unpin collapses immediately (hover alone keeps overlay expand).
+    pinButton.blur();
   });
 
   function debugEnabled(section: string): boolean {

@@ -11,7 +11,8 @@ if (typeof tls.setDefaultCACertificates === "function") {
 import createApp from "./app";
 import config from "./config";
 import { ConnectMongo, DisconnectMongo } from "./db/mongo";
-import { SeedDeveloper, SeedPanelSettings } from "./db/seed";
+import { SeedBranchAdmin, SeedDeveloper, SeedPanelSettings } from "./db/seed";
+import { SeedDemoPersonas } from "./utils/persona-switch";
 import { MigrateDidarCollections } from "./db/migrate";
 import { EnsureMissingCustomerCredentials } from "./utils/customer-access";
 import { Member } from "./models/member";
@@ -80,6 +81,8 @@ async function startServer(): Promise<void> {
     SmsLog.syncIndexes(),
   ]);
   await SeedDeveloper();
+  await SeedBranchAdmin();
+  await SeedDemoPersonas();
   await SeedPanelSettings();
   await GetPublicSettings();
   StartCacheMaintenance();

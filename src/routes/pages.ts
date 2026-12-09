@@ -13,6 +13,7 @@ import { CreateWebhookLogRoutes } from "./modules/webhook-logs.routes";
 import { CreateSmsRoutes } from "./modules/sms.routes";
 import { CreatePaymentRoutes } from "./modules/payments.routes";
 import { CreateDocsRoutes } from "./modules/docs.routes";
+import { CreatePersonaRoutes } from "./modules/persona.routes";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.use(CreateWebhookLogRoutes());
 router.use(CreateSmsRoutes());
 router.use(CreatePaymentRoutes());
 router.use(CreateDocsRoutes());
+router.use(CreatePersonaRoutes());
 router.use(CreateAuthRoutes());
 router.use(CreatePanelRoutes());
 router.use(CreateCatalogRoutes());
