@@ -1,3 +1,4 @@
+<!-- Records diagnostic steps for common setup and runtime failures. -->
 # Troubleshooting
 
 Internal notes for Damoon engineers running Damoon Customer Panel locally.

@@ -1,3 +1,4 @@
+<!-- Project overview and local setup instructions. -->
 # Damoon Customer Panel
 
 Proprietary customer club and CRM panel built exclusively for **Damoon Company**.
@@ -6,8 +7,10 @@ Proprietary customer club and CRM panel built exclusively for **Damoon Company**
 > Copyright (c) 2026 Damoon Company. All rights reserved. See [LICENSE](LICENSE).
 
 [![License: Proprietary](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D18-339933.svg)](https://nodejs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](https://nodejs.org)
+
+For project handover, start with the [Persian developer guide](docs/HANDOVER.md)
+and the [architecture map](docs/ARCHITECTURE.md).
 
 ## What it is
 
@@ -25,7 +28,7 @@ authorized customers. It provides:
 
 | Layer | Technology |
 | ----- | ---------- |
-| Runtime | Node.js 18+ |
+| Runtime | Node.js 22+ |
 | Server | Express, TypeScript, EJS |
 | Data | MongoDB, Mongoose |
 | Auth | express-session + connect-mongo |
@@ -34,7 +37,7 @@ authorized customers. It provides:
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 22 or newer (development verified on Node.js 24)
 - npm
 - MongoDB (local or Atlas)
 
@@ -43,14 +46,14 @@ authorized customers. It provides:
 ```bash
 git clone https://github.com/ahmadreza-log/damoon-customer-panel.git
 cd damoon-customer-panel
-npm install
+npm ci
 ```
 
 Copy the environment template and edit values:
 
 ```bash
-# Windows
-copy .env.example .env
+# Windows PowerShell
+Copy-Item .env.example .env
 
 # macOS / Linux
 cp .env.example .env
@@ -73,7 +76,8 @@ git or in public issues.
 | Command | Description |
 | ------- | ----------- |
 | `npm run dev` | Watch CSS, client bundles, and the Express server |
-| `npm start` | Build client assets, then start the server |
+| `npm run build` | Build browser assets, bundle the server, and copy EJS templates |
+| `npm start` | Run the compiled server after building |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
 | `npm run js:build` | Bundle browser scripts with esbuild |
 | `npm run css:build` | Compile Tailwind CSS |
@@ -93,10 +97,15 @@ src/
   middleware/         Auth, errors, 404
   models/             Mongoose schemas
   routes/             Pages and JSON APIs
+  services/           Domain service entry points
+  helpers/            Shared HTTP, error and data helpers
   views/              EJS templates
   client/             Browser TypeScript / React grid
   utils/              Didar sync, news, panel helpers
 public/               Built CSS/JS and static assets
+products/             Excel catalog read at runtime
+docs/                 Handover, architecture and operations
+deploy/               Linux systemd service and installer
 ```
 
 ## Roles
@@ -106,6 +115,7 @@ public/               Built CSS/JS and static assets
 | Developer | Full panel, Didar sync, users, companies, customers, products, settings |
 | Member | Dashboard and account surfaces |
 | Customer | Dashboard, purchase requests, news, account |
+| Expert | Expert dashboard and deals when enabled |
 
 ## Security
 

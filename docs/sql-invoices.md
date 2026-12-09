@@ -1,4 +1,7 @@
+<!-- Documents the SQL Server invoice lookup and its data dependencies. -->
 # SQL Server customer invoices
+
+For the complete SQL inventory and backend API handover, see the [Persian migration specification](SQLSERVER-API-HANDOVER.fa.md).
 
 The customer invoice tab (`/requests?tab=invoices`) reads `DbBase` on the SQL Server configured in `.env`. SQL credentials remain server-side. Set `SQL_SERVER_HOST`, `SQL_SERVER_DATABASE`, `SQL_SERVER_USER`, and `SQL_SERVER_PASSWORD`. Quote passwords containing `#`. Named instances such as `SQL\DBP` use instance discovery; the configured port applies only to hosts without an instance.
 
