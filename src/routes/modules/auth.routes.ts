@@ -87,18 +87,20 @@ export function CreateAuthRoutes(): Router {
         return;
       }
 
-      const captchaOk = ConsumeCaptcha(req, captcha);
+      if (config.loginCaptchaEnabled) {
+        const captchaOk = ConsumeCaptcha(req, captcha);
 
-      if (!captchaOk) {
-        RegisterAuthFailure(req);
-        res.status(400).render(
-          "login",
-          LoginPayload(req, {
-            loginError: "کد امنیتی صحیح نیست یا منقضی شده است. لطفاً دوباره وارد کنید.",
-            loginValues,
-          })
-        );
-        return;
+        if (!captchaOk) {
+          RegisterAuthFailure(req);
+          res.status(400).render(
+            "login",
+            LoginPayload(req, {
+              loginError: "کد امنیتی صحیح نیست یا منقضی شده است. لطفاً دوباره وارد کنید.",
+              loginValues,
+            })
+          );
+          return;
+        }
       }
 
       if (!loginId || !password) {
@@ -113,7 +115,9 @@ export function CreateAuthRoutes(): Router {
         return;
       }
 
-      const member = await Member.findOne({ $or: [{ email: loginId }, { username: loginId }] }).select("+password");
+      const member = await Member.findOne({
+        $or: [{ email: loginId }, { username: loginId }, { mobile: loginId }],
+      }).select("+password");
 
       if (member) {
         if (!member.isActive) {

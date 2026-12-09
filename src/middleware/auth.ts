@@ -143,10 +143,13 @@ export async function ExposeUser(req: Request, res: Response, next: NextFunction
   res.locals.debugSections = EmptyDebugSectionFlags();
 
   try {
+    // Catalog tree is only needed for customer nav (panel-start catalog submenu).
+    // Loading Excel catalog on every authed request (developer/member/expert) was a hot-path cost.
+    const needsCatalogNav = req.session.user?.role === CUSTOMER_ROLE;
     const [settings, baleToken, catalogCategories] = await Promise.all([
       GetPublicSettings(),
       GetBaleBotToken(),
-      req.session.user ? LoadProductCatalog() : Promise.resolve([]),
+      needsCatalogNav ? LoadProductCatalog() : Promise.resolve([]),
     ]);
     res.locals.catalogCategories = catalogCategories;
     const baleMessengerEnabled = Boolean(baleToken);

@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import config from "../../config";
 import { AttachCaptcha } from "../../utils/captcha";
 
 /** View-model payload for the login page. */
@@ -8,7 +9,8 @@ export function LoginPayload(req: Request, extra: Record<string, unknown> = {}) 
     page: "login",
     loginError: null as string | null,
     loginValues: { email: "" },
-    captchaImage: AttachCaptcha(req),
+    loginCaptchaEnabled: config.loginCaptchaEnabled,
+    captchaImage: config.loginCaptchaEnabled ? AttachCaptcha(req) : "",
     ...extra,
   };
 }

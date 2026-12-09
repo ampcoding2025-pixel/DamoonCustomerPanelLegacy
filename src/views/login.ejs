@@ -52,6 +52,7 @@
             autocomplete="current-password"
           />
 
+          <% if (typeof loginCaptchaEnabled === "undefined" || loginCaptchaEnabled) { %>
           <label class="mb-2 block text-[13px] text-muted" for="captcha">کد امنیتی</label>
           <%- include("partials/captcha") %>
           <input
@@ -68,6 +69,7 @@
             inputmode="text"
             placeholder="کد امنیتی"
           />
+          <% } %>
 
           <button class="mt-1 flex h-12 w-full items-center justify-center rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark" type="submit">ورود به پنل</button>
 
